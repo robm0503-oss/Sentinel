@@ -4,6 +4,8 @@ Robsen schickt tagsüber alles rein, abends wird gefixt und gesammelt hochgelade
 
 ## Offen (für heute Abend)
 - 24.11. Sentinel als Standard-Assistent: Eintrag als Assistent-App (Intent ASSIST / VoiceInteractionService), damit langes Drücken der Ein/Aus-Taste bzw. Wischen aus der Ecke Sentinel startet und er sofort zuhört – auch aus anderen Apps. Store-konform. Einrichtungsschritt „Als Assistent einstellen“ mit Knopf zu den Android-Einstellungen.
+- 26.11. Einstellungen smarter: Kachel-Optik wie die Übersicht „Was ich kann“. Jede Kachel (Telegram, Apotheke, Stimme, Abo, Erinnerungen …) zeigt nur Icon + Name + Kurzstatus; antippen öffnet sie zum Bearbeiten, Rest bleibt zu.
+- 28.11. Wochen-Essensplaner (Vorbild App „mise“, Robsen-Video): Sentinel fragt im Gespräch ab – Supermarkt (Aldi/Lidl/Edeka/Rewe/Kaufland/Penny/Netto…), an welchen Tagen gekocht wird, Wochenbudget, worauf Lust (schnell, kalorienarm, Familie, Proteinreich, Fakeaway…), Ernährungsform (vegetarisch/vegan…), Abneigungen, Geräte (Airfryer, Ofen, Thermomix…), Personenzahl. Ergebnis: Wochenplan mit Gericht pro Tag, Kochzeit, Portionen, geschätzter Preis pro Gericht, Rezept mit Zutaten/Zubereitung + Makros (kcal/Eiweiß/KH/Fett), daraus automatisch Einkaufsliste nach Abteilungen (Obst & Gemüse, Kühlregal …) zum Abhaken/Teilen (Telegram/WhatsApp). Gericht tauschen per Zuruf („Mittwoch lieber was mit Hähnchen“), „als gekocht markieren“ + Bewertung → lernt Vorlieben. Vorlieben werden gemerkt (nur einmal abfragen). Teil des Pakets Fitness- & Ernährungs-Coach (ab Plus). Preise: Schätzung per Websuche, als „ca.“ kennzeichnen (keine echte Preisdatenquelle).
 - Absturz-Ursache 1.88: wartet auf ersten Absturzbericht per Telegram (Wächter seit 1.90)
 
 ## Wünsche (größer, nicht für die Abend-Runde)
