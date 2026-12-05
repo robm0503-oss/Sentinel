@@ -10,6 +10,15 @@ Robsen schickt tagsüber alles rein, abends wird gefixt und gesammelt hochgelade
 - Absturz-Ursache 1.88: wartet auf ersten Absturzbericht per Telegram (Wächter seit 1.90)
 
 ## Wünsche (größer, nicht für die Abend-Runde)
+- 05.12. Ideenliste Robsen (per Sprache, aus Mexiko):
+  - Öffentliche Webcams in der Nähe: „Zeig mir die nächste Kamera“ → offizielle Stadt-/Strand-/Hafen-/Verkehrs-Webcams aus Verzeichnissen, auf Karte/Livebild. Nur öffentliche Webcams, nie private/ungesicherte Kameras.
+  - Gesichtserkennung mit Gesichtsscan: Sentinel erkennt seinen Besitzer (Entsperren/Bestätigen über Android-Biometrie), Begrüßung nur für ihn.
+  - Fingerabdruck-Scan: Bestätigung per Fingerabdruck (Android BiometricPrompt), z. B. für sensible Aktionen/Einstellungen.
+  - Ingenieurs-Skizzen erstellen: technische Skizzen/Zeichnungen per Sprache (z. B. Maße, Bauteile, Grundriss) als Bild/PDF.
+  - Flightradar: „Was fliegt da gerade über mir?“ / Flug verfolgen (Flugnummer → Status, Position, Ankunft).
+  - Businesspläne erstellen (Aufbau, Zahlen, Finanzplan) als Dokument.
+  - Sentinel als Vertriebsleiter / Business-Assistent für eigene Firma oder Nebengewerbe: Kunden, Angebote, Nachfassen, Termine, Umsätze, To-dos – „steuert das Business“.
+  - Paket-Tracking: Sendungsnummer oder Versandmail → wann kommt das Paket, Meldung bei Zustellung.
 - Noch offen: Health Connect (Samsung Health/Google Fit: Schlaf, Puls) · Sentinel teilen / NFC-Übergabe · WhatsApp Business als Plus-Funktion (Cloud-API, Meta-Verifizierung, Kosten pro Nachricht) · Homescreen-Widget · Pakete vom Server nachladen · Video-KI voll automatisch · Preisvergleich mit echter Prospekt-Datenquelle (Lizenz/Partner) statt Websuche
 - Neuheiten-Regel: Bei jeder neuen Funktion APP_VERSION erhöhen und in NEUHEITEN eintragen → Sentinel fragt beim nächsten Öffnen „Möchtest du meine neuen Funktionen kennenlernen?“
 
