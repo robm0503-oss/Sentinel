@@ -16,6 +16,7 @@ Robsen schickt tagsüber alles rein, abends wird gefixt und gesammelt hochgelade
 - Absturz-Ursache 1.88: wartet auf ersten Absturzbericht per Telegram (Wächter seit 1.90)
 
 ## Wünsche (größer, nicht für die Abend-Runde)
+- FINANZ-COCKPIT FÜR ROBSEN (05.12., „Sentinel trägt sich selbst“ – aber Robsen am Steuer, keine autonome Geldverdien-KI): wöchentlicher Telegram-Bericht aus Server-Daten + RevenueCat: Abo-Einnahmen je Stufe, API-Kosten (Anthropic + Bilder), Gewinn, Kosten pro Nutzer; Warnung wenn ein Nutzer mehr kostet als er zahlt; Warnung bei niedrigem API-Guthaben/Hochrechnung „reicht noch ca. X Tage“. Dazu Wachstums-Vorschläge: meistgenutzte/meistgefragte Funktionen, Nutzer die oft ans Limit stoßen (Upgrade-Kandidaten, anonym), Ideen für Werbetexte/Videos – nur Vorschläge, Robsen entscheidet, nichts wird automatisch gepostet oder verkauft.
 - PROJEKT SENTINEL-KÖRPER (05.12., nach der Reise mit Stufe 1 starten; vorher Einkaufsliste für Robsen):
   - Stufe 1 Kopf dreht sich: Tablet auf Schwenk-Neige-Halter (2 Servos) + ESP32 (Bluetooth LE), Strom per USB-Netzteil. Sentinel dreht sich zum Sprecher (Richtung über Tablet-Kamera/Gesicht im Bild), nickt/schüttelt, „schau mich an“. App: Werkzeug koerper_bewegen (drehen/neigen/nicken/kopfschütteln), BLE-Plugin, Einrichtung „Körper verbinden“. Nur Gerätesteuerungs-/Tablet-Version (nicht Store).
   - Stufe 2 Fahrgestell: Räder + Motortreiber + Akku + Abstands-/Absturzsensoren (Treppenkante!), Kopf aus Stufe 1 oben drauf; „komm in die Küche“ (Räume anlernen), Ladestation; Not-Aus. 
