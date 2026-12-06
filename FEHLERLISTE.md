@@ -2,6 +2,8 @@
 
 Robsen schickt tagsüber alles rein, abends wird gefixt und gesammelt hochgeladen.
 
+**LEITSATZ (Robsen, 05.12.): Sentinel soll den Menschen wirklich helfen können.** Jede neue Funktion daran messen: Macht sie das Leben des Nutzers spürbar besser – ehrlich, verlässlich, ohne Tricks?
+
 ## Offen (für heute Abend)
 - 24.11. Sentinel als Standard-Assistent: Eintrag als Assistent-App (Intent ASSIST / VoiceInteractionService), damit langes Drücken der Ein/Aus-Taste bzw. Wischen aus der Ecke Sentinel startet und er sofort zuhört – auch aus anderen Apps. Store-konform. Einrichtungsschritt „Als Assistent einstellen“ mit Knopf zu den Android-Einstellungen.
 - 26.11. Einstellungen smarter: Kachel-Optik wie die Übersicht „Was ich kann“. Jede Kachel (Telegram, Apotheke, Stimme, Abo, Erinnerungen …) zeigt nur Icon + Name + Kurzstatus; antippen öffnet sie zum Bearbeiten, Rest bleibt zu.
