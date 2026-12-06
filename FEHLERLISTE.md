@@ -38,6 +38,13 @@ Robsen schickt tagsüber alles rein, abends wird gefixt und gesammelt hochgelade
   - Stufe 1 Kopf dreht sich: Tablet auf Schwenk-Neige-Halter (2 Servos) + ESP32 (Bluetooth LE), Strom per USB-Netzteil. Sentinel dreht sich zum Sprecher (Richtung über Tablet-Kamera/Gesicht im Bild), nickt/schüttelt, „schau mich an“. App: Werkzeug koerper_bewegen (drehen/neigen/nicken/kopfschütteln), BLE-Plugin, Einrichtung „Körper verbinden“. Nur Gerätesteuerungs-/Tablet-Version (nicht Store).
   - Stufe 2 Fahrgestell: Räder + Motortreiber + Akku + Abstands-/Absturzsensoren (Treppenkante!), Kopf aus Stufe 1 oben drauf; „komm in die Küche“ (Räume anlernen), Ladestation; Not-Aus. 
   - Stufe 3 Treppen: Ketten/Beine – teuer/aufwendig, später. Bis dahin ein Sentinel pro Etage + „Sentinel wandert mit“.
+  - NEUES KÖRPER-KONZEPT (Robsen 06.12.): EIN breites Rad (Walze) + Display als Gesicht + Erweiterungs-Werkzeug.
+    • Rad: sieht aus wie eine breite Walze, ist innen aber zwei Hälften auf einer Achse (je ein Motor) → kann lenken/auf der Stelle drehen; Breite verhindert seitliches Umkippen.
+    • Balance vor/zurück: selbstbalancierend wie ein Segway (Lagesensor/IMU + Regelung im ESP32), Akku + Elektronik tief unten im Rad/Schwerpunkt niedrig; Ruhe-Stütze (Klappfuß) zum Parken/Laden.
+    • Kopf: Tablet/Display oben auf Hals (Schwenk-Neige aus Stufe 1), Kamera fürs Sehen, Abstandssensoren rundum + Absturzsensor nach unten (Treppenkante!).
+    • Erweiterungs-Werkzeug: Andock-Schnittstelle (Strom + Daten, mechanische Halterung) für Module: Kletter-Arm/„Flipper“ (Hebel, der sich abstützt und den Körper über Kanten/Schwellen/Bordsteine hebt), später Treppen-Modul, Greifarm, Tablett/Korb, Lautsprecher, Lampe. App erkennt Modul automatisch → neue Werkzeuge für Sentinel.
+    • Ehrlich: Schwellen/Bordsteine (bis ca. 5–10 cm) mit Flipper realistisch; ganze Treppen mit einem Rad sehr schwierig → eigenes Forschungs-Modul später.
+    • Bau-Reihenfolge: 1) Kopf dreht sich (Stufe 1) 2) Balance-Rad-Prototyp aus Hoverboard-Motoren/-Akku (günstig, kräftig) 3) Erweiterungs-Schnittstelle + Flipper 4) weitere Module.
 - 05.12. Ideenliste Robsen (per Sprache, aus Mexiko):
   - Öffentliche Webcams in der Nähe: „Zeig mir die nächste Kamera“ → offizielle Stadt-/Strand-/Hafen-/Verkehrs-Webcams aus Verzeichnissen, auf Karte/Livebild. Nur öffentliche Webcams, nie private/ungesicherte Kameras.
   - Gesichtserkennung mit Gesichtsscan: Sentinel erkennt seinen Besitzer (Entsperren/Bestätigen über Android-Biometrie), Begrüßung nur für ihn.
