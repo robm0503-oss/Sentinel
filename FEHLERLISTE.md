@@ -16,6 +16,10 @@ Robsen schickt tagsüber alles rein, abends wird gefixt und gesammelt hochgelade
 - Absturz-Ursache 1.88: wartet auf ersten Absturzbericht per Telegram (Wächter seit 1.90)
 
 ## Wünsche (größer, nicht für die Abend-Runde)
+- PROJEKT SENTINEL-KÖRPER (05.12., nach der Reise mit Stufe 1 starten; vorher Einkaufsliste für Robsen):
+  - Stufe 1 Kopf dreht sich: Tablet auf Schwenk-Neige-Halter (2 Servos) + ESP32 (Bluetooth LE), Strom per USB-Netzteil. Sentinel dreht sich zum Sprecher (Richtung über Tablet-Kamera/Gesicht im Bild), nickt/schüttelt, „schau mich an“. App: Werkzeug koerper_bewegen (drehen/neigen/nicken/kopfschütteln), BLE-Plugin, Einrichtung „Körper verbinden“. Nur Gerätesteuerungs-/Tablet-Version (nicht Store).
+  - Stufe 2 Fahrgestell: Räder + Motortreiber + Akku + Abstands-/Absturzsensoren (Treppenkante!), Kopf aus Stufe 1 oben drauf; „komm in die Küche“ (Räume anlernen), Ladestation; Not-Aus. 
+  - Stufe 3 Treppen: Ketten/Beine – teuer/aufwendig, später. Bis dahin ein Sentinel pro Etage + „Sentinel wandert mit“.
 - 05.12. Ideenliste Robsen (per Sprache, aus Mexiko):
   - Öffentliche Webcams in der Nähe: „Zeig mir die nächste Kamera“ → offizielle Stadt-/Strand-/Hafen-/Verkehrs-Webcams aus Verzeichnissen, auf Karte/Livebild. Nur öffentliche Webcams, nie private/ungesicherte Kameras.
   - Gesichtserkennung mit Gesichtsscan: Sentinel erkennt seinen Besitzer (Entsperren/Bestätigen über Android-Biometrie), Begrüßung nur für ihn.
