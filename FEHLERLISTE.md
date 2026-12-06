@@ -42,7 +42,12 @@ Robsen schickt tagsüber alles rein, abends wird gefixt und gesammelt hochgelade
   - Öffentliche Webcams in der Nähe: „Zeig mir die nächste Kamera“ → offizielle Stadt-/Strand-/Hafen-/Verkehrs-Webcams aus Verzeichnissen, auf Karte/Livebild. Nur öffentliche Webcams, nie private/ungesicherte Kameras.
   - Gesichtserkennung mit Gesichtsscan: Sentinel erkennt seinen Besitzer (Entsperren/Bestätigen über Android-Biometrie), Begrüßung nur für ihn.
   - Fingerabdruck-Scan: Bestätigung per Fingerabdruck (Android BiometricPrompt), z. B. für sensible Aktionen/Einstellungen.
-  - Ingenieurs-Skizzen erstellen: technische Skizzen/Zeichnungen per Sprache (z. B. Maße, Bauteile, Grundriss) als Bild/PDF.
+  - INGENIEUR-SKIZZEN + 3D-MODELL + AUFBAUPLAN „wie ein Rezept“ (erweitert 07.12.): egal was (Hochbeet, Regal, Sauna-Bank, SUP-Halterung, Roboter-Halter, Gartenhaus …). Sentinel fragt Maße/Material/Budget/Werkzeug ab, dann:
+    • Technische Skizze mit Maßen (Draufsicht, Seitenansicht, Explosionszeichnung) als Bild/PDF
+    • 3D-Modell in der App drehbar/zoombar (aus Code erzeugt, z. B. OpenSCAD/three.js), Export als STL für 3D-Druck
+    • Aufbauplan wie ein Rezept: „Zutaten“ = Materialliste mit Mengen, Zuschnittliste (Längen), Schrauben/Beschläge, Werkzeug; Kosten ca. + Einkaufsliste (Baumarkt-Preise per Websuche); Schritt-für-Schritt mit Bild pro Schritt, Schwierigkeit, Zeit, Kochmodus-ähnliche Bedienung per Sprache („nächster Schritt“)
+    • Mengen skalierbar (z. B. Regal 3 statt 2 Böden → alles rechnet sich neu)
+    Sicherheit: Hinweise zu Statik/Tragfähigkeit, Schutzausrüstung; bei Strom/Gas/Tragendem → „vom Fachbetrieb prüfen lassen“; keine Waffen oder gefährlichen Geräte. Ab Plus.
   - Flightradar: „Was fliegt da gerade über mir?“ / Flug verfolgen (Flugnummer → Status, Position, Ankunft).
   - Businesspläne erstellen (Aufbau, Zahlen, Finanzplan) als Dokument.
   - Sentinel als Vertriebsleiter / Business-Assistent für eigene Firma oder Nebengewerbe: Kunden, Angebote, Nachfassen, Termine, Umsätze, To-dos – „steuert das Business“.
