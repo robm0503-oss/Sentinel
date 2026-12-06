@@ -18,6 +18,7 @@ Robsen schickt tagsüber alles rein, abends wird gefixt und gesammelt hochgelade
   - Flightradar: „Was fliegt da gerade über mir?“ / Flug verfolgen (Flugnummer → Status, Position, Ankunft).
   - Businesspläne erstellen (Aufbau, Zahlen, Finanzplan) als Dokument.
   - Sentinel als Vertriebsleiter / Business-Assistent für eigene Firma oder Nebengewerbe: Kunden, Angebote, Nachfassen, Termine, Umsätze, To-dos – „steuert das Business“.
+  - Webseiten bauen: per Gespräch eine Website erstellen (z. B. für Firma/Nebengewerbe/Verein: Texte, Bilder, Kontakt, Preise), Vorschau in der App, Änderungen per Zuruf („Farbe blauer“, „Öffnungszeiten ändern“), veröffentlichen mit eigenem Link (z. B. über Cloudflare Pages), später eigene Domain. Passt zum Business-Assistenten (ab Plus/Business).
   - Paket-Tracking: Sendungsnummer oder Versandmail → wann kommt das Paket, Meldung bei Zustellung.
 - Noch offen: Health Connect (Samsung Health/Google Fit: Schlaf, Puls) · Sentinel teilen / NFC-Übergabe · WhatsApp Business als Plus-Funktion (Cloud-API, Meta-Verifizierung, Kosten pro Nachricht) · Homescreen-Widget · Pakete vom Server nachladen · Video-KI voll automatisch · Preisvergleich mit echter Prospekt-Datenquelle (Lizenz/Partner) statt Websuche
 - Neuheiten-Regel: Bei jeder neuen Funktion APP_VERSION erhöhen und in NEUHEITEN eintragen → Sentinel fragt beim nächsten Öffnen „Möchtest du meine neuen Funktionen kennenlernen?“
