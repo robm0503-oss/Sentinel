@@ -82,7 +82,7 @@ console.log("ALLE TESTS OK");
   r3 = await c3({ ...msg, sentinel_einrichtung: true }); assert.equal(r3.j.sentinel.probe_rest, 9);
   r3 = await c3({ ...msg, messages: [{ role: "user", content: "EXTRA-TEST" }], sentinel_einrichtung: true }); assert.equal(r3.j.sentinel.probe_rest, 8);
   r3 = await c3({ ...msg, messages: [{ role: "user", content: "BILD-TEST" }], sentinel_einrichtung: true }); assert.equal(r3.j.sentinel.probe_rest, 7);
-  r3 = await c3({ ...msg, messages: [{ role: "user", content: "BILD-TEST" }], sentinel_einrichtung: true, sentinel_folge: true }); assert.equal(r3.j.sentinel.probe_rest, 7);
+  r3 = await c3({ ...msg, messages: [{ role: "user", content: "BILD-TEST" }, { role: "assistant", content: [{ type: "tool_use", id: "b1", name: "bild_erstellen", input: {} }] }, { role: "user", content: [{ type: "tool_result", tool_use_id: "b1", content: "ok" }] }], sentinel_einrichtung: true, sentinel_folge: true }); assert.equal(r3.j.sentinel.probe_rest, 7);
   console.log("Einrichtung: nur Name/Ort gratis ok");
   for (let i = 0; i < 7; i++) r3 = await c3(msg);
   assert.equal(r3.j.sentinel.probe_rest, 0); r3 = await c3(msg); assert.equal(r3.status, 429); assert.equal(r3.j.error.type, "tageslimit");
@@ -152,10 +152,14 @@ console.log("ALLE TESTS OK");
 // Folgeschritte zählen nicht als neue Frage
 {
   const uidF = "77777777-2222-4333-8444-555555555555";
-  const frage = folge => worker.fetch(new Request("https://x/v1/messages", { method: "POST", headers: { authorization: "Bearer " + uidF, "content-type": "application/json" }, body: JSON.stringify({ model: "claude-haiku-5-5", max_tokens: 50, messages: [{ role: "user", content: "hi" }], ...(folge ? { sentinel_folge: true } : {}) }) }), env);
+  const frage = folge => worker.fetch(new Request("https://x/v1/messages", { method: "POST", headers: { authorization: "Bearer " + uidF, "content-type": "application/json" }, body: JSON.stringify({ model: "claude-haiku-5-5", max_tokens: 50, messages: folge === "falsch" ? [{ role: "user", content: "hi" }] : folge ? [{ role: "user", content: "hi" }, { role: "assistant", content: [{ type: "tool_use", id: "t1", name: "wetter", input: {} }] }, { role: "user", content: [{ type: "tool_result", tool_use_id: "t1", content: "sonnig" }] }] : [{ role: "user", content: "hi" }], ...(folge ? { sentinel_folge: true } : {}) }) }), env);
   await frage(false); await frage(true); await frage(true);
-  const me = await worker.fetch(new Request("https://x/v1/me", { headers: { authorization: "Bearer " + uidF } }), env).then(r => r.json());
+  let me = await worker.fetch(new Request("https://x/v1/me", { headers: { authorization: "Bearer " + uidF } }), env).then(r => r.json());
   assert.equal(me.anfragen_heute, 1);
+  // Gefälschter Folgeschritt (keine Werkzeug-Antwort) zählt trotzdem als Frage
+  await frage("falsch");
+  me = await worker.fetch(new Request("https://x/v1/me", { headers: { authorization: "Bearer " + uidF } }), env).then(r => r.json());
+  assert.equal(me.anfragen_heute, 2);
   console.log("Folgeschritte ok");
 }
 

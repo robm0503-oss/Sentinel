@@ -116,6 +116,16 @@ export function ausserhalbEinrichtung(data) {
   return false;
 }
 
+// Folgeschritt = letzte Nachricht ist eine Werkzeug-Antwort oder ein interner [System]-Nachfass-Hinweis derselben Frage
+const FOLGE_MAX = { probe: 100, basis: 400, plus: 800, pro: 1500, business: 4000 };
+export function istFolgeschritt(messages) {
+  const m = Array.isArray(messages) && messages.length ? messages[messages.length - 1] : null;
+  if (!m || m.role !== "user" || messages.length < 2) return false;
+  if (typeof m.content === "string") return m.content.startsWith("[System]");
+  if (!Array.isArray(m.content)) return false;
+  return m.content.some(c => c && (c.type === "tool_result" || (c.type === "text" && String(c.text || "").startsWith("[System]"))));
+}
+
 async function chat(req, env, uid) {
   const u = await nutzerLaden(env, uid);
   const st = STUFEN[u.tier] || STUFEN.probe;
@@ -124,7 +134,15 @@ async function chat(req, env, uid) {
   // Das Kennenlernen bei der Einrichtung zählt in der Probe nicht mit (höchstens EINRICHTUNG_GRATIS Anfragen)
   const einrWunsch = !!body.sentinel_einrichtung; delete body.sentinel_einrichtung;
   // Folgeschritte derselben Frage (Werkzeug-Runden) zählen nicht als neue Frage und werden nicht vom Tageslimit gestoppt
-  const folge = !!body.sentinel_folge; delete body.sentinel_folge;
+  let folge = !!body.sentinel_folge; delete body.sentinel_folge;
+  // Sicherheit: Das Handy-Feld allein reicht nicht – der Server prüft selbst, ob es wirklich ein Folgeschritt ist, und deckelt sie pro Tag
+  if (folge && !istFolgeschritt(body.messages)) folge = false;
+  if (folge) {
+    const f = await env.DB.prepare("SELECT n FROM folge_tag WHERE uid = ? AND day = ?").bind(u.uid, heute()).first();
+    const max = u.vip ? Infinity : (FOLGE_MAX[u.tier] ?? FOLGE_MAX.probe);
+    if (f && f.n >= max) folge = false;
+    else await env.DB.prepare("INSERT INTO folge_tag (uid, day, n) VALUES (?, ?, 1) ON CONFLICT(uid, day) DO UPDATE SET n = n + 1").bind(u.uid, heute()).run();
+  }
   let gratisEinr = false;
   if (u.tier === "probe" && einrWunsch) {
     const e = await env.DB.prepare("SELECT n FROM einrichtung WHERE uid = ?").bind(u.uid).first();
@@ -192,6 +210,11 @@ async function bild(req, env, uid) {
   const [w, h] = GRAU[b.format] || GRAU.quadrat;
   const form = new FormData();
   form.append("prompt", prompt); form.append("width", String(w)); form.append("height", String(h));
+  // Sicherheit: nur echte Bilder bis ca. 6 MB annehmen
+  if (b.bild) {
+    if (typeof b.bild !== "string" || b.bild.length > 8_000_000) return fehler(413, "invalid_request_error", "Das Bild ist zu groß (höchstens ca. 6 MB).");
+    if (b.mime && !/^image\/(jpeg|png|webp)$/.test(String(b.mime))) return fehler(400, "invalid_request_error", "Nur JPG, PNG oder WebP.");
+  }
   if (b.bild) form.append("input_image_0", new Blob([b64ZuBytes(b.bild)], { type: b.mime || "image/jpeg" }), "eingabe.jpg");
   const fr = new Response(form);
   let out;

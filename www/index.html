@@ -101,6 +101,19 @@ video#cam { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-eve
 .stufe.dein h3 { color: var(--accent, #ffb040); }
 .kasten.zu > div { opacity: .55; }
 body.ohneText #say { display: none; }
+/* Einstellungen als Kacheln: zu = Icon, Name, Kurzstatus; antippen klappt auf */
+.kacheln { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.kachel { border: 1px solid var(--line); border-radius: 14px; background: #ffffff06; }
+.kachel[open] { grid-column: 1 / -1; border-color: var(--accent, #ffb040); }
+.kachel > summary { list-style: none; cursor: pointer; padding: 12px; display: flex; flex-direction: column; gap: 3px; min-height: 86px; }
+.kachel > summary::-webkit-details-marker { display: none; }
+.kachel[open] > summary { flex-direction: row; align-items: center; gap: 10px; min-height: 0; border-bottom: 1px solid var(--line); }
+.kachel .kic { font-size: 1.5rem; line-height: 1; }
+.kachel b { font-weight: 600; font-size: .95rem; }
+.kachel .kst { font-size: .78rem; color: var(--muted); }
+.kachel[open] .kst { margin-left: auto; }
+.kachel .kst.ok { color: #6fd38a; }
+.kinhalt { padding: 12px; display: flex; flex-direction: column; gap: 14px; }
 .zweck { display: flex; gap: 12px; align-items: flex-start; text-align: left; padding: 12px; border: 1px solid var(--line); border-radius: 14px; background: transparent; color: var(--text); font: inherit; cursor: pointer; }
 .zweck b { display: block; margin-bottom: 2px; }
 .zweck span.ic { font-size: 1.6rem; line-height: 1; }
@@ -196,26 +209,23 @@ body.ohneText #say { display: none; }
 <div class="panel" id="setPanel" hidden>
   <div class="sheet">
     <div class="phead"><h2>Einstellungen</h2><button class="ghost" id="setClose" type="button">Schließen</button></div>
-    <div class="field" id="sKeyFeld">
-      <label for="sKey">API-Key</label>
-      <input id="sKey" type="password" autocomplete="off" placeholder="sk-ant-…">
+    <div class="kacheln">
+    <details class="kachel" id="k_ich"><summary><span class="kic">👤</span><b>Über dich</b><span class="kst" id="kst_ich"></span></summary><div class="kinhalt">
+    <div class="field">
+      <label for="sName">Dein Name (so spricht Sentinel dich an)</label>
+      <input id="sName" type="text" autocomplete="off" placeholder="z. B. Robert">
     </div>
     <div class="field">
-      <label for="sModel">Gehirn</label>
-      <select id="sModel">
-        <option value="auto">Automatik · Haiku für Einfaches, Sonnet für Schwieriges (empfohlen)</option>
-        <option value="claude-haiku-5-5">Haiku 5.5 · schnell und günstig</option>
-        <option value="claude-sonnet-5-5">Sonnet 5.5 · natürliche Gespräche</option>
-        <option value="claude-opus-5-5">Opus 5.5 · am klügsten, deutlich teurer und langsamer</option>
-      </select>
+      <label for="sBday">Dein Geburtstag</label>
+      <input id="sBday" type="date">
     </div>
     <div class="field">
-      <label>Wofür nutzt du Sentinel?</label>
-      <button class="ghost" id="sZwecke" type="button" style="width:100%">Auswahl ändern</button>
+      <label for="sOrt">Ort (für Wetter und Suche in der Nähe)</label>
+      <input id="sOrt" type="text" placeholder="z. B. Wittenberge">
     </div>
-    <div class="field" id="firmaFeld" hidden>
-      <label for="sFirma">Firmenwissen (Name, Öffnungszeiten, Angebot, häufige Fragen)</label>
-      <textarea id="sFirma" rows="5" placeholder="z. B. Blackkeytion Paddleboards, SUP-Verleih an der Elbe in Wittenberge, Mai–September täglich 10–19 Uhr …"></textarea>
+    <div class="field">
+      <label for="sAbout">Über mich (das weiß Sentinel immer)</label>
+      <textarea id="sAbout" rows="5" placeholder="Wer du bist, was du machst, was dir wichtig ist …"></textarea>
     </div>
     <div class="field">
       <label for="sPhase">Für wen ist Sentinel da?</label>
@@ -227,6 +237,16 @@ body.ohneText #say { display: none; }
         <option value="senior">Senior · Begleiter (mit Lebenszeichen ans Handy der Familie)</option>
       </select>
     </div>
+    <div class="field">
+      <label>Wofür nutzt du Sentinel?</label>
+      <button class="ghost" id="sZwecke" type="button" style="width:100%">Auswahl ändern</button>
+    </div>
+    <div class="field" id="firmaFeld" hidden>
+      <label for="sFirma">Firmenwissen (Name, Öffnungszeiten, Angebot, häufige Fragen)</label>
+      <textarea id="sFirma" rows="5" placeholder="z. B. Blackkeytion Paddleboards, SUP-Verleih an der Elbe in Wittenberge, Mai–September täglich 10–19 Uhr …"></textarea>
+    </div>
+    </div></details>
+    <details class="kachel" id="k_gesicht"><summary><span class="kic">🙂</span><b>Gesicht & Stimme</b><span class="kst" id="kst_gesicht"></span></summary><div class="kinhalt">
     <div class="field">
       <label for="sGesicht">Gesicht</label>
       <select id="sGesicht">
@@ -248,36 +268,33 @@ body.ohneText #say { display: none; }
       </div>
       <button class="ghost" id="sProbe" type="button" style="margin-top:8px">Probehören</button>
     </div>
+    </div></details>
+    <details class="kachel" id="k_abo"><summary><span class="kic">🧠</span><b>Gehirn & Abo</b><span class="kst" id="kst_abo"></span></summary><div class="kinhalt">
     <div class="field">
-      <label for="sOrt">Ort (für Wetter und Suche in der Nähe)</label>
-      <input id="sOrt" type="text" placeholder="z. B. Wittenberge">
+      <label for="sModel">Gehirn</label>
+      <select id="sModel">
+        <option value="auto">Automatik · Haiku für Einfaches, Sonnet für Schwieriges (empfohlen)</option>
+        <option value="claude-haiku-5-5">Haiku 5.5 · schnell und günstig</option>
+        <option value="claude-sonnet-5-5">Sonnet 5.5 · natürliche Gespräche</option>
+        <option value="claude-opus-5-5">Opus 5.5 · am klügsten, deutlich teurer und langsamer</option>
+      </select>
     </div>
+    <div class="field" id="sKeyFeld">
+      <label for="sKey">API-Key</label>
+      <input id="sKey" type="password" autocomplete="off" placeholder="sk-ant-…">
+    </div>
+    <div class="field"><label>Fähigkeiten-Pakete <span id="sPaketeHinweis" class="hint"></span></label><div id="sPakete" style="display:grid;gap:6px"></div></div>
+    <div class="field"><label>Freischaltcode</label><div style="display:flex;gap:8px"><input id="sCode" type="text" autocomplete="off" autocapitalize="characters" placeholder="Code eingeben" style="flex:1"><button class="ghost" id="sCodeOk" type="button">Einlösen</button></div></div>
+    <label class="check"><input id="sSearch" type="checkbox"> Im Internet suchen dürfen</label>
     <div class="field">
       <label for="sBudget">Monatsbudget in € (ab 80 % nur noch das günstige Gehirn)</label>
       <input id="sBudget" type="number" min="1" max="500" step="1" style="margin-bottom:12px">
       <label for="sLimit">Tageslimit (Anfragen)</label>
       <input id="sLimit" type="number" min="10" max="5000" step="10">
     </div>
-    <div class="field">
-      <label for="sSmart">Smart-Home-Befehle (eine Zeile pro Befehl: Name = Link)</label>
-      <textarea id="sSmart" rows="5" placeholder="Licht an = https://api-v2.voicemonkey.io/trigger?token=…&amp;device=licht-an&#10;Licht aus = https://…&#10;Fernsehabend = https://…"></textarea>
-    </div>
-    <div class="field">
-      <label for="sHaUrl">Home Assistant Adresse (https, optional)</label>
-      <input id="sHaUrl" type="text" autocomplete="off" placeholder="https://….ui.nabu.casa">
-    </div>
-    <div class="field">
-      <label for="sHaToken">Home Assistant Zugangstoken</label>
-      <input id="sHaToken" type="password" autocomplete="off" placeholder="Langlebiges Zugriffstoken">
-    </div>
-    <div class="field">
-      <label for="sGovee">Govee-API-Key (Lampen direkt steuern: an/aus, Farbe, Helligkeit)</label>
-      <input id="sGovee" type="password" autocomplete="off" placeholder="aus der Govee-App: Profil → Einstellungen → API-Schlüssel beantragen">
-    </div>
-    <div class="field">
-      <label for="sGemini">Google-Gemini-API-Key (optional: Bilder in Spitzenqualität, ca. 6 Cent pro Bild – sonst gratis über den Server)</label>
-      <input id="sGemini" type="password" autocomplete="off" placeholder="aistudio.google.com → Get API key (Abrechnung aktivieren)">
-    </div>
+    <div class="hint" id="sUsage"></div>
+    </div></details>
+    <details class="kachel" id="k_tg"><summary><span class="kic">📲</span><b>Telegram</b><span class="kst" id="kst_tg"></span></summary><div class="kinhalt">
     <div class="field" id="tgHilfe">
       <label>Telegram in 3 Schritten einrichten</label>
       <div style="font-size:.85em;opacity:.85;line-height:1.45;margin:4px 0 8px">1. „BotFather öffnen“ → dort auf „Start“, <b>/newbot</b> schreiben, einen Namen eingeben und dann einen Benutzernamen, der auf <b>bot</b> endet.<br>2. BotFather schickt einen langen Token – Nachricht lange drücken → „Kopieren“ → hier „Token einfügen“.<br>3. „Bot öffnen“ und ihm „hallo“ schreiben – den Rest mache ich automatisch.</div>
@@ -297,41 +314,17 @@ body.ohneText #say { display: none; }
     </div>
     <label class="check"><input id="sTgConfirm" type="checkbox"> Jede ausgeführte Aktion per Telegram bestätigen</label>
     <label class="check"><input id="sTgRemind" type="checkbox"> Erinnerungen und Timer auch aufs Handy schicken (Telegram)</label>
-    <label class="check"><input id="sAkku" type="checkbox"> Akku selbst laden (schaltet die Steckdose über die Smart-Home-Befehle)</label>
-    <div class="field" style="display:flex;gap:10px;align-items:center">
-      <label for="sAkkuMin" style="margin:0">an unter</label><input id="sAkkuMin" type="number" min="5" max="90" style="flex:1"><span>%</span>
-      <label for="sAkkuMax" style="margin:0">aus bei</label><input id="sAkkuMax" type="number" min="50" max="100" style="flex:1"><span>%</span>
-    </div>
-    <div class="field" style="display:flex;gap:10px">
-      <input id="sAkkuOn" type="text" autocomplete="off" placeholder="Befehl: z. B. Ladestecker an" style="flex:1">
-      <input id="sAkkuOff" type="text" autocomplete="off" placeholder="Befehl: z. B. Ladestecker aus" style="flex:1">
-    </div>
-    <label class="check"><input id="sPip" type="checkbox"> Bild in Bild: beim Verlassen und bei anderen Apps klein unten rechts weiterlaufen</label>
-    <label class="check"><input id="sNight" type="checkbox"> Nachtmodus (dunkel, leise, hört nur nach Antippen)</label>
-    <div class="field" style="display:flex;gap:10px;align-items:center">
-      <label for="sNightFrom" style="margin:0">von</label><input id="sNightFrom" type="time" style="flex:1">
-      <label for="sNightTo" style="margin:0">bis</label><input id="sNightTo" type="time" style="flex:1">
-    </div>
-    <div class="field">
-      <label for="sName">Dein Name (so spricht Sentinel dich an)</label>
-      <input id="sName" type="text" autocomplete="off" placeholder="z. B. Robert">
-    </div>
-    <div class="field">
-      <label for="sBday">Dein Geburtstag</label>
-      <input id="sBday" type="date">
-    </div>
-    <div class="field">
-      <label for="sAbout">Über mich (das weiß Sentinel immer)</label>
-      <textarea id="sAbout" rows="5" placeholder="Wer du bist, was du machst, was dir wichtig ist …"></textarea>
-    </div>
-    <label class="check"><input id="sSearch" type="checkbox"> Im Internet suchen dürfen</label>
-    <div class="field"><label>Fähigkeiten-Pakete <span id="sPaketeHinweis" class="hint"></span></label><div id="sPakete" style="display:grid;gap:6px"></div></div>
-    <div class="field"><label>Freischaltcode</label><div style="display:flex;gap:8px"><input id="sCode" type="text" autocomplete="off" autocapitalize="characters" placeholder="Code eingeben" style="flex:1"><button class="ghost" id="sCodeOk" type="button">Einlösen</button></div></div>
-    <div class="field"><button class="ghost" id="sLogBtn" type="button">Ohren-Protokoll anzeigen</button></div>
-    <div class="field"><label>Geräte-ID (für deine Admin-Seite)</label><div style="display:flex;gap:8px"><input id="sUid" type="text" readonly style="flex:1"><button class="ghost" id="sUidKopie" type="button">Kopieren</button></div></div>
+    </div></details>
+    <details class="kachel" id="k_ohren"><summary><span class="kic">👂</span><b>Hören & Sprechen</b><span class="kst" id="kst_ohren"></span></summary><div class="kinhalt">
+    <div class="field" id="assistFeld"><label>Standard-Assistent</label><p style="font-size:.85rem;margin:0 0 6px">Mach mich zum Assistenten deines Handys: dann startest du mich aus jeder App, wenn du die Ein/Aus-Taste lange drückst oder von einer unteren Ecke nach oben wischst. In den Android-Einstellungen bei „Digitaler Assistent“ bzw. „Assistent-App“ <b>Sentinel</b> wählen und bestätigen.</p><button class="ghost" id="sAssist" type="button" style="width:100%">Als Standard-Assistent einrichten</button></div>
     <label class="check"><input id="sUntertitel" type="checkbox"> Text auf dem Display anzeigen (Antworten mitlesen) – auch über 💬 oben</label>
     <label class="check"><input id="sPausen" type="checkbox"> Ich spreche mit Pausen (Sentinel wartet länger, bis du fertig bist)</label>
-    <label class="check"><input id="sSchwarm" type="checkbox"> Schwarmwissen: aus Fehlern lernen und das Gelernte anonym mit allen Sentinels teilen (nie Persönliches)</label>
+    <label class="check"><input id="sWake" type="checkbox"> Nur antworten, wenn „Sentinel“ gesagt wird</label>
+    <div class="field">
+      <label for="sWakeExtra">Weckwort-Varianten (mit Komma)</label>
+      <input id="sWakeExtra" type="text" autocomplete="off" placeholder="z. B. sende nil, zentner">
+    </div>
+    <label class="check"><input id="sLook" type="checkbox"> … oder wenn ich ihn beim Reden anschaue (Kamera an)</label>
     <div class="field">
       <label for="sEngine">Ohren</label>
       <select id="sEngine">
@@ -343,15 +336,50 @@ body.ohneText #say { display: none; }
       <label for="sGroq">Groq-Key für genaue Spracherkennung (Whisper, kostenlos)</label>
       <input id="sGroq" type="password" autocomplete="off" placeholder="gsk_…">
     </div>
-    <div class="field">
-      <label for="sWakeExtra">Weckwort-Varianten (mit Komma)</label>
-      <input id="sWakeExtra" type="text" autocomplete="off" placeholder="z. B. sende nil, zentner">
-    </div>
-    <label class="check"><input id="sWake" type="checkbox"> Nur antworten, wenn „Sentinel“ gesagt wird</label>
     <label class="check" id="muteBeepRow" hidden><input id="sMuteBeep" type="checkbox"> Piepton beim Zuhören unterdrücken</label>
-    <label class="check"><input id="sLook" type="checkbox"> … oder wenn ich ihn beim Reden anschaue (Kamera an)</label>
-    <div class="hint" id="sUsage"></div>
-    <div class="hint" id="verHint">Sentinel Version 83</div>
+    </div></details>
+    <details class="kachel" id="k_home"><summary><span class="kic">🏠</span><b>Smart Home</b><span class="kst" id="kst_home"></span></summary><div class="kinhalt">
+    <div class="field">
+      <label for="sSmart">Smart-Home-Befehle (eine Zeile pro Befehl: Name = Link)</label>
+      <textarea id="sSmart" rows="5" placeholder="Licht an = https://api-v2.voicemonkey.io/trigger?token=…&amp;device=licht-an&#10;Licht aus = https://…&#10;Fernsehabend = https://…"></textarea>
+    </div>
+    <div class="field">
+      <label for="sHaUrl">Home Assistant Adresse (https, optional)</label>
+      <input id="sHaUrl" type="text" autocomplete="off" placeholder="https://….ui.nabu.casa">
+    </div>
+    <div class="field">
+      <label for="sHaToken">Home Assistant Zugangstoken</label>
+      <input id="sHaToken" type="password" autocomplete="off" placeholder="Langlebiges Zugriffstoken">
+    </div>
+    <div class="field">
+      <label for="sGovee">Govee-API-Key (Lampen direkt steuern: an/aus, Farbe, Helligkeit)</label>
+      <input id="sGovee" type="password" autocomplete="off" placeholder="aus der Govee-App: Profil → Einstellungen → API-Schlüssel beantragen">
+    </div>
+    <label class="check"><input id="sAkku" type="checkbox"> Akku selbst laden (schaltet die Steckdose über die Smart-Home-Befehle)</label>
+    <div class="field" style="display:flex;gap:10px;align-items:center">
+      <label for="sAkkuMin" style="margin:0">an unter</label><input id="sAkkuMin" type="number" min="5" max="90" style="flex:1"><span>%</span>
+      <label for="sAkkuMax" style="margin:0">aus bei</label><input id="sAkkuMax" type="number" min="50" max="100" style="flex:1"><span>%</span>
+    </div>
+    <div class="field" style="display:flex;gap:10px">
+      <input id="sAkkuOn" type="text" autocomplete="off" placeholder="Befehl: z. B. Ladestecker an" style="flex:1">
+      <input id="sAkkuOff" type="text" autocomplete="off" placeholder="Befehl: z. B. Ladestecker aus" style="flex:1">
+    </div>
+    </div></details>
+    <details class="kachel" id="k_nacht"><summary><span class="kic">🌙</span><b>Nacht & Anzeige</b><span class="kst" id="kst_nacht"></span></summary><div class="kinhalt">
+    <label class="check"><input id="sNight" type="checkbox"> Nachtmodus (dunkel, leise, hört nur nach Antippen)</label>
+    <div class="field" style="display:flex;gap:10px;align-items:center">
+      <label for="sNightFrom" style="margin:0">von</label><input id="sNightFrom" type="time" style="flex:1">
+      <label for="sNightTo" style="margin:0">bis</label><input id="sNightTo" type="time" style="flex:1">
+    </div>
+    <label class="check"><input id="sPip" type="checkbox"> Bild in Bild: beim Verlassen und bei anderen Apps klein unten rechts weiterlaufen</label>
+    </div></details>
+    <details class="kachel" id="k_bilder"><summary><span class="kic">🎨</span><b>Bilder</b><span class="kst" id="kst_bilder"></span></summary><div class="kinhalt">
+    <div class="field">
+      <label for="sGemini">Google-Gemini-API-Key (optional: Bilder in Spitzenqualität, ca. 6 Cent pro Bild – sonst gratis über den Server)</label>
+      <input id="sGemini" type="password" autocomplete="off" placeholder="aistudio.google.com → Get API key (Abrechnung aktivieren)">
+    </div>
+    </div></details>
+    <details class="kachel" id="k_technik"><summary><span class="kic">🔧</span><b>Sicherung & Technik</b><span class="kst" id="kst_technik"></span></summary><div class="kinhalt">
     <div class="field">
       <label>Sicherung (alles: Einstellungen, Keys, Smart-Home-Links, Gedächtnis, Gerichte, Erinnerungen)</label>
       <div style="display:flex;gap:8px">
@@ -360,6 +388,12 @@ body.ohneText #say { display: none; }
       </div>
       <input id="sicherungDatei" type="file" accept=".json,application/json,text/plain" hidden>
       <textarea id="sicherungText" rows="3" hidden placeholder="Sicherungstext hier einfügen"></textarea>
+    </div>
+    <label class="check"><input id="sSchwarm" type="checkbox"> Schwarmwissen: aus Fehlern lernen und das Gelernte anonym mit allen Sentinels teilen (nie Persönliches)</label>
+    <div class="field"><button class="ghost" id="sLogBtn" type="button">Ohren-Protokoll anzeigen</button></div>
+    <div class="field"><label>Geräte-ID (für deine Admin-Seite)</label><div style="display:flex;gap:8px"><input id="sUid" type="text" readonly style="flex:1"><button class="ghost" id="sUidKopie" type="button">Kopieren</button></div></div>
+    <div class="hint" id="verHint">Sentinel Version 84</div>
+    </div></details>
     </div>
     <button class="btn" id="setSave" type="button">Speichern</button>
   </div>
@@ -1241,6 +1275,16 @@ body.ohneText #say { display: none; }
     }
   }, 10000);
 
+  // Start als Standard-Assistent (Ein/Aus-Taste lang drücken): sofort zuhören, ohne „Sentinel“ sagen zu müssen
+  window.addEventListener("sentinelAssist", () => {
+    try {
+      wake(); keepAwake(); elog("Als Assistent gestartet");
+      if (speaking) stillSein();
+      if (earsSleeping) earsSleeping = false;
+      if (NATIVE) { if (!cfg.ear) { cfg.ear = true; saveCfg(); earUI(); } followUntil = Date.now() + followMs(); nativeEarsOn(true); setMood("zuhoeren"); status("hört zu"); }
+      else if (cfg.engine === "google" && SR && !busy) { cfg.ear = true; earUI(); followUntil = Date.now() + followMs(); hardReset("Assistent"); earStart(); setMood("zuhoeren"); status("hört zu"); }
+    } catch (e) { elog("Assistent-Start: " + e.message); }
+  });
   earBtn.addEventListener("click", () => {
     wake(); keepAwake();
     if (NATIVE) {
@@ -2537,8 +2581,12 @@ Offene Punkte: ${fehlt.join("; ")}.`;
   // ================= v80: NEUHEITEN NACH UPDATES =================
   // Jedes Mal, wenn neue Funktionen dazukommen: APP_VERSION erhöhen und hier eintragen.
   // Beim nächsten Öffnen fragt Sentinel, ob man die Neuheiten kennenlernen will.
-  const APP_VERSION = 83; // 1.92: nur Fehlerbehebung, keine neuen Funktionen
+  const APP_VERSION = 84;
   const NEUHEITEN = {
+    84: [
+      ["🗂️", "Neue Einstellungen", "Die Einstellungen sind jetzt übersichtliche Kacheln: antippen, bearbeiten, fertig.", "(Einstellungen öffnen)"],
+      ["⚡", "Standard-Assistent", "Mach mich zum Assistenten deines Handys – dann reicht langes Drücken der Ein/Aus-Taste, und ich höre sofort zu.", "Wie mache ich dich zum Standard-Assistenten?"],
+    ],
     83: [
       ["📋", "Kurze Übersicht", "„Was ich kann“ ist jetzt kompakt: alles auf einen Blick, sortiert nach Gratis und Abo.", "Was kannst du?"],
       ["💬", "Text ein/aus", "Oben auf 💬 tippen, um den Text auf dem Display ein- oder auszublenden.", "(oben auf 💬 tippen)"],
@@ -3076,7 +3124,8 @@ So funktionierst du selbst (erkläre es ${wer}, wenn er fragt, kurz und konkret)
 - Wenn du müde aussiehst (Augen halb zu, blau), schläfst du nicht wirklich, du hörst trotzdem zu. "Sentinel" sagen oder dich anschauen weckt dich.
 - Augenfarben: Bernstein normal, Eisblau hört zu, Lila denkt nach, Grün freut sich, Gelb skeptisch, Rot sauer, Dunkelblau müde.
 - Unten links ist der Mikro-Knopf (Zuhören an oder aus), daneben das Auge (Kamera an oder aus).
-- Oben gibt es "Gedächtnis" (zeigt, was du dir gemerkt hast, Timer und Listen, mit Löschen-Knopf), "Einstellungen" (Gehirn-Modell, Telegram, Nachtmodus, Name, Geburtstag, Über mich, Ort, Websuche, Weckwort, Tageslimit) und "Vollbild".
+- Oben gibt es "Gedächtnis" (zeigt, was du dir gemerkt hast, Timer und Listen, mit Löschen-Knopf), "Einstellungen" (als Kacheln: Über dich, Gesicht & Stimme, Gehirn & Abo, Telegram, Hören & Sprechen, Smart Home, Nacht & Anzeige, Bilder, Sicherung & Technik – antippen klappt auf) und "Vollbild".
+- Standard-Assistent: Einstellungen → Kachel „Hören & Sprechen“ → „Als Standard-Assistent einrichten“, dort bei „Digitaler Assistent“/„Assistent-App“ Sentinel wählen. Danach startet langes Drücken der Ein/Aus-Taste (oder Wischen aus der unteren Ecke) Sentinel aus jeder App, und er hört sofort zu. Erkläre das kurz, wenn jemand danach fragt.
 - Langes Drücken auf die Statuszeile oben links (oder Einstellungen → „Ohren-Protokoll“) zeigt das Ohren-Protokoll, damit man sieht, was du gehört hast.
 - Wenn du schlecht hörst: Mikrofon am Tablet nicht abdecken (z. B. durch eine Hülle), nicht zu weit weg sprechen.
 - Berührung: Streicheln mag ich, ins Auge pieksen tut weh, wildes Tippen nervt, lange drücken fragt dich, ob alles okay ist.
@@ -4184,9 +4233,36 @@ Antworte nur mit einem JSON-Objekt mit genau diesen Feldern: {"name": "", "fakte
     $("sTgToken").value = cfg.tgToken || ""; $("sGovee").value = cfg.govee || ""; $("sGemini").value = cfg.gemini || ""; $("sTgChat").value = cfg.tgChat || ""; $("sNight").checked = !!cfg.night; $("sPip").checked = cfg.pip !== false; $("sAkku").checked = !!cfg.akku; $("sTgRemind").checked = cfg.tgRemind !== false; $("sTgConfirm").checked = cfg.tgConfirm !== false; $("sAkkuMin").value = cfg.akkuMin; $("sAkkuMax").value = cfg.akkuMax; $("sAkkuOn").value = cfg.akkuOn || ""; $("sAkkuOff").value = cfg.akkuOff || ""; $("sNightFrom").value = cfg.nightFrom || "22:30"; $("sNightTo").value = cfg.nightTo || "06:30";
     const u = usage.tag === heute() ? usage : { n: 0, inTok: 0, outTok: 0 };
     $("sUsage").textContent = `Kosten (geschätzt): heute ${dollar(kostenHeute())}, im ${monatName()} ${dollar(kosten.usd)} · Heute: ${u.n} Anfragen · ${u.inTok.toLocaleString("de-DE")} Tokens rein · ${(u.cacheTok || 0).toLocaleString("de-DE")} günstig aus dem Zwischenspeicher · ${u.outTok.toLocaleString("de-DE")} Tokens raus`;
+    document.querySelectorAll(".kachel").forEach(d => { d.open = false; });
+    kachelStatus();
     $("setPanel").hidden = false;
   }
   $("setBtn").addEventListener("click", openSettings);
+  // Kachel-Status (Kurzinfo auf der zugeklappten Kachel) aus den aktuellen Feldwerten
+  function kachelStatus() {
+    const v = id => ($(id) && $(id).value || "").trim(), c = id => !!($(id) && $(id).checked);
+    const set = (id, txt, ok) => { const e = $("kst_" + id); if (e) { e.textContent = txt; e.classList.toggle("ok", !!ok); } };
+    set("ich", v("sName") ? v("sName") + (v("sOrt") ? " · " + v("sOrt") : "") : "noch nicht eingetragen", !!v("sName"));
+    const g = $("sGesicht"); set("gesicht", g && g.selectedOptions[0] ? g.selectedOptions[0].textContent.split("·")[0].trim() : "", true);
+    const st = (aboStand && aboStand.name) || ""; set("abo", st ? "Abo: " + st : (paketeFrei() ? "Pakete frei ✓" : "Gratis"), paketeFrei());
+    set("tg", v("sTgToken") && v("sTgChat") ? "verbunden ✓" : "nicht eingerichtet", v("sTgToken") && v("sTgChat"));
+    set("ohren", c("sWake") ? "Weckwort an" : "hört immer zu", true);
+    const n = v("sSmart").split("\n").filter(z => z.includes("=")).length; set("home", (v("sHaUrl") ? "Home Assistant ✓ · " : "") + (v("sGovee") ? "Govee ✓ · " : "") + n + " Befehle", n || v("sHaUrl") || v("sGovee"));
+    set("nacht", c("sNight") ? "Nachtmodus " + v("sNightFrom") + "–" + v("sNightTo") : "Nachtmodus aus", c("sNight"));
+    set("bilder", v("sGemini") ? "Gemini ✓" : "gratis über Server", true);
+    set("technik", ($("verHint") && $("verHint").textContent.replace("Sentinel ", "")) || "", true);
+  }
+  document.querySelectorAll(".kachel").forEach(d => d.addEventListener("toggle", () => {
+    if (d.open) { document.querySelectorAll(".kachel[open]").forEach(o => { if (o !== d) o.open = false; }); setTimeout(() => d.scrollIntoView({ block: "nearest", behavior: "smooth" }), 50); }
+    kachelStatus();
+  }));
+  $("setPanel").addEventListener("input", () => kachelStatus());
+  $("assistFeld").hidden = !NATIVE;
+  $("sAssist").addEventListener("click", async () => {
+    if (!(NATIVE && SV && SV.openSettingsPage)) return;
+    try { await SV.openSettingsPage({ action: "android.settings.VOICE_INPUT_SETTINGS" }); }
+    catch (e) { SV.openSettingsPage({ action: "android.settings.MANAGE_DEFAULT_APPS_SETTINGS" }).catch(() => {}); }
+  });
   // ---- Sicherung: alles in eine Datei, per Telegram aufs Handy, auf jedem Gerät wieder laden ----
   const NICHT_SICHERN = new Set(["sentinel.uid", "sentinel.aboStand", "sentinel.tgOffset", "sentinel.wach"]);
   function sicherungErstellen() {

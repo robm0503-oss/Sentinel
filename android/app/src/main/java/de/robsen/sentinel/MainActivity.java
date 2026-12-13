@@ -19,6 +19,28 @@ import android.view.WindowManager;
 import com.getcapacitor.BridgeActivity;
 
 public class MainActivity extends BridgeActivity {
+    static final String AKTION_ASSIST = "de.robsen.sentinel.ASSIST";
+    private boolean assistWartet = false;
+
+    // Start als Assistent (Ein/Aus-Taste lang / Wischen aus der Ecke): Sentinel soll sofort zuhören
+    private static boolean istAssist(android.content.Intent i) {
+        if (i == null || i.getAction() == null) return false;
+        String a = i.getAction();
+        return AKTION_ASSIST.equals(a) || android.content.Intent.ACTION_ASSIST.equals(a) || android.content.Intent.ACTION_VOICE_COMMAND.equals(a);
+    }
+    private void assistMelden() {
+        try {
+            if (getBridge() != null && getBridge().getWebView() != null) {
+                getBridge().getWebView().postDelayed(() -> { try { getBridge().triggerWindowJSEvent("sentinelAssist"); } catch (Throwable ignored) {} }, 600);
+                assistWartet = false;
+            } else assistWartet = true;
+        } catch (Throwable ignored) {}
+    }
+    @Override
+    protected void onNewIntent(android.content.Intent intent) {
+        super.onNewIntent(intent);
+        if (istAssist(intent)) assistMelden();
+    }
     private PowerManager.WakeLock screenLock;
     static boolean autoPip = true;
 
@@ -86,6 +108,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(SentinelVoicePlugin.class);
         super.onCreate(savedInstanceState);
         try { keepOn(); } catch (Throwable ignored) {}
+        if (istAssist(getIntent())) { assistWartet = true; try { getBridge().getWebView().postDelayed(this::assistMelden, 2500); } catch (Throwable ignored) {} }
     }
 
     // Bildschirm bleibt an – Sentinel steht ja im Wohnzimmer.
