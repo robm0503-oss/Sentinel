@@ -4527,11 +4527,12 @@ Antworte nur mit einem JSON-Objekt mit genau diesen Feldern: {"name": "", "fakte
     const meine = cfg.key || (aboStand && aboStand.vip) ? "alles" : (aboStand && aboStand.stufe) || "probe";
     const kaesten = (liste, zu) => { const k = el("div", "kasten" + (zu ? " zu" : "")); for (const [ic, n, t] of liste) { const d = el("div"); d.append(el("b", null, (zu ? "🔒 " : "") + ic + " " + n), el("span", null, t)); k.append(d); } return k; };
     for (const [key, name, info] of STUFEN) {
-      if (!aboModus() && !["probe", "plus"].includes(key)) continue;
+      if (!aboModus() && !["probe", "plus", "pro"].includes(key)) continue;
       const g = el("div", "grp"); const kopf = el("div", "stufe" + (meine === key ? " dein" : ""));
       kopf.append(el("h3", null, name + (meine === key ? " ✓ dein Abo" : "")), el("span", "hint", info)); g.append(kopf);
       if (key === "probe") g.append(kaesten(KANN, false));
-      if (key === "plus") g.append(kaesten(Object.values(PAKETE).map(pk => [pk.ic, pk.name, ""]), !paketeFrei()));
+      if (key === "plus") g.append(kaesten([...Object.values(PAKETE).map(pk => [pk.ic, pk.name, ""]), ...skills.filter(x => !x.eigen && x.stufe === "plus").map(x => [x.ic, x.name, ""])], !paketeFrei()));
+      if (key === "pro") { const pro = skills.filter(x => !x.eigen && x.stufe === "pro"); if (pro.length) g.append(kaesten(pro.map(x => [x.ic, x.name, ""]), !pro.some(x => x.frei))); }
       b.append(g);
     }
     { const ib = el("button", "btn", "💡 Ideen – was wir jetzt zusammen machen können"); ib.type = "button"; ib.onclick = () => { $("hilfePanel").hidden = true; losOeffnen(false); }; b.prepend(ib); }
