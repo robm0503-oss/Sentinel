@@ -48,6 +48,7 @@ jobs:
       - name: Server hochladen
         if: env.SKIP != '1'
         run: |
+          set -o pipefail
           wrangler deploy | tee deploy.log
           URL=$(grep -o 'https://[a-z0-9.-]*workers\.dev' deploy.log | head -1)
           echo "### Sentinel-Server läuft: $URL" >> $GITHUB_STEP_SUMMARY

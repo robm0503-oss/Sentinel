@@ -148,7 +148,7 @@ async function chat(req, env, uid) {
     else await env.DB.prepare("INSERT INTO folge_tag (uid, day, n) VALUES (?, ?, 1) ON CONFLICT(uid, day) DO UPDATE SET n = n + 1").bind(u.uid, heute()).run();
   }
   // Seit 14.12.: alles zählt – 10 Gratisfragen am Tag, egal wofür (auch Einrichtung)
-  const gratisEinr = false; void einrWunsch;
+  let gratisEinr = false; void einrWunsch;
   // Limits prüfen
   if (u.tier === "probe") {
     if (gratisEinr) { /* Kennenlernen – zählt nicht */ } else {
