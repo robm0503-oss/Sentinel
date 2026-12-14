@@ -2600,6 +2600,7 @@ Offene Punkte: ${fehlt.join("; ")}.`;
       if (d && Array.isArray(d.skills)) {
         // eigener Key = alles frei, Anweisungen kommen dann trotzdem nur für freigeschaltete Skills vom Server
         skills = d.skills; store.set("skills", skills); werkstattFrei = !!d.werkstatt || !!cfg.key; store.set("werkstatt", werkstattFrei);
+        if (d.bonus) setTimeout(() => { try { const t = `Danke für deine Ideen! ${d.bonus.ideen} davon nutzen jetzt alle Sentinels – dafür bekommst du einen Monat ${d.bonus.stufe === "pro" ? "Pro" : d.bonus.stufe === "business" ? "Business" : "Plus"} geschenkt. 🎁`; note(t, 8000); if (!busy && !speaking) speak(t, "freude").catch(() => {}); } catch (e) {} }, 3000);
       }
     } catch (e) { elog("Skills laden: " + (e.message || e)); }
     return skills;
@@ -2613,7 +2614,7 @@ Offene Punkte: ${fehlt.join("; ")}.`;
     let t = "";
     if (aktiv.length) t += "SKILLS (aktiv, aus der Skill-Bibliothek):\n" + aktiv.map(x => "- " + x.regeln).join("\n") + "\n";
     if (aus.length) t += `SKILLS (verfügbar, aber ausgeschaltet): ${aus.map(x => x.id + " = " + x.ic + " " + x.name + " (" + x.kurz + ")").join("; ")}. Fragt jemand nach etwas, das dazu passt, sag kurz, dass dafür der Skill gedacht ist, und biete an, ihn einzuschalten (skill_schalten). Sagt er ja: einschalten und direkt loslegen.\n`;
-    t += werkstattFrei ? `IDEEN-WERKSTATT: Wünscht sich jemand eine Fähigkeit, die du noch nicht hast („Ich hätte gern, dass du … kannst“), biete an, dich selbst damit zu erweitern (skill_erfinden). Beim allerersten Mal vorher kurz fragen: „Darf deine Idee geprüft und – ohne deinen Namen – für alle Sentinels freigegeben werden?“ und nur bei Ja mit zustimmung=true aufrufen. Beschreibe die Idee im Aufruf ausführlich in eigenen Worten, ohne Namen oder persönliche Daten.\n` : "";
+    t += werkstattFrei ? `IDEEN-WERKSTATT: Wünscht sich jemand eine Fähigkeit, die du noch nicht hast („Ich hätte gern, dass du … kannst“), biete an, dich selbst damit zu erweitern (skill_erfinden). Beim allerersten Mal vorher kurz fragen: „Darf deine Idee geprüft und – ohne deinen Namen – für alle Sentinels freigegeben werden?“ und nur bei Ja mit zustimmung=true aufrufen. Beschreibe die Idee im Aufruf ausführlich in eigenen Worten, ohne Namen oder persönliche Daten. Dankeschön: Für je 4 Ideen, die für alle freigegeben werden, gibt es einen Monat Abo geschenkt – das darfst du erwähnen.\n` : "";
     if (zu.length) t += `SKILLS (gesperrt, höhere Abo-Stufe): ${zu.map(x => x.ic + " " + x.name + " ab " + (STUFE_NAME[x.stufe] || x.stufe)).join("; ")}. Fragt jemand nach so etwas, liefere es NICHT, sondern sag nur kurz: „Das kann mein Skill „<Name>“ – der ist ab dem <Stufe>-Abo dabei. Soll ich dir die Abos zeigen?“ Bei ja: abo_zeigen.\n`;
     return t;
   }

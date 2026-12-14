@@ -3,7 +3,7 @@
 
 import { wissenMelden, wissenHolen, admin, tagesbericht, codeEinloesen, absturzMelden } from "./schwarm.js";
 import { skillListe } from "./skills.js";
-import { skillIdee, nutzerSkills, skillAdmin } from "./werkstatt.js";
+import { skillIdee, nutzerSkills, skillAdmin, bonusAdmin, bonusFuer } from "./werkstatt.js";
 import { cockpitText } from "./cockpit.js";
 
 const USD_PRO_EUR = 1.08;
@@ -236,6 +236,7 @@ export default {
     const url = new URL(req.url);
     if (url.pathname === "/" || url.pathname === "/v1/health") return json({ ok: true, name: "Sentinel-Server" });
     if (url.pathname === "/admin/skill") return await skillAdmin(env, url);
+    if (url.pathname === "/admin/bonus") return await bonusAdmin(env, url);
     if (url.pathname === "/admin/cockpit") {
       if (!env.ADMIN_KEY || url.searchParams.get("k") !== env.ADMIN_KEY) return new Response("Kein Zugriff", { status: 403 });
       const t = await cockpitText(env);
@@ -254,7 +255,7 @@ export default {
       if (url.pathname === "/v1/absturz" && req.method === "POST") return await absturzMelden(req, env, uid);
       if (url.pathname === "/v1/wissen" && req.method === "POST") return await wissenMelden(req, env, uid, url.origin);
       if (url.pathname === "/v1/wissen" && req.method === "GET") return await wissenHolen(env);
-      if (url.pathname === "/v1/skills" && req.method === "GET") { const u = await nutzerLaden(env, uid); return json({ skills: [...skillListe(u), ...await nutzerSkills(env, u)], stufe: u.tier, vip: !!u.vip, werkstatt: u.vip || ["plus", "pro", "business"].includes(u.tier) }); }
+      if (url.pathname === "/v1/skills" && req.method === "GET") { const u = await nutzerLaden(env, uid); return json({ skills: [...skillListe(u), ...await nutzerSkills(env, u)], stufe: u.tier, vip: !!u.vip, werkstatt: u.vip || ["plus", "pro", "business"].includes(u.tier), bonus: await bonusFuer(env, uid) }); }
       if (url.pathname === "/v1/skill-idee" && req.method === "POST") { const u = await nutzerLaden(env, uid); return await skillIdee(req, env, u, url.origin); }
       return fehler(404, "not_found", "Gibt es nicht");
     } catch (e) { return fehler(500, "api_error", "Serverfehler: " + e.message); }
