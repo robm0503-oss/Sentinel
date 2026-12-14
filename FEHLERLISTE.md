@@ -13,6 +13,8 @@ Robsen schickt tagsüber alles rein, abends wird gefixt und gesammelt hochgelade
   - Bereits ok: Claude-Schlüssel nur auf dem Server (Cloudflare-Secret), keine Schlüssel im Code, Abo-Stufe wird serverseitig bei RevenueCat geprüft, Datenbank nur mit Platzhaltern (?) + immer nach eigener ID gefiltert, max_tokens/Modell serverseitig gedeckelt, nur HTTPS, Server-Antworten nur eigener Stand. Nicht relevant: Passwörter/Session-Cookies/Login-Versuche (Sentinel hat kein Passwort-Login).
 
 ## Wünsche
+- (15.12.) SENTINEL-MESSENGER: eigene Sentinel-ID + Name, Kontakte (Name + ID), @Name = Textnachricht mit Benachrichtigung, „Sende Nachricht an …“ = Sprachnachricht mit eigener Stimme, „Sende Videomail an …“ = Videonachricht. Braucht: Push (Firebase), Kontaktanfragen annehmen, Blockieren/Melden (Google-Pflicht), Kinderschutz, Speicher für Audio/Video, Datenschutz-Update. Erst NACH Freigabe von 2.40 hochladen.
+
 - (14.12.) Familien-Telegram: EIN gemeinsamer Bot vom Home-Sentinel – Mitglieder tippen nur einen Link (t.me/<bot>?start=<code>) statt eigenem BotFather-Bot.
 
 
