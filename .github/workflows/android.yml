@@ -33,6 +33,18 @@ jobs:
       - name: Webseite in die App kopieren
         run: npx cap sync android
 
+      - name: Maven-Spiegel für alle Module (Maven Central drosselt manchmal mit 429)
+        run: |
+          mkdir -p ~/.gradle/init.d
+          cat > ~/.gradle/init.d/spiegel.gradle <<'EOT'
+          def spiegel = { RepositoryHandler r -> r.maven { url "https://maven-central.storage-download.googleapis.com/maven2/" } }
+          beforeSettings { s -> s.pluginManagement.repositories { spiegel(it); gradlePluginPortal(); google(); mavenCentral() } }
+          allprojects {
+            buildscript { repositories { spiegel(it) } }
+            repositories { spiegel(it) }
+          }
+          EOT
+
       - name: App bauen
         run: |
           chmod +x android/gradlew
