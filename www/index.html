@@ -1948,6 +1948,23 @@ body.ohneText #say { display: none; }
   }
   // ================= ANDERE APPS / YOUTUBE =================
   function zurueckHolen(ms) { setTimeout(() => { if (SV && SV.bringToFront) SV.bringToFront().then(() => elog("Wieder im Vordergrund")).catch(() => {}); }, ms); }
+  // Webseite (z. B. Live-Webcam) bildschirmfüllend in der App – ohne YouTube, ohne Umweg über den Browser
+  function webVollbild(url) {
+    let box = document.getElementById("webBox"); if (box) box.remove();
+    if (!url) { try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) {} return; }
+    box = document.createElement("div"); box.id = "webBox";
+    box.style.cssText = "position:fixed;inset:0;z-index:60;background:#000";
+    const f = document.createElement("iframe"); f.src = url; f.allow = "autoplay; fullscreen; encrypted-media"; f.referrerPolicy = "no-referrer-when-downgrade";
+    f.style.cssText = "width:100%;height:100%;border:0";
+    const x = document.createElement("button"); x.textContent = "✕"; x.type = "button";
+    x.style.cssText = "position:absolute;top:10px;right:10px;z-index:2;background:#000a;color:#fff;border:0;border-radius:50%;width:40px;height:40px;font-size:20px";
+    x.onclick = () => webVollbild(null);
+    const b2 = document.createElement("button"); b2.textContent = "Im Browser öffnen"; b2.type = "button";
+    b2.style.cssText = "position:absolute;bottom:12px;right:12px;z-index:2;background:#000a;color:#fff;border:1px solid #555;border-radius:10px;padding:8px 12px";
+    b2.onclick = () => { webVollbild(null); try { NATIVE && SV ? SV.openUrl({ url }) : window.open(url, "_blank"); } catch (e) {} };
+    box.append(f, x, b2); document.body.append(box);
+    try { box.requestFullscreen && box.requestFullscreen().catch(() => {}); } catch (e) {} try { screen.orientation && screen.orientation.lock && screen.orientation.lock("landscape").catch(() => {}); } catch (e) {}
+  }
   function ytPlayer(id, voll) {
     let box = document.getElementById("ytBox");
     if (!id) { if (box) box.remove(); try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) {} return; }
@@ -3393,6 +3410,7 @@ ${zeile("Menschen", ich.menschen)}`;
     if (NATIVE && SV) t.push(
       { name: "app_oeffnen", description: "Öffnet eine auf dem Tablet installierte App über ihren Namen, z. B. Netflix, Spotify, Kamera, Einstellungen. zurueck=true: nach ein paar Sekunden kommst du selbst wieder in den Vordergrund (für Dinge, die im Hintergrund weiterlaufen, z. B. Spotify-Musik). zurueck=false, wenn man die App anschauen will (Netflix, Maps).",
         input_schema: obj({ app: { type: "string" }, zurueck: { type: "boolean" } }, ["app"]) },
+      { name: "webcam_vollbild", description: "Zeigt eine Webseite – vor allem eine öffentliche LIVE-WEBCAM – sofort bildschirmfüllend in der App (kein YouTube, keine Werbung von YouTube, kein Umweg). url = die direkte Seite der Kamera bzw. ihr Einbettungs-/Player-Link (nicht eine Suchergebnis- oder Übersichtsseite). Mit „Mach das aus“ oder ✕ schließen.", input_schema: obj({ url: { type: "string" } }, ["url"]) },
       { name: "youtube_abspielen", description: "Spielt ein YouTube-Video, Lied oder einen LIVESTREAM (z. B. Live-Webcam) direkt ab – klein in deinem Gesicht oder mit vollbild=true bildschirmfüllend (für Webcams, Filme, Livestreams). Vorher mit der Websuche den passenden Link youtube.com/watch?v=… finden. url = dieser Link.",
         input_schema: obj({ url: { type: "string" }, vollbild: { type: "boolean" } }, ["url"]) },
       { name: "app_schliessen", description: "Schließt eine geöffnete App: stoppt laufende Musik/Videos, holt dich wieder groß nach vorne und beendet die App im Hintergrund. app = Name der App (leer = einfach alles stoppen und zurück).",
@@ -3731,12 +3749,14 @@ ${zeile("Menschen", ich.menschen)}`;
           if (!listen[name].length) delete listen[name];
           saveListen(); return ok(`${name}: ${(listen[name] || []).join(", ") || "leer"}`);
         }
+        case "webcam_vollbild": { const u = String(inp.url || ""); if (!/^https:\/\//.test(u)) return fail("Nur https-Links."); webVollbild(u); return ok("Läuft im Vollbild. Zeigt die Seite nichts an (manche Anbieter erlauben das Einbetten nicht), unten rechts gibt es „Im Browser öffnen“ – oder nimm sofort eine andere Kamera."); }
         case "youtube_abspielen": {
           const id = (String(inp.url || "").match(/(?:v=|youtu\.be\/|embed\/|shorts\/)([\w-]{11})/) || [])[1];
           if (!id) return fail("Kein gültiger YouTube-Link. Erst mit der Websuche einen youtube.com/watch?v=…-Link finden.");
           ytPlayer(id, !!inp.vollbild); return ok(inp.vollbild ? "läuft jetzt im Vollbild (Schließen: ✕ oben rechts oder „Mach das Video aus“)" : "läuft jetzt in deinem Gesicht");
         }
         case "app_schliessen": {
+          try { webVollbild(null); } catch (e) {}
           radioStopp();
           await SV.mediaKey({ key: "pause" }).catch(() => {});
           ytPlayer(null);
