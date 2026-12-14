@@ -13,7 +13,8 @@ Robsen schickt tagsüber alles rein, abends wird gefixt und gesammelt hochgelade
   - Bereits ok: Claude-Schlüssel nur auf dem Server (Cloudflare-Secret), keine Schlüssel im Code, Abo-Stufe wird serverseitig bei RevenueCat geprüft, Datenbank nur mit Platzhaltern (?) + immer nach eigener ID gefiltert, max_tokens/Modell serverseitig gedeckelt, nur HTTPS, Server-Antworten nur eigener Stand. Nicht relevant: Passwörter/Session-Cookies/Login-Versuche (Sentinel hat kein Passwort-Login).
 
 ## Wünsche
-- (14.12.) „Bildschirm mitsehen“: Sentinel sieht per Bildschirmaufnahme (mit Zustimmung) live, was in fremden Apps steht, und führt Schritt für Schritt exakt – Android-MediaProjection, Play-Hinweis nötig.
+- (14.12.) Familien-Telegram: EIN gemeinsamer Bot vom Home-Sentinel – Mitglieder tippen nur einen Link (t.me/<bot>?start=<code>) statt eigenem BotFather-Bot.
+
 
 - (14.12.) FAMILIEN-SENTINEL: Tablet = „Home-Sentinel“ (Zentrale), Familienmitglieder treten per Code bei. Jeder hat seinen eigenen Sentinel (eigenes Gedächtnis), aber alle sind verbunden: „Sag Debby, sie soll Milch mitbringen“ → Nachricht direkt in Debbys Sentinel (Push/Ansage) oder per Telegram. Gemeinsame Einkaufsliste, Familien-Termine, Erinnerungen an andere.
 - (14.12.) Standort teilen in der Familie: „Wo ist Lisa?“ → „Lisa ist gerade in der …straße – soll ich sie kontaktieren oder die Route starten?“ Nur mit ausdrücklicher Zustimmung jedes Mitglieds, jederzeit abschaltbar, sichtbar wer sieht; Google-Play-Regeln für Hintergrund-Standort beachten.
@@ -85,6 +86,7 @@ Robsen schickt tagsüber alles rein, abends wird gefixt und gesammelt hochgelade
 - Neuheiten-Regel: Bei jeder neuen Funktion APP_VERSION erhöhen und in NEUHEITEN eintragen → Sentinel fragt beim nächsten Öffnen „Möchtest du meine neuen Funktionen kennenlernen?“
 
 ## Erledigt
+- v86: Bildschirm mitsehen (Zustimmung per Android-Dialog, Benachrichtigung sichtbar, „Hör auf mitzusehen“), geraet_zeigen öffnet die passende Kamera-App (14.12.)
 - v86: „Los geht's“-Start nach der Anleitung (Telegram/Smart Home als Tipp, Projekt, Pro-Tipp altes Tablet als Assistent für zu Hause (ohne „hört immer zu“)), Sentinel gibt laufend „Ich könnte dich auch …“-Tipps; „💡 Ideen“-Knopf oben + in der Anleitung, „Mehr Ideen“ mit 14 Szenarien (Schreibtisch-Coworker, Studium, Projekt, Fokus …) + wechselnder „Probier mal“-Chip über der Eingabe (14.12.)
 - 14.12. (Server) Bot-Schutz: mehr als 25 neue Geräte-IDs pro Internetanschluss und Tag → diese IDs bekommen keine Gratisfragen (Abos unberührt) · Skill „Paket-Verfolgung“ (16 Skills) · (v85) Grund-Motivation für alle im Prompt (ehrlich ermutigen, Ziele erinnern, Gewohnheit einmal ansprechen, bei Krise Hilfe nennen).
 - 14.12. (Server) FINANZ-COCKPIT: jeden Sonntag per Telegram (mit dem 19-Uhr-Bericht): Nutzer gesamt/neu/aktiv, zahlende Abos je Stufe, Einnahmen geschätzt (brutto + nach 15 % Google), KI-Kosten 7 Tage/Monat/Hochrechnung, Ergebnis, Ø Kosten je Nutzer und Stufe, Warnung bei Nutzern, die mehr kosten als sie bringen, Gratis-Nutzer am Limit (Upgrade-Kandidaten), Erinnerung API-Guthaben. Jederzeit abrufbar: /admin/cockpit?k=ADMIN_KEY (Link steht im Tagesbericht). Nur Vorschläge, nichts automatisch.
