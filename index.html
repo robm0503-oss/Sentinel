@@ -2654,7 +2654,7 @@ Offene Punkte: ${fehlt.join("; ")}.`;
     haustier: { ic: "🐾", name: "Haustier-Helfer", kurz: "Futter- und Tierarzt-Erinnerungen, Erziehungstipps und Antworten rund ums Tier.", bsp: ["Erinnere mich an die Wurmkur für Bello", "Wie bringe ich dem Hund bei, nicht zu ziehen?"],
       regeln: `HAUSTIER-HELFER: Merk dir Tiere mit Name, Art und Alter (merke_dir). Lege Erinnerungen für Impfungen, Wurmkuren, Futter, Tierarzt an. Gib geduldige, tierfreundliche Erziehungstipps Schritt für Schritt. Bei Krankheitszeichen ehrlich einschätzen und zum Tierarzt raten.` },
   };
-  const paketeFrei = () => !!cfg.key || !!(aboStand && (aboStand.vip || ["plus", "pro", "business"].includes(aboStand.stufe)));
+  const paketeFrei = () => !!cfg.key || !!(aboStand && (aboStand.vip || ["plus", "pro", "business"].includes(aboStand.stufe))) || (() => { try { return skills.some(x => x.frei && !x.eigen && x.stufe === "plus"); } catch (e) { return false; } })();
   const paketAn = k => cfg.pakete ? cfg.pakete[k] !== false : true;
   function paketInfo() {
     if (paketeFrei()) {
@@ -2696,15 +2696,18 @@ Offene Punkte: ${fehlt.join("; ")}.`;
   }
   function skillsZeigen() {
     const box = $("skillListe"); box.replaceChildren();
-    const freiAnz = skills.filter(x => x.frei).length;
+    const freiAnz = skills.filter(x => x.frei).length + (paketeFrei() ? Object.keys(PAKETE).length : 0);
     $("skillHinweis").textContent = !skills.length ? "Die Skill-Bibliothek lädt gerade – bitte gleich nochmal öffnen (Internet nötig)."
       : freiAnz ? "Schalte die Skills ein, die du nutzen willst – dann kann ich das ab sofort. Neue Skills kommen automatisch dazu."
       : "Skills sind ab dem Plus-Abo dabei. Hier siehst du schon, was ich damit alles kann.";
     $("skillAbo").hidden = freiAnz > 0 || !!cfg.key;
     $("skillIdee").hidden = !werkstattFrei;
     const neuSeit = Date.now() - 21 * 864e5;
-    for (const x of skills) {
-      const d = el("div", "skill" + (x.frei ? (skillAn(x.id) ? " an" : "") : " zu"));
+    const pf = paketeFrei();
+    const alle = [...Object.entries(PAKETE).map(([k, pk]) => ({ id: "paket:" + k, paket: k, ic: pk.ic, name: pk.name, kurz: pk.kurz, bsp: pk.bsp, stufe: "plus", frei: pf })), ...skills];
+    for (const x of alle) {
+      const istAn = x.paket ? paketAn(x.paket) : skillAn(x.id);
+      const d = el("div", "skill" + (x.frei ? (istAn ? " an" : "") : " zu"));
       const kopf = el("div", "kopf"); kopf.append(el("span", "kic", x.ic), el("b", "", x.name));
       if (!x.frei) kopf.append(el("span", "marke schloss", "🔒 ab " + (STUFE_NAME[x.stufe] || x.stufe)));
       else if (x.eigen) kopf.append(el("span", "marke", x.community ? "Deine Idee ⭐" : "Deine Idee"));
@@ -2712,8 +2715,8 @@ Offene Punkte: ${fehlt.join("; ")}.`;
       d.append(kopf, el("p", "", x.kurz));
       if (x.bsp && x.bsp.length) d.append(el("div", "bsp", "„" + x.bsp[0] + "“"));
       if (x.frei) {
-        const l = el("label", "check"); const c = el("input"); c.type = "checkbox"; c.checked = skillAn(x.id);
-        c.addEventListener("change", () => { cfg.skills = Object.assign({}, cfg.skills, { [x.id]: c.checked }); saveCfg(); d.classList.toggle("an", c.checked); kachelStatus(); });
+        const l = el("label", "check"); const c = el("input"); c.type = "checkbox"; c.checked = istAn;
+        c.addEventListener("change", () => { if (x.paket) cfg.pakete = Object.assign({}, cfg.pakete, { [x.paket]: c.checked }); else cfg.skills = Object.assign({}, cfg.skills, { [x.id]: c.checked }); saveCfg(); d.classList.toggle("an", c.checked); kachelStatus(); });
         l.append(c, " eingeschaltet"); d.append(l);
       }
       box.append(d);
@@ -4524,7 +4527,7 @@ Antworte nur mit einem JSON-Objekt mit genau diesen Feldern: {"name": "", "fakte
     const meine = cfg.key || (aboStand && aboStand.vip) ? "alles" : (aboStand && aboStand.stufe) || "probe";
     const kaesten = (liste, zu) => { const k = el("div", "kasten" + (zu ? " zu" : "")); for (const [ic, n, t] of liste) { const d = el("div"); d.append(el("b", null, (zu ? "🔒 " : "") + ic + " " + n), el("span", null, t)); k.append(d); } return k; };
     for (const [key, name, info] of STUFEN) {
-      if (!aboModus() && key !== "probe") continue;
+      if (!aboModus() && !["probe", "plus"].includes(key)) continue;
       const g = el("div", "grp"); const kopf = el("div", "stufe" + (meine === key ? " dein" : ""));
       kopf.append(el("h3", null, name + (meine === key ? " ✓ dein Abo" : "")), el("span", "hint", info)); g.append(kopf);
       if (key === "probe") g.append(kaesten(KANN, false));
