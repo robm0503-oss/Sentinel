@@ -3590,7 +3590,7 @@ ${zeile("Menschen", ich.menschen)}`;
           $("setSave").click(); if (offen && $("setPanel")) $("setPanel").hidden = false;
           return ok(`„${inp.name.replace(/_/g, " ")}“ ist jetzt ${inp.wert ? "an" : "aus"} und gespeichert.`);
         }
-        case "standard_assistent": return (await assistEinstellen()) ? ok("Einstellungen sind offen. Sag: „Tipp auf Standard-Assistent bzw. Digitaler Assistent und wähl Sentinel.“") : fail("Die Einstellungen ließen sich nicht öffnen – sag: Einstellungen → Apps → Standard-Apps → Digitaler Assistent → Sentinel.");
+        case "standard_assistent": return (await assistEinstellen()) ? ok("Einstellungen sind offen. Sag: „Tipp auf Standard-Assistent bzw. Digitaler Assistent und wähl Sentinel.“" + (istSamsung() ? " Es ist ein Samsung – sag zusätzlich: " + SAMSUNG_TIPP : "")) : fail("Die Einstellungen ließen sich nicht öffnen – sag: Einstellungen → Apps → Standard-Apps → Digitaler Assistent → Sentinel.");
         case "bildschirm_text": cfg.untertitel = !!inp.an; saveCfg(); document.body.classList.toggle("ohneText", cfg.untertitel === false); return ok(inp.an ? "Text auf dem Bildschirm ist wieder an." : "Text auf dem Bildschirm ist aus – du sprichst nur noch.");
         case "bild_in_bild": if (!(SV && SV.pip)) return fail("Geht nur in der App."); setTimeout(() => SV.pip({ enter: true }).catch(() => {}), 1500); return ok("Ich mache mich gleich klein.");
         case "youtube_stoppen": ytPlayer(null); return ok("gestoppt");
@@ -4415,7 +4415,7 @@ Antworte nur mit einem JSON-Objekt mit genau diesen Feldern: {"name": "", "fakte
       b.onclick = async () => {
         $("losPanel").hidden = true; cfg.startGemacht = true; saveCfg();
         if (k === START_ASSIST) {
-          const t = "Super! Ich öffne dir die Einstellungen. Tipp dort auf „Standard-Assistent“ oder „Digitaler Assistent“ und wähl Sentinel aus. Danach reicht ein langer Druck auf die Home-Taste – und ich bin da.";
+          const t = "Super! Ich öffne dir die Einstellungen. Tipp dort auf „Standard-Assistent“ oder „Digitaler Assistent“ und wähl Sentinel aus. Danach reicht ein langer Druck auf die Home-Taste – und ich bin da." + (istSamsung() ? " " + SAMSUNG_TIPP : "");
           show(t); speak(t, "happy"); setTimeout(assistEinstellen, 2500); return;
         }
         send(k[3], "text");
@@ -4557,6 +4557,8 @@ Antworte nur mit einem JSON-Objekt mit genau diesen Feldern: {"name": "", "fakte
   }));
   $("setPanel").addEventListener("input", () => kachelStatus());
   $("assistFeld").hidden = !NATIVE;
+  const istSamsung = () => /SM-|Samsung/i.test(navigator.userAgent || "");
+  const SAMSUNG_TIPP = "Wichtig bei Samsung: Dort startet ein langer Druck auf die Home-Taste sonst „Circle to Search“. Das schaltest du aus unter Einstellungen → Anzeige → Navigationsleiste → „Circle to Search“ aus. Danach komme ich.";
   async function assistEinstellen() {
     if (!(NATIVE && SV && SV.openSettingsPage)) return false;
     cfg.assistGefragt = true; saveCfg();
