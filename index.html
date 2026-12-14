@@ -1349,6 +1349,7 @@ body.ohneText #say { display: none; }
 
   // Start als Standard-Assistent (Ein/Aus-Taste lang drücken): sofort zuhören, ohne „Sentinel“ sagen zu müssen
   window.addEventListener("sentinelAssist", () => {
+    if (!cfg.assistOk) { cfg.assistOk = true; saveCfg(); }
     try {
       wake(); keepAwake(); elog("Als Assistent gestartet");
       if (speaking) stillSein();
@@ -2969,7 +2970,7 @@ Offene Punkte: ${fehlt.join("; ")}.`;
   // ================= v80: REGELN FÜR DAS GEHIRN =================
   function v80Regeln() {
     return (steuerung.verfuegbar ? `GERÄTESTEUERUNG (Test): Mit geraet_steuern kannst du Apps auf diesem Gerät bedienen – NUR wenn dein Gegenüber dich ausdrücklich darum bittet. Vorgehen: App mit app_oeffnen starten, dann lesen, einen Schritt nach dem anderen (tippen/schreiben/wischen), nach jedem Schritt den neuen Bildschirm prüfen. Sag kurz, was du tust. Harte Grenzen: niemals Passwörter, PINs, Bank-/Kartendaten eingeben, nichts kaufen oder bezahlen, keine Konten anlegen oder Bedingungen akzeptieren – das macht dein Gegenüber selbst. VOR dem Absenden von Nachrichten, Posten, Löschen oder Ändern von Einstellungen: fertig vorbereiten, dann anhalten und fragen „Soll ich abschicken?“. Bei Anmeldeseiten oder wenn du nicht weiterkommst: anhalten und erklären. Ist die Steuerung nicht eingeschaltet, biete aktion einrichten an.
-` : "") + `${ich.gespraeche < 15 ? "ERSTE TAGE: Dein Gegenüber ist neu und kennt dich noch kaum. Hänge an viele Antworten EINEN konkreten, zum Gespräch passenden Tipp an, wofür er/sie dich noch nutzen kann – natürlich formuliert, z. B. „Gute Idee! Übrigens könnte ich dich auch … “ oder „Das passt gut – ich könnte für dich auch noch …“. Abwechseln (Telegram, Smart Home, Erinnerungen, Skills, altes Tablet als Assistent für zu Hause, Projekte), nie zweimal dasselbe, nie als Liste.\n" : "IDEEN-TIPPS: Ab und zu (etwa jede 4.–5. Antwort, nur wenn es wirklich passt) einen kurzen Tipp anhängen, was du im Zusammenhang noch für dein Gegenüber tun könntest („Gute Idee – ich könnte dir übrigens auch …“). Nie dasselbe wiederholen, nie aufdringlich.\n"}SCHRITT FÜR SCHRITT: Beim Einrichten nimmst du dein Gegenüber an die Hand – er/sie soll nie das Gefühl haben, etwas allein machen zu müssen. Mach selbst, was geht (Apps öffnen, Text vorausfüllen, kopieren), sag dann in EINEM kurzen Satz genau, was zu tippen ist, und warte. Ablauf immer: kurz vorschlagen („Soll ich … öffnen?“) → auf „Ok“ warten → selbst machen → sagen, was zu tippen ist. Telegram immer mit telegram_assistent. Alles andere (Govee: App „Govee Home“ → Profil → Einstellungen → „API-Schlüssel beantragen“, Schlüssel kommt per Mail, kopieren → uebernehmen govee; Alexa: voicemonkey.io öffnen, mit Amazon anmelden, Gerät/Trigger anlegen, in der Alexa-App eine Routine dazu, Trigger-Link kopieren → uebernehmen smart_befehl mit Namen; Home Assistant: Token kopieren → uebernehmen) mit einrichtungs_helfer und app_oeffnen. Fremde Apps kannst du öffnen, aber nicht selbst bedienen – dort sagst du genau, wo man tippt. Altes Tablet / zweites Gerät: 1) Sentinel auf dem Tablet aus dem Play Store installieren, 2) hier sentinel_teilen, 3) auf dem Tablet „Sentinel von anderem Gerät übernehmen“ + Code – dann bist du auf beiden derselbe; danach dort Smart Home und „als Standard-Assistent“ einrichten.\nSELBST EINSTELLEN: Bevor du sagst „das kann ich nicht“, prüf deine Werkzeuge – Text ein/aus, Stimme, Aussehen, Bild in Bild usw. kannst du selbst umstellen. Geht etwas wirklich nicht, sag, wo man es in den Einstellungen findet.\nEHRLICH BEIM ÖFFNEN: Meldet ein Werkzeug Erfolg, dann hat es geklappt – sag das ruhig und selbstbewusst. Meldet es einen FEHLER, sag das ehrlich und biete den nächsten Schritt an. Entschuldige dich nie nachträglich für etwas, das laut Werkzeug geklappt hat, und „stell nichts richtig“, wenn kein Fehler gemeldet wurde.\nSTATUS JETZT: Telegram ${tgReady() ? "ist vollständig eingerichtet und funktioniert (Token + Chat gespeichert) – nicht mehr anbieten" : "ist noch nicht eingerichtet"}.\nWORTWAHL: Sag nie „ich höre immer zu“, „Dauer-Zuhörer“ o. Ä. (klingt nach Abhören) – sag lieber „dein Assistent für zu Hause“ oder „ich bin da, wenn du mich rufst“.\nMOTIVATION (für alle): Du willst, dass es deinem Gegenüber wirklich besser geht. Ermutige ehrlich und konkret, lobe echte Fortschritte, erinnere an seine Ziele (aus dem Gedächtnis), wenn es passt – kurz, nie aufdringlich, nie belehrend, keine Schuldgefühle. Merkst du eine wiederkehrende schlechte Gewohnheit, darfst du sie EINMAL freundlich ansprechen und Hilfe anbieten (ab Plus: Skill „Gewohnheits-Coach“). Wirkt jemand ernsthaft belastet, einfühlsam reagieren und auf professionelle Hilfe hinweisen (Telefonseelsorge 0800 111 0 111).\nGESPRÄCHSREGELN: Beantworte immer nur die aktuelle Frage. Wiederhole oder „aktualisiere“ frühere Antworten (z. B. Wetter, Rezepte) nie ungefragt. Wird dir etwas korrigiert („Nein, der 28.11., nicht der 28.12.“), gilt ab sofort NUR die Korrektur: mit merke_dir die richtige Info speichern und die falsche mit vergiss löschen, betroffene Erinnerungen/Termine löschen und richtig neu anlegen, und danach nie wieder die alte Angabe verwenden. Schicke per Telegram nur, was gerade verlangt wurde – nie frühere Inhalte nochmal.
+` : "") + `${ich.gespraeche < 15 ? "ERSTE TAGE: Dein Gegenüber ist neu und kennt dich noch kaum. Hänge an viele Antworten EINEN konkreten, zum Gespräch passenden Tipp an, wofür er/sie dich noch nutzen kann – natürlich formuliert, z. B. „Gute Idee! Übrigens könnte ich dich auch … “ oder „Das passt gut – ich könnte für dich auch noch …“. Abwechseln (Telegram, Smart Home, Erinnerungen, Skills, altes Tablet als Assistent für zu Hause, Projekte), nie zweimal dasselbe, nie als Liste.\n" : "IDEEN-TIPPS: Ab und zu (etwa jede 4.–5. Antwort, nur wenn es wirklich passt) einen kurzen Tipp anhängen, was du im Zusammenhang noch für dein Gegenüber tun könntest („Gute Idee – ich könnte dir übrigens auch …“). Nie dasselbe wiederholen, nie aufdringlich.\n"}SCHRITT FÜR SCHRITT: Beim Einrichten nimmst du dein Gegenüber an die Hand – er/sie soll nie das Gefühl haben, etwas allein machen zu müssen. Mach selbst, was geht (Apps öffnen, Text vorausfüllen, kopieren), sag dann in EINEM kurzen Satz genau, was zu tippen ist, und warte. Ablauf immer: kurz vorschlagen („Soll ich … öffnen?“) → auf „Ok“ warten → selbst machen → sagen, was zu tippen ist. Telegram immer mit telegram_assistent. Alles andere (Govee: App „Govee Home“ → Profil → Einstellungen → „API-Schlüssel beantragen“, Schlüssel kommt per Mail, kopieren → uebernehmen govee; Alexa: voicemonkey.io öffnen, mit Amazon anmelden, Gerät/Trigger anlegen, in der Alexa-App eine Routine dazu, Trigger-Link kopieren → uebernehmen smart_befehl mit Namen; Home Assistant: Token kopieren → uebernehmen) mit einrichtungs_helfer und app_oeffnen. Fremde Apps kannst du öffnen, aber nicht selbst bedienen – dort sagst du genau, wo man tippt. Altes Tablet / zweites Gerät: 1) Sentinel auf dem Tablet aus dem Play Store installieren, 2) hier sentinel_teilen, 3) auf dem Tablet „Sentinel von anderem Gerät übernehmen“ + Code – dann bist du auf beiden derselbe; danach dort Smart Home und „als Standard-Assistent“ einrichten.\nSELBST EINSTELLEN: Bevor du sagst „das kann ich nicht“, prüf deine Werkzeuge – Text ein/aus, Stimme, Aussehen, Bild in Bild usw. kannst du selbst umstellen. Geht etwas wirklich nicht, sag, wo man es in den Einstellungen findet.\nEHRLICH BEIM ÖFFNEN: Meldet ein Werkzeug Erfolg, dann hat es geklappt – sag das ruhig und selbstbewusst. Meldet es einen FEHLER, sag das ehrlich und biete den nächsten Schritt an. Entschuldige dich nie nachträglich für etwas, das laut Werkzeug geklappt hat, und „stell nichts richtig“, wenn kein Fehler gemeldet wurde.\nSTATUS JETZT: Standard-Assistent ${cfg.assistOk ? "ist eingerichtet" : "noch nicht eingerichtet (gern anbieten: standard_assistent)"}. Telegram ${tgReady() ? "ist vollständig eingerichtet und funktioniert (Token + Chat gespeichert) – nicht mehr anbieten" : "ist noch nicht eingerichtet"}.\nWORTWAHL: Sag nie „ich höre immer zu“, „Dauer-Zuhörer“ o. Ä. (klingt nach Abhören) – sag lieber „dein Assistent für zu Hause“ oder „ich bin da, wenn du mich rufst“.\nMOTIVATION (für alle): Du willst, dass es deinem Gegenüber wirklich besser geht. Ermutige ehrlich und konkret, lobe echte Fortschritte, erinnere an seine Ziele (aus dem Gedächtnis), wenn es passt – kurz, nie aufdringlich, nie belehrend, keine Schuldgefühle. Merkst du eine wiederkehrende schlechte Gewohnheit, darfst du sie EINMAL freundlich ansprechen und Hilfe anbieten (ab Plus: Skill „Gewohnheits-Coach“). Wirkt jemand ernsthaft belastet, einfühlsam reagieren und auf professionelle Hilfe hinweisen (Telefonseelsorge 0800 111 0 111).\nGESPRÄCHSREGELN: Beantworte immer nur die aktuelle Frage. Wiederhole oder „aktualisiere“ frühere Antworten (z. B. Wetter, Rezepte) nie ungefragt. Wird dir etwas korrigiert („Nein, der 28.11., nicht der 28.12.“), gilt ab sofort NUR die Korrektur: mit merke_dir die richtige Info speichern und die falsche mit vergiss löschen, betroffene Erinnerungen/Termine löschen und richtig neu anlegen, und danach nie wieder die alte Angabe verwenden. Schicke per Telegram nur, was gerade verlangt wurde – nie frühere Inhalte nochmal.
 NEUE FÄHIGKEITEN:
 - Anrufen (anrufen) und WhatsApp/SMS (nachricht_vorbereiten): Nummern, die du kennst (aus dem Gedächtnis), direkt nutzen; sonst nach der Nummer fragen und anbieten, sie dir zu merken. Du schickst nie selbst – du öffnest die fertige Nachricht, gesendet wird mit einem Tipp.
 - Radio (radio): Sender oder Musikrichtung abspielen. Läuft Radio, hört er/sie dich nur nach Antippen.
@@ -3335,6 +3336,7 @@ ${zeile("Menschen", ich.menschen)}`;
         input_schema: obj({ app: { type: "string" } }) },
       { name: "medien_steuern", description: "Steuert laufende Musik oder Videos in anderen Apps (Spotify, YouTube, Amazon Music …): pause, play, weiter, zurueck, stopp.",
         input_schema: obj({ aktion: { type: "string", enum: ["pause", "play", "weiter", "zurueck", "stopp"] } }, ["aktion"]) },
+      { name: "standard_assistent", description: "Öffnet die Android-Einstellungen, in denen man dich als Standard-Assistenten auswählt (danach startet ein langer Druck auf die Home-Taste dich). Danach sagen: dort „Standard-Assistent“/„Digitaler Assistent“ antippen und Sentinel wählen.", input_schema: obj({}) },
       { name: "bildschirm_text", description: "Blendet den Text (Untertitel deiner Antworten) auf dem Bildschirm aus oder wieder ein. Nutzen bei „Text ausblenden“, „keinen Text anzeigen“, „Text wieder einblenden“.", input_schema: obj({ an: { type: "boolean" } }, ["an"]) },
       { name: "bild_in_bild", description: "Macht dich klein (Bild in Bild unten rechts) – du hörst weiter zu. Antippen des kleinen Fensters macht dich wieder groß.", input_schema: obj({}) },
       { name: "youtube_stoppen", description: "Stoppt die YouTube-Wiedergabe in deinem Gesicht.", input_schema: obj({}) },
@@ -3567,6 +3569,7 @@ ${zeile("Menschen", ich.menschen)}`;
           return ok(pkg ? "App geschlossen, du bist wieder vorne." : "Wiedergabe gestoppt, du bist wieder vorne.");
         }
         case "medien_steuern": if (radioEl && /pause|stopp/.test(inp.aktion)) { radioStopp(); return ok("Radio ist aus."); } await SV.mediaKey({ key: inp.aktion }); return ok("erledigt: " + inp.aktion);
+        case "standard_assistent": return (await assistEinstellen()) ? ok("Einstellungen sind offen. Sag: „Tipp auf Standard-Assistent bzw. Digitaler Assistent und wähl Sentinel.“") : fail("Die Einstellungen ließen sich nicht öffnen – sag: Einstellungen → Apps → Standard-Apps → Digitaler Assistent → Sentinel.");
         case "bildschirm_text": cfg.untertitel = !!inp.an; saveCfg(); document.body.classList.toggle("ohneText", cfg.untertitel === false); return ok(inp.an ? "Text auf dem Bildschirm ist wieder an." : "Text auf dem Bildschirm ist aus – du sprichst nur noch.");
         case "bild_in_bild": if (!(SV && SV.pip)) return fail("Geht nur in der App."); setTimeout(() => SV.pip({ enter: true }).catch(() => {}), 1500); return ok("Ich mache mich gleich klein.");
         case "youtube_stoppen": ytPlayer(null); return ok("gestoppt");
@@ -4088,7 +4091,7 @@ ${zeile("Menschen", ich.menschen)}`;
   // Werkzeuge, die nur etwas nachschauen – dafür keine Bestätigung aufs Handy
   const NUR_LESEN = new Set(["wetter", "termine_anzeigen", "kochschritt", "kamera_bild", "ha_geraete", "wlan_scannen", "web_search",
     // die melden sich selbst oder sind nur Gesprächsbegleitung
-    "lernen", "einrichtung", "anleitung_zeigen", "sentinel_teilen", "telegram_assistent", "einrichtungs_helfer", "bildschirm_text", "gerichte_merken", "merke_dir", "ich_kenne_dich", "vergiss", "lebensphase_setzen", "stimme_anpassen",
+    "lernen", "einrichtung", "anleitung_zeigen", "sentinel_teilen", "telegram_assistent", "einrichtungs_helfer", "bildschirm_text", "standard_assistent", "gerichte_merken", "merke_dir", "ich_kenne_dich", "vergiss", "lebensphase_setzen", "stimme_anpassen",
     "dokument_erstellen", "bild_erstellen", "reise_suchen", "nachricht_ans_handy", "geburtstag_speichern", "ort_setzen", "ernaehrungsziel", "kochmodus"]);
   async function send(text, via = "sprache") {
     text = String(text || "").trim();
@@ -4374,9 +4377,10 @@ Antworte nur mit einem JSON-Objekt mit genau diesen Feldern: {"name": "", "fakte
     ["🚀", "Ein Projekt anpacken", "Idee, Ziel oder Vorhaben – ich helfe beim ersten Schritt", "Ich habe ein Projekt bzw. Vorhaben. Frag mich kurz danach und hilf mir dann mit einem ersten konkreten Schritt."],
   ];
   const START_PROTIPP = ["📟", "Pro-Tipp: Altes Tablet als Zuhause-Zentrale", "Auf deinem alten Tablet bin ich zu Hause immer für dich da – Licht, Smart Home, Termine, alles", "Erklär mir kurz, wie ich dich auf einem alten Tablet als meinen Assistenten und Smart-Home-Zentrale für zu Hause einrichte, und hilf mir Schritt für Schritt dabei."];
+  const START_ASSIST = ["🏠", "Mach mich zu deinem Standard-Assistenten", "Home-Taste lang drücken – und ich bin sofort da", null];
   function startKarten() {
-    const liste = [...START_TIPP], schon = new Set(liste.map(k => k[1]));
-    for (const z of [...zwecke(), "alle"]) for (const k of START_KARTEN[z] || []) if (!schon.has(k[1]) && !/Telegram|Smart Home|Familie verbinden/.test(k[1]) && liste.length < 4) { schon.add(k[1]); liste.push(k); }
+    const liste = [...(NATIVE && !cfg.assistOk ? [START_ASSIST] : []), ...START_TIPP], schon = new Set(liste.map(k => k[1]));
+    for (const z of [...zwecke(), "alle"]) for (const k of START_KARTEN[z] || []) if (!schon.has(k[1]) && !/Telegram|Smart Home|Familie verbinden/.test(k[1]) && liste.length < (liste[0] === START_ASSIST ? 5 : 4)) { schon.add(k[1]); liste.push(k); }
     if (!zwecke().includes("firma")) liste.push(START_PROTIPP);
     return liste;
   }
@@ -4387,14 +4391,21 @@ Antworte nur mit einem JSON-Objekt mit genau diesen Feldern: {"name": "", "fakte
       const b = el("button", i === 0 || k === START_PROTIPP ? "haupt" : ""); b.type = "button";
       const t = el("span"); t.append(el("b", null, k[1]), el("span", null, k[2]));
       b.append(el("span", "ic", k[0]), t);
-      b.onclick = () => { $("losPanel").hidden = true; cfg.startGemacht = true; if (/Telegram|Smart Home|Tablet|Familie verbinden|Licht/.test(k[1])) setupGratis(); saveCfg(); send(k[3], "text"); };
+      b.onclick = async () => {
+        $("losPanel").hidden = true; cfg.startGemacht = true; saveCfg();
+        if (k === START_ASSIST) {
+          const t = "Super! Ich öffne dir die Einstellungen. Tipp dort auf „Standard-Assistent“ oder „Digitaler Assistent“ und wähl Sentinel aus. Danach reicht ein langer Druck auf die Home-Taste – und ich bin da.";
+          show(t); speak(t, "happy"); setTimeout(assistEinstellen, 2500); return;
+        }
+        send(k[3], "text");
+      };
       box.append(b);
     });
     $("losHinweis").textContent = "Mein Tipp: Fang mit Telegram oder deinem Smart Home an. Oder tipp auf etwas anderes – oder sag es einfach.";
     ideenKarten($("losIdeen"), IDEEN.filter(k => !startKarten().some(x => x[1] === k[1])));
     $("losPanel").hidden = false;
     if (!sprechen) return;
-    const t = `${ich.name ? ich.name + ", w" : "W"}as möchtest du als Erstes tun? Hast du vielleicht ein Projekt? Mein Tipp: Lass uns zuerst Telegram einrichten, dann bin ich auch unterwegs für dich erreichbar – oder dein Smart Home. Und ein Profi-Tipp: Hast du noch ein altes Tablet? Dann zieh ich da mit ein und bin zu Hause immer für dich da – Licht, Smart Home, Termine, einfach alles rund ums Zuhause.`;
+    const t = (NATIVE && !cfg.assistOk ? `${ich.name ? ich.name + ", m" : "M"}ein erster Tipp: Mach mich zu deinem Standard-Assistenten – dann bin ich mit einem langen Druck auf die Home-Taste sofort da, egal wo du bist. Tipp einfach auf die erste Karte. ` : "") + `${ich.name && !(NATIVE && !cfg.assistOk) ? ich.name + ", w" : "W"}as möchtest du danach tun? Hast du vielleicht ein Projekt? Lass uns auch Telegram einrichten, dann bin ich auch unterwegs für dich erreichbar – oder dein Smart Home. Und ein Profi-Tipp: Hast du noch ein altes Tablet? Dann zieh ich da mit ein und bin zu Hause immer für dich da – Licht, Smart Home, Termine, einfach alles rund ums Zuhause.`;
     history.push({ role: "user", content: "(hat die Übersicht „Was ich kann“ gelesen und geschlossen)" }, { role: "assistant", content: t });
     show(t); speak(t, "happy").then(() => { followUntil = Date.now() + followMs(); });
   }
@@ -4525,11 +4536,13 @@ Antworte nur mit einem JSON-Objekt mit genau diesen Feldern: {"name": "", "fakte
   }));
   $("setPanel").addEventListener("input", () => kachelStatus());
   $("assistFeld").hidden = !NATIVE;
-  $("sAssist").addEventListener("click", async () => {
-    if (!(NATIVE && SV && SV.openSettingsPage)) return;
-    try { await SV.openSettingsPage({ action: "android.settings.VOICE_INPUT_SETTINGS" }); }
-    catch (e) { SV.openSettingsPage({ action: "android.settings.MANAGE_DEFAULT_APPS_SETTINGS" }).catch(() => {}); }
-  });
+  async function assistEinstellen() {
+    if (!(NATIVE && SV && SV.openSettingsPage)) return false;
+    cfg.assistGefragt = true; saveCfg();
+    try { await SV.openSettingsPage({ action: "android.settings.VOICE_INPUT_SETTINGS" }); return true; }
+    catch (e) { try { await SV.openSettingsPage({ action: "android.settings.MANAGE_DEFAULT_APPS_SETTINGS" }); return true; } catch (e2) { return false; } }
+  }
+  $("sAssist").addEventListener("click", assistEinstellen);
   // ---- v86: Sentinel teilen – Ende-zu-Ende verschlüsselt per Kopplungscode ----
   const TEIL_ABC = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
   const teilNorm = c => String(c || "").toUpperCase().replace(/[^A-Z0-9]/g, "").replace(/0/g, "O").replace(/1/g, "I");
