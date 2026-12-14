@@ -179,3 +179,13 @@ console.log("ALLE TESTS OK");
   assert.ok(r.skills.every(s => !s.frei && !s.regeln));
   console.log("ok skills");
 }
+
+// Ideen-Werkstatt: Gratis darf nicht
+{
+  const uidW = crypto.randomUUID();
+  const r = await worker.fetch(new Request("https://x/v1/skill-idee", { method: "POST", headers: { authorization: "Bearer " + uidW, "content-type": "application/json" }, body: JSON.stringify({ idee: "Hilf mir beim Angeln mit Beißzeiten und Ködern" }) }), env);
+  assert.equal(r.status, 403);
+  const l = await worker.fetch(new Request("https://x/v1/skills", { headers: { authorization: "Bearer " + uidW } }), env).then(r => r.json());
+  assert.equal(l.werkstatt, false);
+  console.log("ok werkstatt");
+}

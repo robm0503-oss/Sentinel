@@ -3,6 +3,7 @@
 
 import { wissenMelden, wissenHolen, admin, tagesbericht, codeEinloesen, absturzMelden } from "./schwarm.js";
 import { skillListe } from "./skills.js";
+import { skillIdee, nutzerSkills, skillAdmin } from "./werkstatt.js";
 
 const USD_PRO_EUR = 1.08;
 
@@ -231,6 +232,7 @@ export default {
     if (req.method === "OPTIONS") return json({});
     const url = new URL(req.url);
     if (url.pathname === "/" || url.pathname === "/v1/health") return json({ ok: true, name: "Sentinel-Server" });
+    if (url.pathname === "/admin/skill") return await skillAdmin(env, url);
     if (url.pathname === "/admin" || url.pathname.startsWith("/admin/")) return await admin(req, env, url);
     const uid = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "").trim();
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(uid)) return fehler(401, "authentication_error", "Unbekanntes Gerät");
@@ -242,7 +244,8 @@ export default {
       if (url.pathname === "/v1/absturz" && req.method === "POST") return await absturzMelden(req, env, uid);
       if (url.pathname === "/v1/wissen" && req.method === "POST") return await wissenMelden(req, env, uid, url.origin);
       if (url.pathname === "/v1/wissen" && req.method === "GET") return await wissenHolen(env);
-      if (url.pathname === "/v1/skills" && req.method === "GET") { const u = await nutzerLaden(env, uid); return json({ skills: skillListe(u), stufe: u.tier, vip: !!u.vip }); }
+      if (url.pathname === "/v1/skills" && req.method === "GET") { const u = await nutzerLaden(env, uid); return json({ skills: [...skillListe(u), ...await nutzerSkills(env, u)], stufe: u.tier, vip: !!u.vip, werkstatt: u.vip || ["plus", "pro", "business"].includes(u.tier) }); }
+      if (url.pathname === "/v1/skill-idee" && req.method === "POST") { const u = await nutzerLaden(env, uid); return await skillIdee(req, env, u, url.origin); }
       return fehler(404, "not_found", "Gibt es nicht");
     } catch (e) { return fehler(500, "api_error", "Serverfehler: " + e.message); }
   },

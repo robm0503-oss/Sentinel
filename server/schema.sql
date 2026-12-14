@@ -24,3 +24,6 @@ CREATE TABLE IF NOT EXISTS fehler (day TEXT, tag TEXT, n INTEGER DEFAULT 0, beis
 CREATE TABLE IF NOT EXISTS vip (uid TEXT PRIMARY KEY, seit TEXT);
 CREATE TABLE IF NOT EXISTS codes (code TEXT PRIMARY KEY, name TEXT, uses INTEGER DEFAULT 0, seit TEXT);
 CREATE TABLE IF NOT EXISTS code_versuche (uid TEXT, tag TEXT, n INTEGER DEFAULT 0, PRIMARY KEY (uid, tag));
+
+-- Ideen-Werkstatt: von Nutzern gebaute Skills (privat → von Robsen für alle freigegeben)
+CREATE TABLE IF NOT EXISTS user_skills (id INTEGER PRIMARY KEY AUTOINCREMENT, uid TEXT, ic TEXT, name TEXT, kurz TEXT, bsp TEXT, regeln TEXT, status TEXT DEFAULT 'privat', erstellt TEXT, freigegeben TEXT);

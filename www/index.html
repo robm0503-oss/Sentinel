@@ -488,6 +488,7 @@ body.ohneText #say { display: none; }
     <div class="phead"><h2>Skill-Bibliothek</h2><button class="ghost" id="skillClose" type="button">Schließen</button></div>
     <p class="hint" id="skillHinweis" style="margin:0 0 10px"></p>
     <div id="skillListe" class="skills"></div>
+    <button class="btn" id="skillIdee" type="button" hidden>💡 Eigene Idee – erweitere Sentinel</button>
     <button class="btn" id="skillAbo" type="button" hidden>Abos ansehen</button>
   </div>
 </div>
@@ -2588,6 +2589,7 @@ Offene Punkte: ${fehlt.join("; ")}.`;
   }
   // ================= SKILL-BIBLIOTHEK (Skills kommen vom Server – neue ohne App-Update) =================
   let skills = store.get("skills", []);
+  let werkstattFrei = store.get("werkstatt", false);
   const skillAn = id => !!(cfg.skills && cfg.skills[id]);
   const STUFE_NAME = { probe: "Gratis", basis: "Basis", plus: "Plus", pro: "Pro", business: "Business" };
   async function skillsLaden() {
@@ -2597,7 +2599,7 @@ Offene Punkte: ${fehlt.join("; ")}.`;
       const d = await r.json();
       if (d && Array.isArray(d.skills)) {
         // eigener Key = alles frei, Anweisungen kommen dann trotzdem nur für freigeschaltete Skills vom Server
-        skills = d.skills; store.set("skills", skills);
+        skills = d.skills; store.set("skills", skills); werkstattFrei = !!d.werkstatt || !!cfg.key; store.set("werkstatt", werkstattFrei);
       }
     } catch (e) { elog("Skills laden: " + (e.message || e)); }
     return skills;
@@ -2611,6 +2613,7 @@ Offene Punkte: ${fehlt.join("; ")}.`;
     let t = "";
     if (aktiv.length) t += "SKILLS (aktiv, aus der Skill-Bibliothek):\n" + aktiv.map(x => "- " + x.regeln).join("\n") + "\n";
     if (aus.length) t += `SKILLS (verfügbar, aber ausgeschaltet): ${aus.map(x => x.id + " = " + x.ic + " " + x.name + " (" + x.kurz + ")").join("; ")}. Fragt jemand nach etwas, das dazu passt, sag kurz, dass dafür der Skill gedacht ist, und biete an, ihn einzuschalten (skill_schalten). Sagt er ja: einschalten und direkt loslegen.\n`;
+    t += werkstattFrei ? `IDEEN-WERKSTATT: Wünscht sich jemand eine Fähigkeit, die du noch nicht hast („Ich hätte gern, dass du … kannst“), biete an, dich selbst damit zu erweitern (skill_erfinden). Beim allerersten Mal vorher kurz fragen: „Darf deine Idee geprüft und – ohne deinen Namen – für alle Sentinels freigegeben werden?“ und nur bei Ja mit zustimmung=true aufrufen. Beschreibe die Idee im Aufruf ausführlich in eigenen Worten, ohne Namen oder persönliche Daten.\n` : "";
     if (zu.length) t += `SKILLS (gesperrt, höhere Abo-Stufe): ${zu.map(x => x.ic + " " + x.name + " ab " + (STUFE_NAME[x.stufe] || x.stufe)).join("; ")}. Fragt jemand nach so etwas, liefere es NICHT, sondern sag nur kurz: „Das kann mein Skill „<Name>“ – der ist ab dem <Stufe>-Abo dabei. Soll ich dir die Abos zeigen?“ Bei ja: abo_zeigen.\n`;
     return t;
   }
@@ -2621,11 +2624,13 @@ Offene Punkte: ${fehlt.join("; ")}.`;
       : freiAnz ? "Schalte die Skills ein, die du nutzen willst – dann kann ich das ab sofort. Neue Skills kommen automatisch dazu."
       : "Skills sind ab dem Plus-Abo dabei. Hier siehst du schon, was ich damit alles kann.";
     $("skillAbo").hidden = freiAnz > 0 || !!cfg.key;
+    $("skillIdee").hidden = !werkstattFrei;
     const neuSeit = Date.now() - 21 * 864e5;
     for (const x of skills) {
       const d = el("div", "skill" + (x.frei ? (skillAn(x.id) ? " an" : "") : " zu"));
       const kopf = el("div", "kopf"); kopf.append(el("span", "kic", x.ic), el("b", "", x.name));
       if (!x.frei) kopf.append(el("span", "marke schloss", "🔒 ab " + (STUFE_NAME[x.stufe] || x.stufe)));
+      else if (x.eigen) kopf.append(el("span", "marke", x.community ? "Deine Idee ⭐" : "Deine Idee"));
       else if (x.neu && new Date(x.neu).getTime() > neuSeit) kopf.append(el("span", "marke", "Neu"));
       d.append(kopf, el("p", "", x.kurz));
       if (x.bsp && x.bsp.length) d.append(el("div", "bsp", "„" + x.bsp[0] + "“"));
@@ -2662,6 +2667,7 @@ Offene Punkte: ${fehlt.join("; ")}.`;
   const NEUHEITEN = {
     85: [
       ["🧩", "Skill-Bibliothek", "Neue Fähigkeiten zum Einschalten – Gründer-Coach, Spar-Coach, Recherche-Profi, Essensplaner, Steuer-Hilfe, Bauplan, Gewohnheits-Coach und mehr. Es kommen laufend neue dazu.", "Zeig mir die Skill-Bibliothek"],
+      ["💡", "Ideen-Werkstatt", "Wünsch dir einfach, was ich noch können soll – ich baue mir den Skill selbst und kann es sofort.", "Ich hätte gern, dass du mir beim Angeln hilfst"],
     ],
     84: [
       ["🗂️", "Neue Einstellungen", "Die Einstellungen sind jetzt übersichtliche Kacheln: antippen, bearbeiten, fertig.", "(Einstellungen öffnen)"],
@@ -3314,6 +3320,7 @@ ${zeile("Menschen", ich.menschen)}`;
         input_schema: obj({ text: { type: "string" }, aufs_handy: { type: "boolean" } }, ["text"]) },
       { name: "abo_zeigen", description: "Zeigt die Abo-Auswahl (Stufen und Preise).", input_schema: obj({}) },
       { name: "skills_zeigen", description: "Öffnet die Skill-Bibliothek (alle Skills mit Ein/Aus-Schalter).", input_schema: obj({}) },
+      { name: "skill_erfinden", description: "Ideen-Werkstatt (ab Plus): Baut aus der Idee des Nutzers einen neuen Skill, der sofort für ihn läuft; der Entwickler entscheidet später, ob er für alle freigegeben wird. idee = ausführliche Beschreibung ohne persönliche Daten. zustimmung = true, wenn der Nutzer der anonymen Prüfung/Freigabe zugestimmt hat.", input_schema: obj({ idee: { type: "string" }, zustimmung: { type: "boolean" } }, ["idee"]) },
       { name: "skill_schalten", description: "Schaltet einen Skill aus der Skill-Bibliothek ein oder aus (id aus der SKILLS-Liste). Nur verfügbare Skills.", input_schema: obj({ id: { type: "string" }, an: { type: "boolean" } }, ["id", "an"]) },
       { name: "schwarmwissen", description: "an/aus = beim Schwarmwissen mitmachen oder nicht (der Nutzer entscheidet). lernkarte = eine anonyme, allgemeingültige Lernkarte an alle Sentinels schicken (nur wenn Schwarmwissen an ist): art korrektur (du wurdest korrigiert), unwissen (du wusstest etwas nicht und hast es herausgefunden) oder tipp (allgemein nützlich). text: ein Satz, allgemein formuliert, OHNE Namen, Orte, Gesundheit, Termine, Zahlen oder sonst Persönliches.",
         input_schema: obj({ aktion: { type: "string", enum: ["an", "aus", "lernkarte"] }, art: { type: "string", enum: ["korrektur", "unwissen", "tipp"] }, text: { type: "string" } }, ["aktion"]) },
@@ -3599,6 +3606,21 @@ ${zeile("Menschen", ich.menschen)}`;
           return kopiert || handy ? ok((kopiert ? "In die Zwischenablage kopiert." : "") + (handy ? " Per Telegram aufs Handy geschickt." : "")) : ok("Der Text steht unten im Eingabefeld – lange drauf drücken, „Alles auswählen“ und „Kopieren“.");
         }
         case "skills_zeigen": if (!skills.length) await skillsLaden(); skillsZeigen(); return ok("Skill-Bibliothek wird angezeigt.");
+        case "skill_erfinden": {
+          if (!werkstattFrei) return fail("Die Ideen-Werkstatt ist ab dem Plus-Abo dabei – sag das kurz und biete die Abos an (abo_zeigen).");
+          if (!cfg.werkstattOk && !inp.zustimmung) return fail("Erst kurz fragen, ob die Idee anonym geprüft und für alle freigegeben werden darf, dann mit zustimmung=true erneut aufrufen.");
+          if (inp.zustimmung && !cfg.werkstattOk) { cfg.werkstattOk = true; saveCfg(); }
+          let d;
+          try {
+            const r = await fetch(serverUrl() + "/v1/skill-idee", { method: "POST", headers: { authorization: "Bearer " + uid, "content-type": "application/json" }, body: JSON.stringify({ idee: String(inp.idee || "") }) });
+            d = await r.json();
+          } catch (e) { return fail("Server nicht erreichbar: " + (e.message || e)); }
+          if (!d || !d.ok) return fail((d && d.grund) || "Hat nicht geklappt.");
+          if (d.braucht_app) return ok(`Dafür brauche ich neue Handy-Funktionen – die Idee „${d.ic} ${d.name}“ ist als Wunsch beim Entwickler gelandet. Sag das ehrlich und kurz.`);
+          await skillsLaden();
+          cfg.skills = Object.assign({}, cfg.skills, { [d.skill.id]: true }); saveCfg();
+          return ok(`Neuer Skill „${d.skill.ic} ${d.skill.name}“ gebaut und eingeschaltet: ${d.skill.kurz} Ab sofort gelten diese Regeln: ${d.skill.regeln} – Sag kurz, dass du das jetzt kannst (und dass der Entwickler entscheidet, ob er es für alle freigibt), und leg direkt los, falls schon eine Aufgabe genannt wurde.`);
+        }
         case "skill_schalten": {
           if (!skills.length) await skillsLaden();
           const x = skills.find(k => k.id === inp.id || k.name.toLowerCase() === String(inp.id || "").toLowerCase());
@@ -4346,6 +4368,7 @@ Antworte nur mit einem JSON-Objekt mit genau diesen Feldern: {"name": "", "fakte
   }
   $("k_skills").querySelector("summary").addEventListener("click", e => { e.preventDefault(); skillsZeigen(); });
   $("skillClose").addEventListener("click", () => { $("skillPanel").hidden = true; kachelStatus(); });
+  $("skillIdee").addEventListener("click", () => { $("skillPanel").hidden = true; $("setPanel").hidden = true; const t = "Ich hab eine Idee, was du noch können sollst."; if (!busy) send(t); });
   $("skillAbo").addEventListener("click", () => { $("skillPanel").hidden = true; aboLaden(); $("aboPanel").hidden = false; });
   document.querySelectorAll(".kachel").forEach(d => d.addEventListener("toggle", () => {
     if (d.open) { document.querySelectorAll(".kachel[open]").forEach(o => { if (o !== d) o.open = false; }); setTimeout(() => d.scrollIntoView({ block: "nearest", behavior: "smooth" }), 50); }
