@@ -6,11 +6,21 @@ import worker from "../src/index.js";
 
 const sql = new DatabaseSync(":memory:");
 sql.exec(fs.readFileSync(new URL("../schema.sql", import.meta.url), "utf8"));
-const DB = { prepare: q => { const st = sql.prepare(q); let args = []; const o = { bind: (...a) => { args = a; return o; }, first: async () => st.get(...args) ?? null, run: async () => { const r = st.run(...args); return { meta: { changes: r.changes } }; }, all: async () => ({ results: st.all(...args) }) }; return o; } };
+const DB = { prepare: q => { const st = sql.prepare(q); let args = []; const o = { bind: (...a) => { args = a; return o; }, first: async () => st.get(...args) ?? null, run: async () => { const r = st.run(...args); return { meta: { changes: r.changes, last_row_id: Number(r.lastInsertRowid) } }; }, all: async () => ({ results: st.all(...args) }) }; return o; } };
 
 let rc = {}; const gesendet = [], tgNachrichten = [];
 globalThis.fetch = async (url, opt) => {
   if (String(url).includes("revenuecat")) return new Response(JSON.stringify({ subscriber: rc }), { status: 200 });
+  if (String(url).includes("graph.instagram.com")) {
+    const u = String(url);
+    if (u.includes("/me?")) return new Response(JSON.stringify({ user_id: "1784", username: "sentinel.ki" }));
+    if (u.includes("refresh_access_token")) return new Response(JSON.stringify({ access_token: "LANG", expires_in: 5184000 }));
+    if (u.includes("/media_publish")) return new Response(JSON.stringify({ id: "M1" }));
+    if (u.includes("/media?")) { globalThis.igContainer = JSON.parse(opt.body); return new Response(JSON.stringify({ id: "C1" })); }
+    if (u.includes("fields=status_code")) return new Response(JSON.stringify({ status_code: "FINISHED" }));
+    if (u.includes("fields=permalink")) return new Response(JSON.stringify({ permalink: "https://instagram.com/reel/x" }));
+    if (u.includes("/insights")) return new Response(JSON.stringify({ data: [{ name: "views", values: [{ value: 123 }] }] }));
+  }
   if (String(url).includes("api.telegram.org")) { tgNachrichten.push(JSON.parse(opt.body)); return new Response(JSON.stringify({ ok: true }), { status: 200 }); }
   const b = JSON.parse(opt.body);
   if (typeof b.system === "string" && b.system.includes("Lernkarten")) {
@@ -239,4 +249,24 @@ console.log("ALLE TESTS OK");
   r = await f(a, "/liste", { aktion: "hinzu", item: "Milch" }); r = await f(b, "/liste", null); assert.equal(r.j.liste[0].item, "Milch");
   r = await f(b, "/verlassen", {}); r = await f(a, "", null); assert.equal(r.j.mitglieder.length, 0);
   console.log("ok familie");
+}
+
+{ // Instagram: verbinden, Video hochladen, freigeben, posten
+  const sig = async t => { const k = await crypto.subtle.importKey("raw", new TextEncoder().encode(env.ADMIN_KEY), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]); return [...new Uint8Array(await crypto.subtle.sign("HMAC", k, new TextEncoder().encode(t)))].slice(0, 16).map(b => b.toString(16).padStart(2, "0")).join(""); };
+  const fd = new FormData(); fd.append("token", "KURZ");
+  let a = await worker.fetch(new Request(`https://x/admin/instagram?k=${await sig("ig-setup")}`, { method: "POST", body: fd }), env); assert.equal(a.status, 200);
+  const vid = new Uint8Array(2_000_000).fill(7);
+  let r = await worker.fetch(new Request("https://x/v1/instagram/video", { method: "POST", headers: { authorization: "Bearer " + uid, "x-caption": encodeURIComponent("Hallo #Sentinel"), "x-zeit": String(Date.now() + 5 * 60000) }, body: vid }), env).then(x => x.json());
+  if (r.status !== "freigabe") console.log("IG", JSON.stringify(r)); assert.equal(r.status, "freigabe");
+  a = await worker.fetch(new Request(`https://x/admin/instagram-post?id=${r.id}&a=ok&k=${await sig("igp:" + r.id + ":ok")}`), env); assert.equal(a.status, 200);
+  const v = await worker.fetch(new Request(`https://x/ig/video/${r.id}?k=${await sig("igv:" + r.id)}`), env); assert.equal((await v.arrayBuffer()).byteLength, 2_000_000);
+  await worker.scheduled({ cron: "*/10 * * * *" }, env, { waitUntil: p => p });
+  await new Promise(z => setTimeout(z, 50));
+  assert.equal(globalThis.igContainer.media_type, "REELS");
+  let st = await call("/v1/instagram/status"); assert.equal(st.j.posts[0].status, "verarbeitung");
+  await sql.exec(`UPDATE ig_posts SET zeit = ${Date.now() - 1000}`);
+  await worker.scheduled({ cron: "*/10 * * * *" }, env, { waitUntil: p => p });
+  await new Promise(z => setTimeout(z, 50));
+  st = await call("/v1/instagram/status"); assert.equal(st.j.posts[0].status, "gepostet"); assert.equal(st.j.posts[0].permalink, "https://instagram.com/reel/x");
+  console.log("ok instagram");
 }

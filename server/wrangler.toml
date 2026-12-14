@@ -19,7 +19,7 @@ SERVER_URL = "https://sentinel-server.robsen-sentinel.workers.dev"
 
 # Täglicher Schwarmwissen-Bericht per Telegram (19 Uhr UTC = 20 Uhr Winterzeit)
 [triggers]
-crons = ["0 19 * * *"]
+crons = ["0 19 * * *", "*/10 * * * *"]  # 19 Uhr: Berichte · alle 10 Min.: Instagram-Zeitplan
 
 # Geheimnisse (NICHT hier eintragen, sondern per Befehl):
 #   npx wrangler secret put ANTHROPIC_KEY      -> dein Anthropic-API-Key
