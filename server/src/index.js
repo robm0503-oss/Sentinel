@@ -253,7 +253,7 @@ export default {
       if (url.pathname === "/v1/absturz" && req.method === "POST") return await absturzMelden(req, env, uid);
       if (url.pathname === "/v1/wissen" && req.method === "POST") return await wissenMelden(req, env, uid, url.origin);
       if (url.pathname === "/v1/wissen" && req.method === "GET") return await wissenHolen(env);
-      if (url.pathname === "/v1/skills" && req.method === "GET") { const u = await nutzerLaden(env, uid); return json({ skills: [...skillListe(u), ...await nutzerSkills(env, u)], stufe: u.tier, vip: !!u.vip, werkstatt: u.vip || ["plus", "pro", "business"].includes(u.tier), bonus: await bonusFuer(env, uid) }); }
+      if (url.pathname === "/v1/skills" && req.method === "GET") { const u = await nutzerLaden(env, uid); const ek = url.searchParams.get("eigenerKey") === "1"; return json({ skills: [...skillListe(u, ek), ...await nutzerSkills(env, u)], stufe: u.tier, vip: !!u.vip, werkstatt: ek || u.vip || ["plus", "pro", "business"].includes(u.tier), bonus: await bonusFuer(env, uid) }); }
       if (url.pathname === "/v1/familie" || url.pathname.startsWith("/v1/familie/")) return await familie(req, env, uid, url);
       if (url.pathname === "/v1/teilen" && req.method === "POST") return await teilenAblegen(req, env);
       if (url.pathname === "/v1/teilen" && req.method === "GET") return await teilenHolen(env, url.searchParams.get("id") || "");

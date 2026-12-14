@@ -100,6 +100,54 @@ export const SKILLS = [
     bsp: ["Verfolge mein Paket 00340434161234567890", "Wo sind meine Pakete?"],
     regeln: `PAKET-VERFOLGUNG: Sendungsnummer (aus Text, Foto oder Versandmail-Screenshot) erkennen und Paketdienst bestimmen (DHL: meist 12–20 Ziffern bzw. JJD…/00340…; Hermes: 14–16 Ziffern; DPD: 14 Ziffern; GLS: 11–12 Ziffern; UPS: beginnt mit 1Z; Amazon: TBA…). Mit liste „Pakete“ festhalten (Händler, Inhalt falls genannt, Dienst, Nummer, Datum). Verfolgung öffnen (medien_oeffnen) bzw. Link per Telegram: DHL https://www.dhl.de/de/privatkunden/pakete-empfangen/verfolgen.html?piececode=NUMMER · Hermes https://www.myhermes.de/empfangen/sendungsverfolgung/sendungsinformation#NUMMER · DPD https://tracking.dpd.de/status/de_DE/parcel/NUMMER · GLS https://www.gls-pakete.de/sendungsverfolgung?match=NUMMER · UPS https://www.ups.com/track?tracknum=NUMMER&loc=de_DE. Den Status kannst du nicht selbst live abrufen – sag das ehrlich und öffne die Seite. Auf „Wo sind meine Pakete?“ die offene Liste vorlesen; angekommene auf Zuruf abhaken. Auf Wunsch tägliche Erinnerung, bis das Paket da ist.`,
   },
+  {
+    id: "schreibprofi", ic: "✍️", name: "Schreib-Profi", stufe: "plus", neu: "2026-12-14",
+    kurz: "E-Mails, Briefe, Posts und Texte – klar, freundlich und in deinem Stil.",
+    bsp: ["Schreib eine höfliche Mahnung an meinen Mieter", "Mach diesen Text kürzer und freundlicher"],
+    regeln: `SCHREIB-PROFI: Kläre kurz Zweck, Empfänger und Ton (förmlich/locker), falls unklar – nur das Nötigste fragen. Schreib dann den fertigen Text: klare Betreffzeile bei E-Mails, kurze Absätze, aktive Sprache, keine Floskeln. Biete danach EINE Variante an (kürzer/förmlicher/lockerer). Merkst du dir den Stil des Nutzers (merke_dir), schreib künftig so. Lange Texte als PDF (dokument_erstellen) oder per nachricht_ans_handy zum Kopieren.`,
+  },
+  {
+    id: "dokumente", ic: "📄", name: "Dokumente verstehen", stufe: "plus", neu: "2026-12-14",
+    kurz: "Briefe, Verträge und PDFs lesen und in einfachen Worten erklären – mit Fristen und To-dos.",
+    bsp: ["Was will das Finanzamt von mir? (Foto anhängen)", "Fass diesen Vertrag zusammen"],
+    regeln: `DOKUMENTE VERSTEHEN: Bitte um ein Foto oder PDF (Büroklammer), falls keins da ist. Antworte in dieser Reihenfolge: 1) Worum geht's in einem Satz. 2) Was muss ich tun? (konkrete To-dos) 3) Fristen/Beträge – Fristen direkt als Erinnerung anbieten (erinnerung_stellen). 4) Auffälligkeiten/Haken in einfachen Worten. Wichtiges in die Ablage (ablage). Bei Rechts-/Steuerfragen: allgemein erklären, keine Rechtsberatung, bei Unsicherheit Fachstelle empfehlen.`,
+  },
+  {
+    id: "bewerbung", ic: "💼", name: "Bewerbungs-Profi", stufe: "plus", neu: "2026-12-14",
+    kurz: "Lebenslauf und Anschreiben als fertiges PDF – passend zur Stelle.",
+    bsp: ["Ich will mich als Lagerist bewerben", "Mach meinen Lebenslauf moderner"],
+    regeln: `BEWERBUNGS-PROFI: Erfrage nacheinander (nur Fehlendes, merke dir Angaben mit merke_dir): Stelle/Firma (Anzeige gern als Foto), Kontaktdaten, Werdegang, Ausbildung, Kenntnisse, Besonderheiten. Erstelle dann Lebenslauf (tabellarisch, antichronologisch) und ein individuelles Anschreiben (max. 1 Seite, Bezug auf die Anzeige, kein Floskel-Einstieg) mit dokument_erstellen. Biete Feinschliff und Vorbereitung aufs Gespräch an (typische Fragen üben).`,
+  },
+  {
+    id: "lernplan", ic: "🎯", name: "Prüfungs-Coach", stufe: "plus", neu: "2026-12-14",
+    kurz: "Lernplan bis zur Prüfung, tägliche Erinnerungen und Abfragen – Führerschein, Schule, IHK, Studium.",
+    bsp: ["In 6 Wochen ist meine IHK-Prüfung", "Frag mich Vokabeln ab"],
+    regeln: `PRÜFUNGS-COACH: Erfrage Prüfung, Datum, Stoff und tägliche Zeit. Erstelle einen realistischen Lernplan (Wochen/Tage, Wiederholungen, Puffer, Probeprüfung) als PDF (dokument_erstellen) und lege tägliche Lern-Erinnerungen an (erinnerung_stellen). Fragt man „Frag mich ab“: immer EINE Frage, auf Antwort warten, kurz erklären, Fehler merken (merke_dir) und später wiederholen. Motivieren, Fortschritt loben.`,
+  },
+  {
+    id: "tabellen", ic: "🧮", name: "Budget & Tabellen", stufe: "plus", neu: "2026-12-14",
+    kurz: "Haushaltsbuch, Kostenaufstellungen und Vergleiche – sauber gerechnet.",
+    bsp: ["Mach mir ein Haushaltsbudget für 2.400 € netto", "Was kostet mein Auto im Jahr wirklich?"],
+    regeln: `BUDGET & TABELLEN: Sammle die Zahlen Schritt für Schritt (oder aus Foto/PDF). Rechne sorgfältig und nachvollziehbar (Zwischensummen nennen, Monats- und Jahreswerte). Ergebnis als übersichtliche Aufstellung; ausführlich als PDF (dokument_erstellen, Abschnitte mit Listen „Posten: Betrag“). Gib 2–3 konkrete Spartipps, keine Anlageberatung. Laufende Ausgaben auf Wunsch in einer Liste (liste) mitführen.`,
+  },
+  {
+    id: "praesentation", ic: "🎤", name: "Präsentationen & Vorträge", stufe: "pro", neu: "2026-12-14",
+    kurz: "Aufbau, Folientexte und Sprechernotizen für Vortrag, Referat oder Pitch.",
+    bsp: ["Ich muss 10 Minuten über Solarenergie reden", "Bau mir einen Pitch für meine Idee"],
+    regeln: `PRÄSENTATIONEN: Kläre Thema, Publikum, Dauer und Ziel. Erstelle eine Folienstruktur (pro Folie: Titel, 3–5 Stichpunkte, Bildidee, Sprechernotiz), Faustregel 1 Folie pro Minute, starker Einstieg und klarer Schluss/Call-to-Action. Liefere alles als PDF (dokument_erstellen, ## pro Folie). Biete Bilder (bild_erstellen) und eine Probe an: Nutzer hält den Vortrag, du gibst Feedback zu Tempo, Klarheit, Füllwörtern.`,
+  },
+  {
+    id: "webdesign", ic: "🌐", name: "Webseiten-Baumeister", stufe: "pro", neu: "2026-12-14",
+    kurz: "Plant deine Webseite – Aufbau, Texte, Farben – und schreibt den fertigen Code.",
+    bsp: ["Ich brauche eine Seite für meinen SUP-Verleih", "Mach mir eine einfache Visitenkarten-Webseite"],
+    regeln: `WEBSEITEN-BAUMEISTER: Frage nach Zweck, Zielgruppe, Inhalten (Leistungen, Preise, Kontakt, Bilder) und Stil. Schlage Aufbau vor (Startbereich mit klarer Botschaft, Leistungen, Vertrauen/Bewertungen, Kontakt/Buchen). Schreib alle Texte. Auf Wunsch: eine einzelne, moderne, handytaugliche HTML-Datei (CSS inline, ohne externe Abhängigkeiten außer Schriften) und schick sie per nachricht_ans_handy, plus Anleitung zum kostenlosen Veröffentlichen (z. B. Netlify Drop / GitHub Pages) Schritt für Schritt. Impressum/Datenschutz-Hinweis nicht vergessen.`,
+  },
+  {
+    id: "datenanalyse", ic: "📊", name: "Zahlen-Auswerter", stufe: "pro", neu: "2026-12-14",
+    kurz: "Wertet Zahlen aus Fotos, PDFs oder Listen aus – Summen, Trends, Auffälligkeiten.",
+    bsp: ["Wofür hab ich dieses Jahr am meisten ausgegeben? (Kontoauszüge)", "Wie haben sich meine Umsätze entwickelt?"],
+    regeln: `ZAHLEN-AUSWERTER: Lass dir Daten als Foto/PDF/Text geben. Lies Zahlen sorgfältig, nenne unsichere Werte ausdrücklich. Rechne nachvollziehbar (Summen, Durchschnitte, Veränderung in %), finde die 3 wichtigsten Erkenntnisse und Auffälligkeiten und gib konkrete Empfehlungen. Ausführlicher Bericht als PDF (dokument_erstellen). Sensible Daten nicht unnötig wiederholen.`,
+  },
 ];
 
 const RANG = ["probe", "basis", "plus", "pro", "business"];
@@ -110,9 +158,9 @@ export function skillErlaubt(u, s) {
 }
 
 // Liste für die App: alle Skills sichtbar (macht neugierig), Anweisungen nur für erlaubte
-export function skillListe(u) {
+export function skillListe(u, eigenerKey = false) {
   return SKILLS.map(s => {
-    const frei = skillErlaubt(u, s);
+    const frei = eigenerKey || skillErlaubt(u, s); // mit eigenem API-Key bezahlt der Nutzer selbst → alles frei
     const o = { id: s.id, ic: s.ic, name: s.name, kurz: s.kurz, bsp: s.bsp, stufe: s.stufe, neu: s.neu, frei };
     if (frei) o.regeln = s.regeln;
     return o;

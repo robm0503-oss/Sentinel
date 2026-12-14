@@ -2667,7 +2667,7 @@ Offene Punkte: ${fehlt.join("; ")}.`;
   const STUFE_NAME = { probe: "Gratis", basis: "Basis", plus: "Plus", pro: "Pro", business: "Business" };
   async function skillsLaden() {
     try {
-      const r = await fetch(serverUrl() + "/v1/skills", { headers: { authorization: "Bearer " + uid } });
+      const r = await fetch(serverUrl() + "/v1/skills" + (cfg.key ? "?eigenerKey=1" : ""), { headers: { authorization: "Bearer " + uid } });
       if (!r.ok) return skills;
       const d = await r.json();
       if (d && Array.isArray(d.skills)) {
@@ -5057,7 +5057,7 @@ Antworte nur mit einem JSON-Objekt mit genau diesen Feldern: {"name": "", "fakte
   $("sTgToken").addEventListener("change", tgPruefen);
   $("setClose").addEventListener("click", () => { $("setPanel").hidden = true; });
   $("setSave").addEventListener("click", () => {
-    cfg.key = $("sKey").value.trim(); cfg.model = $("sModel").value; cfg.gesicht = $("sGesicht").value; cfg.phase = $("sPhase").value; cfg.firma = $("sFirma").value.trim().slice(0, 6000); stimmMerken(); cfg.budget = Math.max(1, Math.min(500, parseInt($("sBudget").value, 10) || 10)); cfg.ort = $("sOrt").value.trim();
+    const keyVorher = cfg.key; cfg.key = $("sKey").value.trim(); if (cfg.key !== keyVorher) setTimeout(() => skillsLaden(), 500); cfg.model = $("sModel").value; cfg.gesicht = $("sGesicht").value; cfg.phase = $("sPhase").value; cfg.firma = $("sFirma").value.trim().slice(0, 6000); stimmMerken(); cfg.budget = Math.max(1, Math.min(500, parseInt($("sBudget").value, 10) || 10)); cfg.ort = $("sOrt").value.trim();
     cfg.limit = Math.max(10, Math.min(5000, parseInt($("sLimit").value, 10) || 300));
     cfg.untertitel = $("sUntertitel").checked; cfg.pausen = $("sPausen").checked; document.body.classList.toggle("ohneText", cfg.untertitel === false);
     if ($("sSchwarm").checked !== (cfg.schwarm === true)) { cfg.schwarm = $("sSchwarm").checked; if (cfg.schwarm) setTimeout(schwarmAbgleich, 1000); }
