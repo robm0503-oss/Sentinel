@@ -86,6 +86,7 @@ Robsen schickt tagsüber alles rein, abends wird gefixt und gesammelt hochgelade
 - Neuheiten-Regel: Bei jeder neuen Funktion APP_VERSION erhöhen und in NEUHEITEN eintragen → Sentinel fragt beim nächsten Öffnen „Möchtest du meine neuen Funktionen kennenlernen?“
 
 ## Erledigt
+- 14.12. 23:55: Produktion 2.40 (Code 241) für DE/AT/CH/LI/LU zur Google-Prüfung eingereicht (mit Datensicherheit Standort). Nächstes Update: Standort-Feature optional (7 Geräte zurück), Bildschirm mitsehen im Store (Google-Erklärung + Video nötig), Instagram mit Meta-App verbinden.
 - v86: Instagram – Sentinel postet selbst (Server-Zeitplan, Freigabe per Telegram, Zahlen täglich); Bildschirm mitsehen (Zustimmung per Android-Dialog, Benachrichtigung sichtbar, „Hör auf mitzusehen“), geraet_zeigen öffnet die passende Kamera-App (14.12.)
 - v86: „Los geht's“-Start nach der Anleitung (Telegram/Smart Home als Tipp, Projekt, Pro-Tipp altes Tablet als Assistent für zu Hause (ohne „hört immer zu“)), Sentinel gibt laufend „Ich könnte dich auch …“-Tipps; „💡 Ideen“-Knopf oben + in der Anleitung, „Mehr Ideen“ mit 14 Szenarien (Schreibtisch-Coworker, Studium, Projekt, Fokus …) + wechselnder „Probier mal“-Chip über der Eingabe (14.12.)
 - 14.12. (Server) Bot-Schutz: mehr als 25 neue Geräte-IDs pro Internetanschluss und Tag → diese IDs bekommen keine Gratisfragen (Abos unberührt) · Skill „Paket-Verfolgung“ (16 Skills) · (v85) Grund-Motivation für alle im Prompt (ehrlich ermutigen, Ziele erinnern, Gewohnheit einmal ansprechen, bei Krise Hilfe nennen).
