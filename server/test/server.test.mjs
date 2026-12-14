@@ -69,25 +69,21 @@ console.log("ALLE TESTS OK");
   console.log("Bilder ok:", runs.map(x => x.m));
 }
 
-// Einrichtung zählt in der Probe nicht mit
+// Seit 14.12.: alles zählt – auch die Einrichtung; bei 0 ist Schluss
 {
   const uid3 = "33333333-2222-4333-8444-555555555555";
   const c3 = body => worker.fetch(new Request("https://x/v1/messages", { method: "POST", headers: { authorization: "Bearer " + uid3 }, body: JSON.stringify(body) }), env).then(async r => ({ status: r.status, j: await r.json() }));
   rc = {};
   let r3;
   const name = { ...msg, messages: [{ role: "user", content: "NAME-TEST" }], sentinel_einrichtung: true };
-  for (let i = 0; i < 3; i++) r3 = await c3(name);
-  if (r3.status !== 200) console.log(r3.j); assert.equal(r3.status, 200); assert.equal(r3.j.sentinel.probe_rest, 10); assert.equal(gesendet.at(-1).sentinel_einrichtung, undefined);
-  // Alles andere zählt – auch mitten in der Einrichtung
-  r3 = await c3({ ...msg, sentinel_einrichtung: true }); assert.equal(r3.j.sentinel.probe_rest, 9);
-  r3 = await c3({ ...msg, messages: [{ role: "user", content: "EXTRA-TEST" }], sentinel_einrichtung: true }); assert.equal(r3.j.sentinel.probe_rest, 8);
-  r3 = await c3({ ...msg, messages: [{ role: "user", content: "BILD-TEST" }], sentinel_einrichtung: true }); assert.equal(r3.j.sentinel.probe_rest, 7);
-  r3 = await c3({ ...msg, messages: [{ role: "user", content: "BILD-TEST" }, { role: "assistant", content: [{ type: "tool_use", id: "b1", name: "bild_erstellen", input: {} }] }, { role: "user", content: [{ type: "tool_result", tool_use_id: "b1", content: "ok" }] }], sentinel_einrichtung: true, sentinel_folge: true }); assert.equal(r3.j.sentinel.probe_rest, 7);
-  console.log("Einrichtung: nur Name/Ort gratis ok");
-  for (let i = 0; i < 7; i++) r3 = await c3(msg);
-  assert.equal(r3.j.sentinel.probe_rest, 0); r3 = await c3(msg); assert.equal(r3.status, 429); assert.equal(r3.j.error.type, "tageslimit");
-  r3 = await c3(name); assert.equal(r3.status, 200);
-  console.log("Einrichtung gratis ok");
+  r3 = await c3(name); assert.equal(r3.status, 200); assert.equal(r3.j.sentinel.probe_rest, 9); assert.equal(gesendet.at(-1).sentinel_einrichtung, undefined);
+  // Werkzeug-Runde derselben Frage zählt nicht extra
+  r3 = await c3({ ...msg, messages: [{ role: "user", content: "BILD-TEST" }, { role: "assistant", content: [{ type: "tool_use", id: "b1", name: "bild_erstellen", input: {} }] }, { role: "user", content: [{ type: "tool_result", tool_use_id: "b1", content: "ok" }] }], sentinel_folge: true }); assert.equal(r3.j.sentinel.probe_rest, 9);
+  for (let i = 0; i < 9; i++) r3 = await c3(msg);
+  assert.equal(r3.j.sentinel.probe_rest, 0);
+  r3 = await c3(msg); assert.equal(r3.status, 429); assert.equal(r3.j.error.type, "tageslimit");
+  r3 = await c3(name); assert.equal(r3.status, 429);
+  console.log("ok alles zählt, Limit hält");
 }
 
 // Schwarmwissen

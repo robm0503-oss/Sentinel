@@ -3187,7 +3187,7 @@ Lies immer nur EINEN Schritt vor, kurz und klar, und melde ihn mit kochschritt. 
     let res;
     const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 90000);
     try {
-      res = await fetch(serverUrl() + "/v1/messages", { method: "POST", signal: ctl.signal, headers: { "content-type": "application/json", authorization: "Bearer " + uid }, body: JSON.stringify(einrGratis() ? { ...body, sentinel_einrichtung: true } : body) });
+      res = await fetch(serverUrl() + "/v1/messages", { method: "POST", signal: ctl.signal, headers: { "content-type": "application/json", authorization: "Bearer " + uid }, body: JSON.stringify(body) });
     } catch (e) { clearTimeout(timer); throw new ApiError("Kein Internet", ctl.signal.aborted ? "timeout" : "net"); }
     clearTimeout(timer);
     const data = await res.json().catch(() => null);
@@ -4220,7 +4220,7 @@ Antworte nur mit einem JSON-Objekt mit genau diesen Feldern: {"name": "", "fakte
     const a = aboStand || {};
     if (!aboModus() || !a.stufe || a.vip || !a.limit_heute) { z.hidden = true; return; }
     const rest = Math.max(0, a.limit_heute - (a.anfragen_heute || 0));
-    z.textContent = a.stufe === "probe" && einrGratis() ? `🎁 Einrichten gratis · danach noch ${rest}/${a.limit_heute} Fragen heute` : `${a.stufe === "probe" ? "Gratis" : a.name}: noch ${rest}/${a.limit_heute} Fragen heute`;
+    z.textContent = `${a.stufe === "probe" ? "Gratis" : a.name}: noch ${rest}/${a.limit_heute} Fragen heute`;
     z.style.color = rest <= 2 ? "#ffb347" : "";
     z.hidden = false;
   }
