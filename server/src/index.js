@@ -5,6 +5,7 @@ import { wissenMelden, wissenHolen, admin, tagesbericht, codeEinloesen, absturzM
 import { skillListe } from "./skills.js";
 import { skillIdee, nutzerSkills, skillAdmin, bonusAdmin, bonusFuer } from "./werkstatt.js";
 import { cockpitText } from "./cockpit.js";
+import { familie } from "./familie.js";
 
 const USD_PRO_EUR = 1.08;
 
@@ -253,6 +254,7 @@ export default {
       if (url.pathname === "/v1/wissen" && req.method === "POST") return await wissenMelden(req, env, uid, url.origin);
       if (url.pathname === "/v1/wissen" && req.method === "GET") return await wissenHolen(env);
       if (url.pathname === "/v1/skills" && req.method === "GET") { const u = await nutzerLaden(env, uid); return json({ skills: [...skillListe(u), ...await nutzerSkills(env, u)], stufe: u.tier, vip: !!u.vip, werkstatt: u.vip || ["plus", "pro", "business"].includes(u.tier), bonus: await bonusFuer(env, uid) }); }
+      if (url.pathname === "/v1/familie" || url.pathname.startsWith("/v1/familie/")) return await familie(req, env, uid, url);
       if (url.pathname === "/v1/teilen" && req.method === "POST") return await teilenAblegen(req, env);
       if (url.pathname === "/v1/teilen" && req.method === "GET") return await teilenHolen(env, url.searchParams.get("id") || "");
       if (url.pathname === "/v1/skill-idee" && req.method === "POST") { const u = await nutzerLaden(env, uid); return await skillIdee(req, env, u, url.origin); }

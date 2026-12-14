@@ -216,3 +216,27 @@ console.log("ALLE TESTS OK");
   r = await call("/v1/teilen?id=" + id); if (r.status !== 404) throw new Error("teilen zweimal");
   console.log("ok teilen");
 }
+
+{ // Familie
+  const a = "aaaaaaaa-2222-4333-8444-555555555555", b = "bbbbbbbb-2222-4333-8444-555555555555";
+  const f = (u, path, body) => worker.fetch(new Request("https://x/v1/familie" + path, { method: body ? "POST" : "GET", headers: { authorization: "Bearer " + u }, body: body && JSON.stringify(body) }), env).then(async r => ({ status: r.status, j: await r.json() }));
+  let r = await f(a, "", null); assert.equal(r.j.familie, null);
+  r = await f(a, "/gruenden", { name: "Zuhause", familienname: "Löper" }); assert.equal(r.status, 200);
+  r = await f(a, "/code", {}); assert.match(r.j.code, /^[A-Z0-9]{3}-[A-Z0-9]{3}$/);
+  r = await f(b, "/beitreten", { code: r.j.code, name: "Debby" }); assert.equal(r.status, 200, JSON.stringify(r.j));
+  r = await f(b, "/code", {}); assert.equal(r.status, 403);
+  r = await f(a, "", null); assert.equal(r.j.mitglieder[0].name, "Debby"); assert.ok(!JSON.stringify(r.j).includes(b));
+  r = await f(a, "/neu", null); assert.match(r.j.nachrichten[0].text, /Debby ist jetzt/);
+  r = await f(b, "/neu", null); // Debby ist jetzt online
+  r = await f(a, "/nachricht", { an: "debby", text: "Bitte Milch mitbringen" }); assert.equal(r.j.zugestellt[0].weg, "app");
+  r = await f(b, "/neu", null); assert.equal(r.j.nachrichten[0].text, "Bitte Milch mitbringen"); assert.equal(r.j.nachrichten[0].von, "Zuhause");
+  r = await f(b, "/neu", null); assert.equal(r.j.nachrichten.length, 0);
+  r = await f(a, "/standort?wer=Debby", null); assert.equal(r.j.teilt, false);
+  r = await f(b, "/standort", { lat: 52.99, lon: 11.75 }); assert.equal(r.status, 403);
+  await f(b, "/einstellungen", { standort_teilen: true });
+  await f(b, "/standort", { lat: 52.99, lon: 11.75, genau: 20 });
+  r = await f(a, "/standort?wer=deb", null); assert.equal(r.j.bekannt, true); assert.equal(r.j.lat, 52.99);
+  r = await f(a, "/liste", { aktion: "hinzu", item: "Milch" }); r = await f(b, "/liste", null); assert.equal(r.j.liste[0].item, "Milch");
+  r = await f(b, "/verlassen", {}); r = await f(a, "", null); assert.equal(r.j.mitglieder.length, 0);
+  console.log("ok familie");
+}
