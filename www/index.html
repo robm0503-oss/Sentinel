@@ -4559,18 +4559,18 @@ Antworte nur mit einem JSON-Objekt mit genau diesen Feldern: {"name": "", "fakte
   $("setPanel").addEventListener("input", () => kachelStatus());
   $("assistFeld").hidden = !NATIVE;
   const istSamsung = () => /SM-|Samsung/i.test(navigator.userAgent || "");
-  const SAMSUNG_TIPP = "Wichtig bei Samsung: Dort startet ein langer Druck auf die Home-Taste sonst „Circle to Search“. Das schaltest du aus unter Einstellungen → Anzeige → Navigationsleiste → „Circle to Search“ aus. Danach komme ich.";
+  const SAMSUNG_TIPP = "Wichtig bei Samsung: Dort ist die Home-Taste für „Circle to Search“ reserviert. Mich startest du stattdessen mit einem langen Druck auf die Seitentaste (Ein/Aus): Einstellungen → Erweiterte Funktionen → Seitentaste → „Gedrückt halten“ → „Digitaler Assistent“.";
   // Samsung: nach der Assistent-Auswahl automatisch Schritt 2 (Circle to Search aus), sobald man zurückkommt
   let assistSchritt = 0;
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState !== "visible" || !assistSchritt) return;
     if (assistSchritt === 2) {
       assistSchritt = 3;
-      const t = "Gut gemacht! Noch ein letzter Schritt, weil du ein Samsung hast: Dort startet die Home-Taste sonst „Circle to Search“. Ich öffne dir die Anzeige-Einstellungen – tipp auf „Navigationsleiste“ und schalte „Circle to Search“ aus. Dann komm zurück.";
-      setTimeout(() => { show(t); speak(t, "happy"); setTimeout(() => SV.openSettingsPage({ action: "android.settings.DISPLAY_SETTINGS" }).catch(() => {}), 9000); }, 800);
+      const t = "Gut gemacht! Noch ein letzter Schritt, weil du ein Samsung hast: Dort gehört die Home-Taste zu „Circle to Search“. Mich holst du stattdessen mit einem langen Druck auf die Seitentaste. Ich öffne dir die Einstellungen – tipp auf „Erweiterte Funktionen“, dann „Seitentaste“, und bei „Gedrückt halten“ wählst du „Digitaler Assistent“. Dann komm zurück.";
+      setTimeout(() => { show(t); speak(t, "happy"); setTimeout(() => SV.openSettingsPage({ action: "android.settings.SETTINGS" }).catch(() => {}), 12000); }, 800);
     } else if (assistSchritt === 3) {
       assistSchritt = 0;
-      const t = "Perfekt, fertig! Probier's aus: Drück lange auf die Home-Taste – dann bin ich sofort da.";
+      const t = "Perfekt, fertig! Probier's aus: Halte die Seitentaste gedrückt – dann bin ich sofort da.";
       setTimeout(() => { show(t); speak(t, "happy"); }, 800);
     }
   });
