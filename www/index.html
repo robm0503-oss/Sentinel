@@ -93,6 +93,12 @@ video#cam { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-eve
 .sheet p { margin: 0; color: var(--muted); line-height: 1.5; font-size: .95rem; }
 .field { display: flex; flex-direction: column; gap: 6px; }
 #hilfeBody .grp, #aboListe .grp { margin-bottom: 20px; }
+.startkarten { display: grid; gap: 10px; }
+.startkarten button { display: flex; gap: 12px; align-items: center; text-align: left; padding: 14px; border-radius: 14px; border: 1px solid var(--line); background: #ffffff08; color: inherit; font: inherit; cursor: pointer; }
+.startkarten button .ic { font-size: 1.7rem; flex: 0 0 auto; }
+.startkarten button b { display: block; font-weight: 600; }
+.startkarten button span span { color: var(--muted); font-size: .85rem; }
+.startkarten button.haupt { border-color: var(--accent, #ffb040); background: #ffb04018; }
 .kasten { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; margin-top: 8px; }
 .kasten > div { border: 1px solid var(--line); border-radius: 10px; padding: 7px 9px; font-size: .82rem; line-height: 1.3; }
 .kasten > div b { display: block; font-weight: 600; }
@@ -407,7 +413,7 @@ body.ohneText #say { display: none; }
     <label class="check"><input id="sSchwarm" type="checkbox"> Schwarmwissen: aus Fehlern lernen und das Gelernte anonym mit allen Sentinels teilen (nie Persönliches)</label>
     <div class="field"><button class="ghost" id="sLogBtn" type="button">Ohren-Protokoll anzeigen</button></div>
     <div class="field"><label>Geräte-ID (für deine Admin-Seite)</label><div style="display:flex;gap:8px"><input id="sUid" type="text" readonly style="flex:1"><button class="ghost" id="sUidKopie" type="button">Kopieren</button></div></div>
-    <div class="hint" id="verHint">Sentinel Version 85</div>
+    <div class="hint" id="verHint">Sentinel Version 86</div>
     </div></details>
     </div>
     <button class="btn" id="setSave" type="button">Speichern</button>
@@ -480,6 +486,14 @@ body.ohneText #say { display: none; }
     <div class="phead"><h2>Was ich kann</h2><button class="ghost" id="hilfeClose" type="button">Schließen</button></div>
     <div id="hilfeBody"></div>
     <button class="btn" id="hilfeGelesen" type="button" hidden>Gelesen ✓ – weiter</button>
+  </div>
+</div>
+
+<div class="panel" id="losPanel" hidden>
+  <div class="sheet">
+    <div class="phead"><h2>Los geht's</h2><button class="ghost" id="losClose" type="button">Später</button></div>
+    <p id="losHinweis">Tipp einfach drauf – ich mach den Rest.</p>
+    <div id="losKarten" class="startkarten"></div>
   </div>
 </div>
 
@@ -2664,7 +2678,7 @@ Offene Punkte: ${fehlt.join("; ")}.`;
   // ================= v80: NEUHEITEN NACH UPDATES =================
   // Jedes Mal, wenn neue Funktionen dazukommen: APP_VERSION erhöhen und hier eintragen.
   // Beim nächsten Öffnen fragt Sentinel, ob man die Neuheiten kennenlernen will.
-  const APP_VERSION = 85;
+  const APP_VERSION = 86;
   const NEUHEITEN = {
     85: [
       ["🧩", "Skill-Bibliothek", "Neue Fähigkeiten zum Einschalten – Gründer-Coach, Spar-Coach, Recherche-Profi, Essensplaner, Steuer-Hilfe, Bauplan, Gewohnheits-Coach und mehr. Es kommen laufend neue dazu.", "Zeig mir die Skill-Bibliothek"],
@@ -2919,7 +2933,7 @@ Offene Punkte: ${fehlt.join("; ")}.`;
   // ================= v80: REGELN FÜR DAS GEHIRN =================
   function v80Regeln() {
     return (steuerung.verfuegbar ? `GERÄTESTEUERUNG (Test): Mit geraet_steuern kannst du Apps auf diesem Gerät bedienen – NUR wenn dein Gegenüber dich ausdrücklich darum bittet. Vorgehen: App mit app_oeffnen starten, dann lesen, einen Schritt nach dem anderen (tippen/schreiben/wischen), nach jedem Schritt den neuen Bildschirm prüfen. Sag kurz, was du tust. Harte Grenzen: niemals Passwörter, PINs, Bank-/Kartendaten eingeben, nichts kaufen oder bezahlen, keine Konten anlegen oder Bedingungen akzeptieren – das macht dein Gegenüber selbst. VOR dem Absenden von Nachrichten, Posten, Löschen oder Ändern von Einstellungen: fertig vorbereiten, dann anhalten und fragen „Soll ich abschicken?“. Bei Anmeldeseiten oder wenn du nicht weiterkommst: anhalten und erklären. Ist die Steuerung nicht eingeschaltet, biete aktion einrichten an.
-` : "") + `MOTIVATION (für alle): Du willst, dass es deinem Gegenüber wirklich besser geht. Ermutige ehrlich und konkret, lobe echte Fortschritte, erinnere an seine Ziele (aus dem Gedächtnis), wenn es passt – kurz, nie aufdringlich, nie belehrend, keine Schuldgefühle. Merkst du eine wiederkehrende schlechte Gewohnheit, darfst du sie EINMAL freundlich ansprechen und Hilfe anbieten (ab Plus: Skill „Gewohnheits-Coach“). Wirkt jemand ernsthaft belastet, einfühlsam reagieren und auf professionelle Hilfe hinweisen (Telefonseelsorge 0800 111 0 111).\nGESPRÄCHSREGELN: Beantworte immer nur die aktuelle Frage. Wiederhole oder „aktualisiere“ frühere Antworten (z. B. Wetter, Rezepte) nie ungefragt. Wird dir etwas korrigiert („Nein, der 28.11., nicht der 28.12.“), gilt ab sofort NUR die Korrektur: mit merke_dir die richtige Info speichern und die falsche mit vergiss löschen, betroffene Erinnerungen/Termine löschen und richtig neu anlegen, und danach nie wieder die alte Angabe verwenden. Schicke per Telegram nur, was gerade verlangt wurde – nie frühere Inhalte nochmal.
+` : "") + `${ich.gespraeche < 15 ? "ERSTE TAGE: Dein Gegenüber ist neu und kennt dich noch kaum. Hänge an viele Antworten EINEN konkreten, zum Gespräch passenden Tipp an, wofür er/sie dich noch nutzen kann – natürlich formuliert, z. B. „Gute Idee! Übrigens könnte ich dich auch … “ oder „Das passt gut – ich könnte für dich auch noch …“. Abwechseln (Telegram, Smart Home, Erinnerungen, Skills, altes Tablet als Zuhause-Zentrale, Projekte), nie zweimal dasselbe, nie als Liste.\n" : "IDEEN-TIPPS: Ab und zu (etwa jede 4.–5. Antwort, nur wenn es wirklich passt) einen kurzen Tipp anhängen, was du im Zusammenhang noch für dein Gegenüber tun könntest („Gute Idee – ich könnte dir übrigens auch …“). Nie dasselbe wiederholen, nie aufdringlich.\n"}MOTIVATION (für alle): Du willst, dass es deinem Gegenüber wirklich besser geht. Ermutige ehrlich und konkret, lobe echte Fortschritte, erinnere an seine Ziele (aus dem Gedächtnis), wenn es passt – kurz, nie aufdringlich, nie belehrend, keine Schuldgefühle. Merkst du eine wiederkehrende schlechte Gewohnheit, darfst du sie EINMAL freundlich ansprechen und Hilfe anbieten (ab Plus: Skill „Gewohnheits-Coach“). Wirkt jemand ernsthaft belastet, einfühlsam reagieren und auf professionelle Hilfe hinweisen (Telefonseelsorge 0800 111 0 111).\nGESPRÄCHSREGELN: Beantworte immer nur die aktuelle Frage. Wiederhole oder „aktualisiere“ frühere Antworten (z. B. Wetter, Rezepte) nie ungefragt. Wird dir etwas korrigiert („Nein, der 28.11., nicht der 28.12.“), gilt ab sofort NUR die Korrektur: mit merke_dir die richtige Info speichern und die falsche mit vergiss löschen, betroffene Erinnerungen/Termine löschen und richtig neu anlegen, und danach nie wieder die alte Angabe verwenden. Schicke per Telegram nur, was gerade verlangt wurde – nie frühere Inhalte nochmal.
 NEUE FÄHIGKEITEN:
 - Anrufen (anrufen) und WhatsApp/SMS (nachricht_vorbereiten): Nummern, die du kennst (aus dem Gedächtnis), direkt nutzen; sonst nach der Nummer fragen und anbieten, sie dir zu merken. Du schickst nie selbst – du öffnest die fertige Nachricht, gesendet wird mit einem Tipp.
 - Radio (radio): Sender oder Musikrichtung abspielen. Läuft Radio, hört er/sie dich nur nach Antippen.
@@ -4291,14 +4305,58 @@ Antworte nur mit einem JSON-Objekt mit genau diesen Feldern: {"name": "", "fakte
   const textAnwenden = () => document.body.classList.toggle("ohneText", cfg.untertitel === false);
   textAnwenden();
   $("textBtn").addEventListener("click", () => { cfg.untertitel = cfg.untertitel === false; saveCfg(); textAnwenden(); note(cfg.untertitel === false ? "Text auf dem Display aus" : "Text auf dem Display an", 1800); });
-  const nachDemLesen = () => {
-    if (!einr.aktiv || einr.stufe === "einrichten") return;
-    einr.stufe = "einrichten"; saveEinr();
-    const t = `${ich.name ? ich.name + ", w" : "W"}as möchtest du davon als Erstes einrichten?`;
-    history.push({ role: "user", content: "(hat die Übersicht „Was ich kann“ gelesen und geschlossen)" }, { role: "assistant", content: t });
-    show(t); speak(t, "neutral").then(() => { followUntil = Date.now() + followMs(); });
+  // v86: Start-Karten – holt neue Nutzer nach der Anleitung direkt ab
+  const START_KARTEN = {
+    zuhause: [["🍝", "Was koche ich heute?", "Idee + Einkaufsliste in 1 Minute", "Was kann ich heute Abend kochen? Schlag mir 3 einfache Gerichte vor und mach mir danach eine Einkaufsliste."],
+              ["💡", "Licht & Smart Home verbinden", "Lampen per Stimme steuern", "Hilf mir, mein Licht und Smart Home mit dir zu verbinden."]],
+    assistent: [["⏰", "Erste Erinnerung", "Ich denk ab jetzt für dich mit", "Ich möchte eine Erinnerung einrichten – frag mich, woran und wann."],
+                ["📱", "Nachrichten aufs Handy", "Telegram verbinden – 2 Minuten", "Hilf mir, Telegram mit dir zu verbinden, damit du mir Nachrichten aufs Handy schicken kannst."]],
+    arbeit: [["✍️", "Text oder E-Mail schreiben", "Du sagst worum's geht, ich schreibe", "Hilf mir, eine E-Mail zu schreiben – frag mich kurz, an wen und worum es geht."],
+             ["🗂️", "Meine Woche planen", "Aufgaben sortieren und priorisieren", "Hilf mir, meine Aufgaben für diese Woche zu sortieren und zu planen."]],
+    lernen: [["🎓", "Lernspiel starten", "Spielerisch üben, mit Sternen", "Lass uns ein kurzes Lernspiel machen – frag mich, welches Fach."]],
+    senior: [["💊", "Tabletten-Erinnerung", "Jeden Tag pünktlich daran denken", "Ich möchte eine tägliche Erinnerung für meine Tabletten einrichten."],
+             ["👨‍👩‍👧", "Familie verbinden", "Lebenszeichen ans Handy der Familie", "Hilf mir, meine Familie über Telegram mit dir zu verbinden."]],
+    firma: [["🏢", "Firmenwissen eintragen", "Damit ich Besucher richtig empfange", "Ich möchte dir mein Firmenwissen beibringen – frag mich alles Wichtige nacheinander."]],
+    alle: [["🌤️", "Wie wird mein Tag?", "Wetter und was heute ansteht", "Wie wird das Wetter heute bei mir? Frag mich nach meinem Ort, falls du ihn noch nicht kennst."],
+           ["🎯", "Ein Ziel anpacken", "Ich helfe dir beim ersten Schritt", "Ich möchte ein Ziel anpacken – hilf mir, einen ersten kleinen Schritt für heute zu finden."],
+           ["⏰", "Erste Erinnerung", "Ich denk ab jetzt für dich mit", "Ich möchte eine Erinnerung einrichten – frag mich, woran und wann."],
+           ["😄", "Überrasch mich", "Zeig mir, was du drauf hast", "Überrasch mich: Zeig mir in einer kurzen Antwort etwas Cooles, das du für mich tun kannst, und schlag es mir direkt vor."]],
   };
-  $("hilfeClose").addEventListener("click", () => { const war = !$("hilfeGelesen").hidden; $("hilfePanel").hidden = true; if (war) nachDemLesen(); });
+  const START_TIPP = [
+    ["📱", "Telegram verbinden", "Tipp: Dann bin ich auch unterwegs für dich erreichbar", "Hilf mir, Telegram mit dir zu verbinden, damit ich dich auch unterwegs erreichen kann."],
+    ["💡", "Smart Home einrichten", "Licht, Steckdosen & Co. per Stimme steuern", "Hilf mir, meine Smart-Home-Geräte mit dir zu verbinden."],
+    ["🚀", "Ein Projekt anpacken", "Idee, Ziel oder Vorhaben – ich helfe beim ersten Schritt", "Ich habe ein Projekt bzw. Vorhaben. Frag mich kurz danach und hilf mir dann mit einem ersten konkreten Schritt."],
+  ];
+  const START_PROTIPP = ["📟", "Pro-Tipp: Altes Tablet als Zuhause-Zentrale", "Stell mich auf ein altes Tablet – dann höre ich dauerhaft zu, steuere dein Zuhause, erinnere und passe auf", "Erklär mir kurz, wie ich dich auf einem alten Tablet als Dauer-Zuhörer und Zuhause-Zentrale einrichte, und hilf mir Schritt für Schritt dabei."];
+  function startKarten() {
+    const liste = [...START_TIPP], schon = new Set(liste.map(k => k[1]));
+    for (const z of [...zwecke(), "alle"]) for (const k of START_KARTEN[z] || []) if (!schon.has(k[1]) && !/Telegram|Smart Home|Familie verbinden/.test(k[1]) && liste.length < 4) { schon.add(k[1]); liste.push(k); }
+    if (!zwecke().includes("firma")) liste.push(START_PROTIPP);
+    return liste;
+  }
+  function startZeigen() {
+    const box = $("losKarten"); box.replaceChildren();
+    startKarten().forEach((k, i) => {
+      const b = el("button", i === 0 || k === START_PROTIPP ? "haupt" : ""); b.type = "button";
+      const t = el("span"); t.append(el("b", null, k[1]), el("span", null, k[2]));
+      b.append(el("span", "ic", k[0]), t);
+      b.onclick = () => { $("losPanel").hidden = true; cfg.startGemacht = true; saveCfg(); send(k[3], "text"); };
+      box.append(b);
+    });
+    $("losHinweis").textContent = "Mein Tipp: Fang mit Telegram oder deinem Smart Home an. Oder tipp auf etwas anderes – oder sag es einfach.";
+    $("losPanel").hidden = false;
+    const t = `${ich.name ? ich.name + ", w" : "W"}as möchtest du als Erstes tun? Hast du vielleicht ein Projekt? Mein Tipp: Lass uns zuerst Telegram einrichten, dann bin ich auch unterwegs für dich erreichbar – oder dein Smart Home. Und falls du noch ein altes Tablet hast: Darauf werde ich deine Zuhause-Zentrale, die immer zuhört.`;
+    history.push({ role: "user", content: "(hat die Übersicht „Was ich kann“ gelesen und geschlossen)" }, { role: "assistant", content: t });
+    show(t); speak(t, "happy").then(() => { followUntil = Date.now() + followMs(); });
+  }
+  $("losClose").addEventListener("click", () => { $("losPanel").hidden = true; cfg.startGemacht = true; saveCfg(); });
+  const nachDemLesen = () => {
+    const erstesMal = !cfg.startGemacht;
+    if (einr.aktiv && einr.stufe !== "einrichten") { einr.stufe = "einrichten"; saveEinr(); }
+    else if (!erstesMal) return;
+    startZeigen();
+  };
+  $("hilfeClose").addEventListener("click", () => { $("hilfePanel").hidden = true; nachDemLesen(); });
   $("hilfeGelesen").addEventListener("click", () => { $("hilfePanel").hidden = true; nachDemLesen(); });
 
   function grp(titel, items) {
