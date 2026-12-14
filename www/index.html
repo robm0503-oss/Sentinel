@@ -3570,7 +3570,8 @@ ${zeile("Menschen", ich.menschen)}`;
           const q = String(inp.app || "").toLowerCase().trim();
           const a = appCache.find(x => x.name.toLowerCase() === q) || appCache.find(x => x.name.toLowerCase().includes(q)) || appCache.find(x => q.includes(x.name.toLowerCase()));
           if (!a) return fail("Diese App ist nicht installiert. Installiert sind: " + appCache.map(x => x.name).slice(0, 60).join(", "));
-          await SV.launchApp({ package: a.package, pip: cfg.pip !== false }); elog("App geöffnet: " + a.name);
+          try { await SV.launchApp({ package: a.package, pip: cfg.pip !== false }); } catch (e) { elog("App öffnen: " + a.name + " – " + e.message); return fail(`${a.name} ließ sich NICHT öffnen (${e.message}). Sag das ehrlich.`); }
+          elog("App geöffnet: " + a.name);
           if (inp.zurueck) { zurueckHolen(10000); return ok("geöffnet: " + a.name + ". In 10 Sekunden bist du wieder im Vordergrund."); }
           return ok("geöffnet: " + a.name + ". Zurück zu Sentinel geht es mit dem Sentinel-Symbol oder der Zurück-Taste.");
         }
@@ -3860,7 +3861,7 @@ ${zeile("Menschen", ich.menschen)}`;
           }
           const nr = nummerIntl(inp.nummer);
           const url = nr.length >= 6 ? `https://wa.me/${nr}?text=${enc}` : `https://wa.me/?text=${enc}`;
-          try { await SV.openUrl({ url, package: "com.whatsapp" }); } catch (e) { return fail("WhatsApp ließ sich nicht öffnen."); }
+          try { await SV.openUrl({ url, package: "com.whatsapp", app: "com.whatsapp" }); } catch (e) { try { await SV.openUrl({ url, package: "com.whatsapp.w4b", app: "com.whatsapp.w4b" }); } catch (e2) { return fail("WhatsApp ließ sich nicht öffnen (" + e.message + ")."); } }
           return ok(nr.length >= 6 ? "WhatsApp ist offen mit der fertigen Nachricht – nur noch auf Senden tippen." : "WhatsApp ist offen – Kontakt auswählen, die Nachricht steht schon drin.");
         }
         case "schritte": {
@@ -4574,7 +4575,7 @@ Antworte nur mit einem JSON-Objekt mit genau diesen Feldern: {"name": "", "fakte
     document.querySelectorAll(".panel").forEach(p => { if (p.id !== "startPanel") p.hidden = true; });
     const a = inp.aktion;
     if (a === "app_installieren") { const pk = String(inp.wert || ""); if (!/^[a-z][\w.]+$/i.test(pk)) return "Paketname fehlt."; try { await SV.openUrl({ url: "market://details?id=" + pk }); } catch (e) { window.open("https://play.google.com/store/apps/details?id=" + pk, "_blank"); } return "Play Store ist offen – sag: „Tipp auf Installieren und sag mir Bescheid.“"; }
-    if (a === "link_oeffnen") { const u = String(inp.wert || ""); if (!/^https:\/\//.test(u)) return "Nur https-Links."; try { await SV.openUrl({ url: u, pip: cfg.pip !== false }); } catch (e) { window.open(u, "_blank"); } return "Geöffnet, ich bin klein in der Ecke. Sag genau, was dort zu tippen ist."; }
+    if (a === "link_oeffnen") { const u = String(inp.wert || ""); if (!/^https:\/\//.test(u)) return "Nur https-Links."; try { await SV.openUrl({ url: u }); } catch (e) { return "FEHLER: Link ließ sich nicht öffnen (" + e.message + ")."; } return "Geöffnet. Sag genau, was dort zu tippen ist."; }
     if (a === "kopieren") { const t = String(inp.wert || ""); try { if (NATIVE && SV && SV.copyText) await SV.copyText({ text: t }); else await navigator.clipboard.writeText(t); } catch (e) {} return `Kopiert: „${t}“ – sag: „lange ins Feld tippen, Einfügen“.`; }
     if (a === "uebernehmen") {
       let t = ""; try { if (NATIVE && SV && SV.pasteText) t = (await SV.pasteText()).text || ""; else t = await navigator.clipboard.readText(); } catch (e) {}
@@ -4589,14 +4590,21 @@ Antworte nur mit einem JSON-Objekt mit genau diesen Feldern: {"name": "", "fakte
 
   // ---- v86: Telegram-Assistent zum Mitmachen (Sentinel macht sich klein und führt Schritt für Schritt) ----
   async function tgAssistent(schritt, wert) {
-    const klein = async url => { if (NATIVE && SV && SV.openUrl) { try { await SV.openUrl({ url: tgLink(url), pip: cfg.pip !== false }); return true; } catch (e) { return false; } } window.open(url, "_blank"); return true; };
+    let tgFehler = "";
+    const klein = async url => {
+      if (!(NATIVE && SV && SV.openUrl)) { window.open(url, "_blank"); return true; }
+      let pk = "org.telegram.messenger";
+      try { const r = await SV.listApps(); const a = ((r && r.apps) || []).find(x => /telegram|challegram/i.test(x.name + x.package)); if (a) pk = a.package; } catch (e) {}
+      try { const r = await SV.openUrl({ url: tgLink(url), app: pk }); if (r && r.nurApp) tgFehler = "nurApp"; return true; } catch (e) { tgFehler = String(e.message || e); elog("Telegram öffnen: " + tgFehler); return false; }
+    };
     document.querySelectorAll(".panel").forEach(p => { if (p.id !== "startPanel") p.hidden = true; });
     if (schritt === "pruefen") {
       let da = null; try { if (NATIVE && SV && SV.listApps) { const r = await SV.listApps(); da = ((r && r.apps) || []).some(a => /telegram|challegram/i.test(a.name + a.package)); } } catch (e) {}
       return da === false ? "Telegram ist NICHT installiert → als Nächstes Schritt „installieren“." : da ? "Telegram ist installiert → weiter mit „botfather“." : "Unklar, ob Telegram installiert ist – frag kurz nach.";
     }
     if (schritt === "installieren") { try { await SV.openUrl({ url: "market://details?id=org.telegram.messenger" }); } catch (e) { window.open("https://play.google.com/store/apps/details?id=org.telegram.messenger", "_blank"); } return "Play Store mit Telegram ist offen. Sag: „Tipp auf Installieren, dann öffnen und mit deiner Handynummer anmelden. Sag mir Bescheid, wenn du drin bist.“"; }
-    if (schritt === "botfather") { if (!await klein("https://t.me/BotFather?text=%2Fnewbot")) return "Telegram ließ sich nicht öffnen – wahrscheinlich nicht installiert → Schritt „installieren“."; return "Der BotFather-Chat ist offen, „/newbot“ steht schon im Eingabefeld (ich bin klein in der Ecke). Sag: „Tipp unten auf Starten bzw. auf den Senden-Pfeil.“ Danach fragt BotFather nach einem Namen → Schritt „name“."; }
+    if (schritt === "botfather") { if (!await klein("https://t.me/BotFather?text=%2Fnewbot")) return "FEHLER: Telegram ließ sich NICHT öffnen (" + tgFehler + "). Sag das ehrlich, nenn die Fehlermeldung kurz und biete an: Telegram selbst öffnen, oben in der Suche „BotFather“ eingeben – ich kopiere dir „/newbot“ (einrichtungs_helfer kopieren).";
+      if (tgFehler === "nurApp") return "Telegram ist offen, aber nur die Startseite (der direkte Link ging nicht). Sag: „Tipp oben auf die Lupe und such BotFather.“ Kopiere dann „/newbot“ mit einrichtungs_helfer."; return "Der BotFather-Chat ist offen, „/newbot“ steht schon im Eingabefeld (ich bin klein in der Ecke). Sag: „Tipp unten auf Starten bzw. auf den Senden-Pfeil.“ Danach fragt BotFather nach einem Namen → Schritt „name“."; }
     if (schritt === "name" || schritt === "benutzername") {
       const n = (ich.name || "Mein").replace(/[^A-Za-zÄÖÜäöüß0-9 ]/g, "").trim() || "Mein";
       const t = schritt === "name" ? (wert || `${n}s Sentinel`) : (wert || `${n.toLowerCase().replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss").replace(/[^a-z0-9]/g, "")}_sentinel_${Math.floor(1000 + Math.random() * 9000)}_bot`);
@@ -4610,7 +4618,7 @@ Antworte nur mit einem JSON-Objekt mit genau diesen Feldern: {"name": "", "fakte
       const r = await getJSON(`https://api.telegram.org/bot${m[1]}/getMe`).catch(() => null);
       if (!r || !r.ok) return "Der Token passt nicht – bitte nochmal genau die Token-Zeile kopieren.";
       cfg.tgToken = m[1]; saveCfg(); $("sTgToken").value = m[1]; tgWarten(m[1]);
-      if (!await klein("https://t.me/" + r.result.username + "?text=hallo")) return "Token gespeichert, aber Telegram ließ sich nicht öffnen.";
+      if (!await klein("https://t.me/" + r.result.username + "?text=hallo") || tgFehler === "nurApp") return `Token gespeichert. Den Bot-Chat konnte ich nicht direkt öffnen – sag: „Such in Telegram @${r.result.username} und schreib „hallo“.“ Den Rest mache ich automatisch.`;
       return `Token gespeichert, der Chat mit @${r.result.username} ist offen und „hallo“ steht schon drin. Sag: „Jetzt nur noch auf Starten bzw. Senden tippen – den Rest mache ich.“ Sobald die Nachricht ankommt, ist Telegram fertig eingerichtet (das meldet sich automatisch).`;
     }
     return "Unbekannter Schritt.";
@@ -4697,7 +4705,7 @@ Antworte nur mit einem JSON-Objekt mit genau diesen Feldern: {"name": "", "fakte
   const tgStatus = t => { $("tgStatus").textContent = t; };
   const tgLink = url => { const m = /^https:\/\/t\.me\/([A-Za-z0-9_]+)\/?(?:\?(.*))?$/.exec(url); return m ? "tg://resolve?domain=" + m[1] + (m[2] ? "&" + m[2] : "") : url; };
   async function tgOeffnen(url) {
-    if (NATIVE && SV && SV.openUrl) { try { await SV.openUrl({ url: tgLink(url), pip: cfg.pip !== false }); return; } catch (e) {} try { await SV.openUrl({ url: "market://details?id=org.telegram.messenger" }); note("Telegram ist noch nicht installiert – erst installieren, dann nochmal.", 6000); return; } catch (e) {} }
+    if (NATIVE && SV && SV.openUrl) { try { await SV.openUrl({ url: tgLink(url), app: "org.telegram.messenger" }); return; } catch (e) { elog("Telegram öffnen: " + e.message); } try { await SV.openUrl({ url: "market://details?id=org.telegram.messenger" }); note("Telegram ist noch nicht installiert – erst installieren, dann nochmal.", 6000); return; } catch (e) {} }
     window.open(url, "_blank");
   }
   let tgWarteT = null;

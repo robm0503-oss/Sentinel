@@ -600,25 +600,31 @@ public class SentinelVoicePlugin extends Plugin implements RecognitionListener {
         if (i == null) { call.reject("App nicht gefunden"); return; }
         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         try { getContext().startActivity(i); call.resolve(); }
-        catch (Exception e) { call.reject("App ließ sich nicht öffnen"); }
+        catch (Exception e) { call.reject("App ließ sich nicht öffnen (" + e.getClass().getSimpleName() + ": " + e.getMessage() + ")"); }
     }
 
     @PluginMethod
     public void openUrl(PluginCall call) {
         String url = call.getString("url", "");
         String pkg = call.getString("package");
+        String app = call.getString("app");   // Notlösung: diese App einfach starten, wenn der Link nicht geht
         Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         if (pkg != null && !pkg.isEmpty()) i.setPackage(pkg);
-        if (call.getBoolean("pip", false)) pipVorher();
-        try { getContext().startActivity(i); call.resolve(); }
-        catch (ActivityNotFoundException e) {
-            if (pkg != null) {   // App nicht da -> ohne feste App nochmal (z. B. im Browser)
-                i.setPackage(null);
-                try { getContext().startActivity(i); call.resolve(); return; } catch (Exception ignored) {}
-            }
-            call.reject("Keine App für diesen Link gefunden");
+        String fehler = "";
+        try { getContext().startActivity(i); call.resolve(); return; } catch (Exception e) { fehler = e.getClass().getSimpleName() + ": " + e.getMessage(); }
+        if (pkg != null && !pkg.isEmpty()) {   // App nicht da -> ohne feste App nochmal
+            i.setPackage(null);
+            try { getContext().startActivity(i); call.resolve(); return; } catch (Exception e) { fehler = e.getClass().getSimpleName() + ": " + e.getMessage(); }
         }
+        if (app != null && !app.isEmpty()) {
+            Intent l = getContext().getPackageManager().getLaunchIntentForPackage(app);
+            if (l != null) {
+                l.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                try { getContext().startActivity(l); JSObject r = new JSObject(); r.put("nurApp", true); call.resolve(r); return; } catch (Exception e) { fehler = e.getClass().getSimpleName() + ": " + e.getMessage(); }
+            } else fehler += " | App " + app + " nicht sichtbar";
+        }
+        call.reject("Link ließ sich nicht öffnen (" + fehler + ")");
     }
 
     @PluginMethod
