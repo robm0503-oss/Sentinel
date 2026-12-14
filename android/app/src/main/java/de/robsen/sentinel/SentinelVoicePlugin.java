@@ -30,6 +30,10 @@ import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
+import com.getcapacitor.annotation.ActivityCallback;
+import androidx.activity.result.ActivityResult;
+import androidx.core.content.ContextCompat;
+import android.media.projection.MediaProjectionManager;
 import com.getcapacitor.annotation.Permission;
 import com.getcapacitor.annotation.PermissionCallback;
 
@@ -601,6 +605,40 @@ public class SentinelVoicePlugin extends Plugin implements RecognitionListener {
         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         try { getContext().startActivity(i); call.resolve(); }
         catch (Exception e) { call.reject("App ließ sich nicht öffnen (" + e.getClass().getSimpleName() + ": " + e.getMessage() + ")"); }
+    }
+
+    // ---- Bildschirm mitsehen (nur nach Zustimmung im Android-Dialog) ----
+    @PluginMethod
+    public void bildschirmStart(PluginCall call) {
+        if (BildschirmDienst.laeuft != null) { JSObject r = new JSObject(); r.put("aktiv", true); call.resolve(r); return; }
+        MediaProjectionManager mpm = (MediaProjectionManager) getContext().getSystemService(Context.MEDIA_PROJECTION_SERVICE);
+        startActivityForResult(call, mpm.createScreenCaptureIntent(), "bildschirmErgebnis");
+    }
+
+    @ActivityCallback
+    private void bildschirmErgebnis(PluginCall call, ActivityResult result) {
+        if (call == null) return;
+        if (result.getResultCode() != android.app.Activity.RESULT_OK || result.getData() == null) { call.reject("abgelehnt"); return; }
+        Intent s = new Intent(getContext(), BildschirmDienst.class);
+        s.putExtra("code", result.getResultCode()); s.putExtra("daten", result.getData());
+        try { ContextCompat.startForegroundService(getContext(), s); } catch (Exception e) { call.reject("Dienst startet nicht: " + e.getMessage()); return; }
+        JSObject r = new JSObject(); r.put("aktiv", true); call.resolve(r);
+    }
+
+    @PluginMethod
+    public void bildschirmBild(PluginCall call) {
+        BildschirmDienst d = BildschirmDienst.laeuft;
+        if (d == null) { call.reject("aus"); return; }
+        String j = d.bildJpeg();
+        if (j == null) { call.reject("noch kein Bild"); return; }
+        JSObject r = new JSObject(); r.put("data", j); call.resolve(r);
+    }
+
+    @PluginMethod
+    public void bildschirmStopp(PluginCall call) {
+        BildschirmDienst d = BildschirmDienst.laeuft; if (d != null) d.aufraeumen();
+        try { getContext().stopService(new Intent(getContext(), BildschirmDienst.class)); } catch (Exception ignored) {}
+        call.resolve();
     }
 
     @PluginMethod
