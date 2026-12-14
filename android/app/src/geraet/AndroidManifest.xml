@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Bildschirm mitsehen (MediaProjection) – vorerst nur in der Geräte-Version, Store folgt mit Google-Erklärung -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <application>
         <!-- Gerätesteuerung: Sentinel darf (nach ausdrücklicher Freigabe in den Bedienungshilfen) den Bildschirm lesen und tippen -->
         <service
@@ -12,5 +16,9 @@
             </intent-filter>
             <meta-data android:name="android.accessibilityservice" android:resource="@xml/geraetesteuerung" />
         </service>
+        <service
+            android:name="de.robsen.sentinel.BildschirmDienst"
+            android:exported="false"
+            android:foregroundServiceType="mediaProjection" />
     </application>
 </manifest>
