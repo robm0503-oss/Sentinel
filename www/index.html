@@ -1926,9 +1926,9 @@ body.ohneText #say { display: none; }
   }
   // ================= ANDERE APPS / YOUTUBE =================
   function zurueckHolen(ms) { setTimeout(() => { if (SV && SV.bringToFront) SV.bringToFront().then(() => elog("Wieder im Vordergrund")).catch(() => {}); }, ms); }
-  function ytPlayer(id) {
+  function ytPlayer(id, voll) {
     let box = document.getElementById("ytBox");
-    if (!id) { if (box) box.remove(); return; }
+    if (!id) { if (box) box.remove(); try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) {} return; }
     if (!box) {
       box = document.createElement("div"); box.id = "ytBox";
       box.style.cssText = "position:fixed;right:12px;bottom:84px;width:280px;height:158px;z-index:30;border-radius:12px;overflow:hidden;box-shadow:0 0 0 1px #333;background:#000";
@@ -1942,6 +1942,9 @@ body.ohneText #say { display: none; }
     f.src = `https://www.youtube.com/embed/${id}?autoplay=1&playsinline=1&rel=0`;
     f.allow = "autoplay; encrypted-media"; f.style.cssText = "width:100%;height:100%;border:0";
     box.prepend(f); elog("YouTube: " + id);
+    const klein = "position:fixed;right:12px;bottom:84px;width:280px;height:158px;z-index:30;border-radius:12px;overflow:hidden;box-shadow:0 0 0 1px #333;background:#000";
+    box.style.cssText = voll ? "position:fixed;inset:0;width:100vw;height:100vh;z-index:60;background:#000" : klein;
+    if (voll) { try { box.requestFullscreen && box.requestFullscreen().catch(() => {}); } catch (e) {} try { screen.orientation && screen.orientation.lock && screen.orientation.lock("landscape").catch(() => {}); } catch (e) {} }
   }
 
   // ================= TELEGRAM-BEFEHLE (von unterwegs) =================
@@ -3365,8 +3368,8 @@ ${zeile("Menschen", ich.menschen)}`;
     if (NATIVE && SV) t.push(
       { name: "app_oeffnen", description: "Öffnet eine auf dem Tablet installierte App über ihren Namen, z. B. Netflix, Spotify, Kamera, Einstellungen. zurueck=true: nach ein paar Sekunden kommst du selbst wieder in den Vordergrund (für Dinge, die im Hintergrund weiterlaufen, z. B. Spotify-Musik). zurueck=false, wenn man die App anschauen will (Netflix, Maps).",
         input_schema: obj({ app: { type: "string" }, zurueck: { type: "boolean" } }, ["app"]) },
-      { name: "youtube_abspielen", description: "Spielt ein YouTube-Video bzw. Lied direkt in deinem Gesicht ab (kleiner Player, du bleibst im Vordergrund). Vorher mit der Websuche den passenden Link youtube.com/watch?v=… finden. url = dieser Link.",
-        input_schema: obj({ url: { type: "string" } }, ["url"]) },
+      { name: "youtube_abspielen", description: "Spielt ein YouTube-Video, Lied oder einen LIVESTREAM (z. B. Live-Webcam) direkt ab – klein in deinem Gesicht oder mit vollbild=true bildschirmfüllend (für Webcams, Filme, Livestreams). Vorher mit der Websuche den passenden Link youtube.com/watch?v=… finden. url = dieser Link.",
+        input_schema: obj({ url: { type: "string" }, vollbild: { type: "boolean" } }, ["url"]) },
       { name: "app_schliessen", description: "Schließt eine geöffnete App: stoppt laufende Musik/Videos, holt dich wieder groß nach vorne und beendet die App im Hintergrund. app = Name der App (leer = einfach alles stoppen und zurück).",
         input_schema: obj({ app: { type: "string" } }) },
       { name: "medien_steuern", description: "Steuert laufende Musik oder Videos in anderen Apps (Spotify, YouTube, Amazon Music …): pause, play, weiter, zurueck, stopp.",
@@ -3687,7 +3690,7 @@ ${zeile("Menschen", ich.menschen)}`;
         case "youtube_abspielen": {
           const id = (String(inp.url || "").match(/(?:v=|youtu\.be\/|embed\/|shorts\/)([\w-]{11})/) || [])[1];
           if (!id) return fail("Kein gültiger YouTube-Link. Erst mit der Websuche einen youtube.com/watch?v=…-Link finden.");
-          ytPlayer(id); return ok("läuft jetzt in deinem Gesicht");
+          ytPlayer(id, !!inp.vollbild); return ok(inp.vollbild ? "läuft jetzt im Vollbild (Schließen: ✕ oben rechts oder „Mach das Video aus“)" : "läuft jetzt in deinem Gesicht");
         }
         case "app_schliessen": {
           radioStopp();
