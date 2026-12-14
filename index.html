@@ -4415,7 +4415,8 @@ Antworte nur mit einem JSON-Objekt mit genau diesen Feldern: {"name": "", "fakte
       b.onclick = async () => {
         $("losPanel").hidden = true; cfg.startGemacht = true; saveCfg();
         if (k === START_ASSIST) {
-          const t = "Super! Ich öffne dir die Einstellungen. Tipp dort auf „Standard-Assistent“ oder „Digitaler Assistent“ und wähl Sentinel aus. Danach reicht ein langer Druck auf die Home-Taste – und ich bin da." + (istSamsung() ? " " + SAMSUNG_TIPP : "");
+          const t = "Super! Ich öffne dir die Einstellungen. Tipp dort auf „Standard-Assistent“ oder „Digitaler Assistent“ und wähl Sentinel aus – dann komm einfach zurück zu mir.";
+          assistSchritt = istSamsung() ? 2 : 0;
           show(t); speak(t, "happy"); setTimeout(assistEinstellen, 2500); return;
         }
         send(k[3], "text");
@@ -4559,6 +4560,20 @@ Antworte nur mit einem JSON-Objekt mit genau diesen Feldern: {"name": "", "fakte
   $("assistFeld").hidden = !NATIVE;
   const istSamsung = () => /SM-|Samsung/i.test(navigator.userAgent || "");
   const SAMSUNG_TIPP = "Wichtig bei Samsung: Dort startet ein langer Druck auf die Home-Taste sonst „Circle to Search“. Das schaltest du aus unter Einstellungen → Anzeige → Navigationsleiste → „Circle to Search“ aus. Danach komme ich.";
+  // Samsung: nach der Assistent-Auswahl automatisch Schritt 2 (Circle to Search aus), sobald man zurückkommt
+  let assistSchritt = 0;
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState !== "visible" || !assistSchritt) return;
+    if (assistSchritt === 2) {
+      assistSchritt = 3;
+      const t = "Gut gemacht! Noch ein letzter Schritt, weil du ein Samsung hast: Dort startet die Home-Taste sonst „Circle to Search“. Ich öffne dir die Anzeige-Einstellungen – tipp auf „Navigationsleiste“ und schalte „Circle to Search“ aus. Dann komm zurück.";
+      setTimeout(() => { show(t); speak(t, "happy"); setTimeout(() => SV.openSettingsPage({ action: "android.settings.DISPLAY_SETTINGS" }).catch(() => {}), 9000); }, 800);
+    } else if (assistSchritt === 3) {
+      assistSchritt = 0;
+      const t = "Perfekt, fertig! Probier's aus: Drück lange auf die Home-Taste – dann bin ich sofort da.";
+      setTimeout(() => { show(t); speak(t, "happy"); }, 800);
+    }
+  });
   async function assistEinstellen() {
     if (!(NATIVE && SV && SV.openSettingsPage)) return false;
     cfg.assistGefragt = true; saveCfg();
