@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Klartext nur, weil Geräte im eigenen WLAN (Kameras, Home Assistant) oft kein HTTPS haben -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>

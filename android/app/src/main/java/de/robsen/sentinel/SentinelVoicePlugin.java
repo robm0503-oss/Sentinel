@@ -604,6 +604,15 @@ public class SentinelVoicePlugin extends Plugin implements RecognitionListener {
     }
 
     @PluginMethod
+    public void kameraBild(PluginCall call) {
+        String url = call.getString("url", "");
+        KameraGrabber.holen(getContext(), url, new KameraGrabber.Fertig() {
+            @Override public void ok(String jpg) { JSObject r = new JSObject(); r.put("data", jpg); call.resolve(r); }
+            @Override public void fehler(String grund) { call.reject(grund); }
+        });
+    }
+
+    @PluginMethod
     public void openUrl(PluginCall call) {
         String url = call.getString("url", "");
         String pkg = call.getString("package");
