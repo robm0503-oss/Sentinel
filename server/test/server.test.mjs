@@ -170,3 +170,12 @@ console.log("ALLE TESTS OK");
   assert.equal(r.status, 200); assert.equal(tgNachrichten.length, n0 + 1); assert.match(tgNachrichten.at(-1).text, /NullPointerException/);
   console.log("Absturzbericht ok");
 }
+
+// Skill-Bibliothek: Gratis sieht alle Skills, aber keine Anweisungen
+{
+  const uidS = crypto.randomUUID();
+  const r = await worker.fetch(new Request("https://x/v1/skills", { headers: { authorization: "Bearer " + uidS } }), env).then(r => r.json());
+  assert.ok(r.skills.length >= 10);
+  assert.ok(r.skills.every(s => !s.frei && !s.regeln));
+  console.log("ok skills");
+}

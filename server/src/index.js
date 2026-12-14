@@ -2,6 +2,7 @@
 // Die App schickt ihre Anfrage hierher statt direkt zu Anthropic; der API-Key bleibt auf dem Server.
 
 import { wissenMelden, wissenHolen, admin, tagesbericht, codeEinloesen, absturzMelden } from "./schwarm.js";
+import { skillListe } from "./skills.js";
 
 const USD_PRO_EUR = 1.08;
 
@@ -241,6 +242,7 @@ export default {
       if (url.pathname === "/v1/absturz" && req.method === "POST") return await absturzMelden(req, env, uid);
       if (url.pathname === "/v1/wissen" && req.method === "POST") return await wissenMelden(req, env, uid, url.origin);
       if (url.pathname === "/v1/wissen" && req.method === "GET") return await wissenHolen(env);
+      if (url.pathname === "/v1/skills" && req.method === "GET") { const u = await nutzerLaden(env, uid); return json({ skills: skillListe(u), stufe: u.tier, vip: !!u.vip }); }
       return fehler(404, "not_found", "Gibt es nicht");
     } catch (e) { return fehler(500, "api_error", "Serverfehler: " + e.message); }
   },

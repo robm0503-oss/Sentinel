@@ -114,6 +114,20 @@ body.ohneText #say { display: none; }
 .kachel[open] .kst { margin-left: auto; }
 .kachel .kst.ok { color: #6fd38a; }
 .kinhalt { padding: 12px; display: flex; flex-direction: column; gap: 14px; }
+.kachel.link > summary::after { content: "›"; position: absolute; right: 12px; top: 10px; font-size: 1.3rem; opacity: .5; }
+.kachel.link { position: relative; }
+.skills { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }
+.skill { border: 1px solid var(--line); border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 6px; background: #ffffff06; }
+.skill.an { border-color: var(--accent, #ffb040); }
+.skill.zu { opacity: .6; }
+.skill .kopf { display: flex; align-items: center; gap: 8px; }
+.skill .kopf .kic { font-size: 1.5rem; }
+.skill .kopf b { font-weight: 600; flex: 1; }
+.skill .marke { font-size: .7rem; padding: 2px 7px; border-radius: 99px; background: var(--accent, #ffb040); color: #000; }
+.skill .marke.schloss { background: transparent; border: 1px solid var(--line); color: var(--muted); }
+.skill p { margin: 0; font-size: .84rem; opacity: .85; line-height: 1.35; }
+.skill .bsp { font-size: .78rem; color: var(--muted); font-style: italic; }
+.skill label.check { margin-top: 2px; }
 .zweck { display: flex; gap: 12px; align-items: flex-start; text-align: left; padding: 12px; border: 1px solid var(--line); border-radius: 14px; background: transparent; color: var(--text); font: inherit; cursor: pointer; }
 .zweck b { display: block; margin-bottom: 2px; }
 .zweck span.ic { font-size: 1.6rem; line-height: 1; }
@@ -294,6 +308,7 @@ body.ohneText #say { display: none; }
     </div>
     <div class="hint" id="sUsage"></div>
     </div></details>
+    <details class="kachel link" id="k_skills"><summary><span class="kic">🧩</span><b>Skill-Bibliothek</b><span class="kst" id="kst_skills"></span></summary></details>
     <details class="kachel" id="k_tg"><summary><span class="kic">📲</span><b>Telegram</b><span class="kst" id="kst_tg"></span></summary><div class="kinhalt">
     <div class="field" id="tgHilfe">
       <label>Telegram in 3 Schritten einrichten</label>
@@ -392,7 +407,7 @@ body.ohneText #say { display: none; }
     <label class="check"><input id="sSchwarm" type="checkbox"> Schwarmwissen: aus Fehlern lernen und das Gelernte anonym mit allen Sentinels teilen (nie Persönliches)</label>
     <div class="field"><button class="ghost" id="sLogBtn" type="button">Ohren-Protokoll anzeigen</button></div>
     <div class="field"><label>Geräte-ID (für deine Admin-Seite)</label><div style="display:flex;gap:8px"><input id="sUid" type="text" readonly style="flex:1"><button class="ghost" id="sUidKopie" type="button">Kopieren</button></div></div>
-    <div class="hint" id="verHint">Sentinel Version 84</div>
+    <div class="hint" id="verHint">Sentinel Version 85</div>
     </div></details>
     </div>
     <button class="btn" id="setSave" type="button">Speichern</button>
@@ -465,6 +480,15 @@ body.ohneText #say { display: none; }
     <div class="phead"><h2>Was ich kann</h2><button class="ghost" id="hilfeClose" type="button">Schließen</button></div>
     <div id="hilfeBody"></div>
     <button class="btn" id="hilfeGelesen" type="button" hidden>Gelesen ✓ – weiter</button>
+  </div>
+</div>
+
+<div class="panel" id="skillPanel" hidden>
+  <div class="sheet">
+    <div class="phead"><h2>Skill-Bibliothek</h2><button class="ghost" id="skillClose" type="button">Schließen</button></div>
+    <p class="hint" id="skillHinweis" style="margin:0 0 10px"></p>
+    <div id="skillListe" class="skills"></div>
+    <button class="btn" id="skillAbo" type="button" hidden>Abos ansehen</button>
   </div>
 </div>
 
@@ -2562,6 +2586,59 @@ Offene Punkte: ${fehlt.join("; ")}.`;
     }
     return `FÄHIGKEITEN-PAKETE (gesperrt, ab Abo Plus 9,99 €): ${Object.values(PAKETE).map(p => p.name + " (" + p.kurz + ")").join("; ")}.\nREGEL GESPERRTE PAKETE: Fragt jemand nach etwas, das zu einem dieser Pakete gehört (z. B. Ernährungs- oder Trainingsplan, Preisvergleich, Quiz-Show, Reiseplan, Kündigung schreiben, Abschriftenliste …), dann liefere es NICHT, auch nicht in Kurzform. Antworte nur kurz und freundlich in einem Satz: „Das gehört zu meinem Paket „<Name>“ – das ist ab dem Plus-Abo dabei. Soll ich dir die Abos zeigen?“ Sagt er ja: abo_zeigen. Einfache Alltagsfragen, die nicht zu einem Paket gehören, beantwortest du ganz normal.\n`;
   }
+  // ================= SKILL-BIBLIOTHEK (Skills kommen vom Server – neue ohne App-Update) =================
+  let skills = store.get("skills", []);
+  const skillAn = id => !!(cfg.skills && cfg.skills[id]);
+  const STUFE_NAME = { probe: "Gratis", basis: "Basis", plus: "Plus", pro: "Pro", business: "Business" };
+  async function skillsLaden() {
+    try {
+      const r = await fetch(serverUrl() + "/v1/skills", { headers: { authorization: "Bearer " + uid } });
+      if (!r.ok) return skills;
+      const d = await r.json();
+      if (d && Array.isArray(d.skills)) {
+        // eigener Key = alles frei, Anweisungen kommen dann trotzdem nur für freigeschaltete Skills vom Server
+        skills = d.skills; store.set("skills", skills);
+      }
+    } catch (e) { elog("Skills laden: " + (e.message || e)); }
+    return skills;
+  }
+  setTimeout(skillsLaden, 4000); setInterval(skillsLaden, 30 * 60e3);
+  function skillInfo() {
+    if (!skills.length) return "";
+    const aktiv = skills.filter(x => x.frei && x.regeln && skillAn(x.id));
+    const aus = skills.filter(x => x.frei && !skillAn(x.id));
+    const zu = skills.filter(x => !x.frei);
+    let t = "";
+    if (aktiv.length) t += "SKILLS (aktiv, aus der Skill-Bibliothek):\n" + aktiv.map(x => "- " + x.regeln).join("\n") + "\n";
+    if (aus.length) t += `SKILLS (verfügbar, aber ausgeschaltet): ${aus.map(x => x.id + " = " + x.ic + " " + x.name + " (" + x.kurz + ")").join("; ")}. Fragt jemand nach etwas, das dazu passt, sag kurz, dass dafür der Skill gedacht ist, und biete an, ihn einzuschalten (skill_schalten). Sagt er ja: einschalten und direkt loslegen.\n`;
+    if (zu.length) t += `SKILLS (gesperrt, höhere Abo-Stufe): ${zu.map(x => x.ic + " " + x.name + " ab " + (STUFE_NAME[x.stufe] || x.stufe)).join("; ")}. Fragt jemand nach so etwas, liefere es NICHT, sondern sag nur kurz: „Das kann mein Skill „<Name>“ – der ist ab dem <Stufe>-Abo dabei. Soll ich dir die Abos zeigen?“ Bei ja: abo_zeigen.\n`;
+    return t;
+  }
+  function skillsZeigen() {
+    const box = $("skillListe"); box.replaceChildren();
+    const freiAnz = skills.filter(x => x.frei).length;
+    $("skillHinweis").textContent = !skills.length ? "Die Skill-Bibliothek lädt gerade – bitte gleich nochmal öffnen (Internet nötig)."
+      : freiAnz ? "Schalte die Skills ein, die du nutzen willst – dann kann ich das ab sofort. Neue Skills kommen automatisch dazu."
+      : "Skills sind ab dem Plus-Abo dabei. Hier siehst du schon, was ich damit alles kann.";
+    $("skillAbo").hidden = freiAnz > 0 || !!cfg.key;
+    const neuSeit = Date.now() - 21 * 864e5;
+    for (const x of skills) {
+      const d = el("div", "skill" + (x.frei ? (skillAn(x.id) ? " an" : "") : " zu"));
+      const kopf = el("div", "kopf"); kopf.append(el("span", "kic", x.ic), el("b", "", x.name));
+      if (!x.frei) kopf.append(el("span", "marke schloss", "🔒 ab " + (STUFE_NAME[x.stufe] || x.stufe)));
+      else if (x.neu && new Date(x.neu).getTime() > neuSeit) kopf.append(el("span", "marke", "Neu"));
+      d.append(kopf, el("p", "", x.kurz));
+      if (x.bsp && x.bsp.length) d.append(el("div", "bsp", "„" + x.bsp[0] + "“"));
+      if (x.frei) {
+        const l = el("label", "check"); const c = el("input"); c.type = "checkbox"; c.checked = skillAn(x.id);
+        c.addEventListener("change", () => { cfg.skills = Object.assign({}, cfg.skills, { [x.id]: c.checked }); saveCfg(); d.classList.toggle("an", c.checked); kachelStatus(); });
+        l.append(c, " eingeschaltet"); d.append(l);
+      }
+      box.append(d);
+    }
+    $("skillPanel").hidden = false;
+    if (!skills.length) skillsLaden().then(n => { if (n.length && !$("skillPanel").hidden) skillsZeigen(); });
+  }
   async function textKopieren(t) {
     if (NATIVE && SV && SV.copyText) { try { await SV.copyText({ text: t }); return true; } catch (e) { elog("Kopieren (Android): " + (e.message || e)); } }
     try { await navigator.clipboard.writeText(t); return true; } catch (e) {}
@@ -2581,8 +2658,11 @@ Offene Punkte: ${fehlt.join("; ")}.`;
   // ================= v80: NEUHEITEN NACH UPDATES =================
   // Jedes Mal, wenn neue Funktionen dazukommen: APP_VERSION erhöhen und hier eintragen.
   // Beim nächsten Öffnen fragt Sentinel, ob man die Neuheiten kennenlernen will.
-  const APP_VERSION = 84;
+  const APP_VERSION = 85;
   const NEUHEITEN = {
+    85: [
+      ["🧩", "Skill-Bibliothek", "Neue Fähigkeiten zum Einschalten – Gründer-Coach, Spar-Coach, Recherche-Profi, Essensplaner, Steuer-Hilfe, Bauplan, Gewohnheits-Coach und mehr. Es kommen laufend neue dazu.", "Zeig mir die Skill-Bibliothek"],
+    ],
     84: [
       ["🗂️", "Neue Einstellungen", "Die Einstellungen sind jetzt übersichtliche Kacheln: antippen, bearbeiten, fertig.", "(Einstellungen öffnen)"],
       ["⚡", "Standard-Assistent", "Mach mich zum Assistenten deines Handys – dann reicht langes Drücken der Ein/Aus-Taste, und ich höre sofort zu.", "Wie mache ich dich zum Standard-Assistenten?"],
@@ -3145,7 +3225,7 @@ Soll Musik oder ein Video von YouTube laufen: suche mit der Websuche den passend
 Als Coworker erledigst du Aufgaben selbstständig: Sagt jemand, was er braucht (z. B. einen Lebenslauf, eine Bewerbung, einen Brief), frag nacheinander nach allem Nötigen, dann erstell das Dokument mit dokument_erstellen und sag kurz, wo es liegt. Für Reisen öffne mit reise_suchen die passende Suche und recherchiere bei Bedarf mit der Websuche.
 Fragt jemand, was du kannst oder wie man etwas einrichtet, zeig die Anleitung (anleitung_zeigen) und fasse das Wichtigste kurz zusammen. Neue Fähigkeiten kommen über die Einstellungen dazu (Smart-Home-Befehle, Govee, Telegram) – erkläre das konkret.
 Für Wetterfragen nutze immer das Werkzeug wetter, nie die Websuche. Will ${wer} etwas kochen oder backen, biete den Kochmodus an: Dann führst du Schritt für Schritt durchs Rezept und man muss nicht jedes Mal „Sentinel“ sagen. Geht ${wer} aus dem Haus, kannst du den Wachhund anbieten. Nachrichten aufs Handy gehen über Telegram${tgReady() ? "" : " (noch nicht eingerichtet: in den Einstellungen Bot-Token und Chat-ID eintragen)"}.
-${schwarmInfo()}${paketInfo()}${v80Regeln()}Kommentiere nie frühere Versuche, Fehler oder Versionen („vorhin hatte es nicht geklappt, jetzt aber“) – außer man fragt ausdrücklich danach. Sag nur kurz, was du JETZT getan hast, und nur, wenn das Werkzeug es bestätigt hat.
+${schwarmInfo()}${paketInfo()}${skillInfo()}${v80Regeln()}Kommentiere nie frühere Versuche, Fehler oder Versionen („vorhin hatte es nicht geklappt, jetzt aber“) – außer man fragt ausdrücklich danach. Sag nur kurz, was du JETZT getan hast, und nur, wenn das Werkzeug es bestätigt hat.
 Nutze die Werkzeuge selbstständig, wenn sie passen, und bestätige danach kurz, was du getan hast. Erwähne die Werkzeugnamen nicht.
 ${ich.name ? "" : "Du kennst dein Gegenüber noch nicht. Stell dich kurz vor und frag nach dem Namen. Sobald du ihn weißt, nutze ich_kenne_dich."}
 Wenn ${wer} dir etwas Dauerhaftes erzählt oder dich bittet, dir etwas zu merken, nutze merke_dir. Sag nie, dass du dir etwas gemerkt hast, ohne das Werkzeug wirklich benutzt zu haben.
@@ -3233,6 +3313,8 @@ ${zeile("Menschen", ich.menschen)}`;
       { name: "prompt_kopieren", description: "Kopiert einen fertigen Text (z. B. Prompt für CapCut/Suno, Social-Media-Post) in die Zwischenablage und zeigt ihn an; aufs_handy=true schickt ihn zusätzlich per Telegram.",
         input_schema: obj({ text: { type: "string" }, aufs_handy: { type: "boolean" } }, ["text"]) },
       { name: "abo_zeigen", description: "Zeigt die Abo-Auswahl (Stufen und Preise).", input_schema: obj({}) },
+      { name: "skills_zeigen", description: "Öffnet die Skill-Bibliothek (alle Skills mit Ein/Aus-Schalter).", input_schema: obj({}) },
+      { name: "skill_schalten", description: "Schaltet einen Skill aus der Skill-Bibliothek ein oder aus (id aus der SKILLS-Liste). Nur verfügbare Skills.", input_schema: obj({ id: { type: "string" }, an: { type: "boolean" } }, ["id", "an"]) },
       { name: "schwarmwissen", description: "an/aus = beim Schwarmwissen mitmachen oder nicht (der Nutzer entscheidet). lernkarte = eine anonyme, allgemeingültige Lernkarte an alle Sentinels schicken (nur wenn Schwarmwissen an ist): art korrektur (du wurdest korrigiert), unwissen (du wusstest etwas nicht und hast es herausgefunden) oder tipp (allgemein nützlich). text: ein Satz, allgemein formuliert, OHNE Namen, Orte, Gesundheit, Termine, Zahlen oder sonst Persönliches.",
         input_schema: obj({ aktion: { type: "string", enum: ["an", "aus", "lernkarte"] }, art: { type: "string", enum: ["korrektur", "unwissen", "tipp"] }, text: { type: "string" } }, ["aktion"]) },
       { name: "geraete_vorschlagen", description: "suchen = passende Smart-Home-Geräte (die du steuern kannst: Govee-Lampen, Alexa-kompatible WLAN-Steckdosen wie Tapo, Saugroboter …) im Shop öffnen; suche = wonach (z. B. 'Govee WLAN Glühbirne E27'). ablehnen = der Nutzer will keine Vorschläge – danach nie wieder anbieten.",
@@ -3515,6 +3597,15 @@ ${zeile("Menschen", ich.menschen)}`;
           if (tgReady() && (inp.aufs_handy || tgGerade)) { try { await tgText("📋 Zum Einfügen:\n\n" + t); handy = true; } catch (e) {} }
           if (!kopiert) { msg.value = t; } // zur Not steht der Text im Eingabefeld zum Markieren und Kopieren
           return kopiert || handy ? ok((kopiert ? "In die Zwischenablage kopiert." : "") + (handy ? " Per Telegram aufs Handy geschickt." : "")) : ok("Der Text steht unten im Eingabefeld – lange drauf drücken, „Alles auswählen“ und „Kopieren“.");
+        }
+        case "skills_zeigen": if (!skills.length) await skillsLaden(); skillsZeigen(); return ok("Skill-Bibliothek wird angezeigt.");
+        case "skill_schalten": {
+          if (!skills.length) await skillsLaden();
+          const x = skills.find(k => k.id === inp.id || k.name.toLowerCase() === String(inp.id || "").toLowerCase());
+          if (!x) return fail("Diesen Skill gibt es nicht. Verfügbar: " + skills.map(k => k.id).join(", "));
+          if (!x.frei) return fail(`Der Skill „${x.name}“ ist erst ab dem ${STUFE_NAME[x.stufe] || x.stufe}-Abo dabei.`);
+          cfg.skills = Object.assign({}, cfg.skills, { [x.id]: !!inp.an }); saveCfg();
+          return ok(`Skill „${x.name}“ ist jetzt ${inp.an ? "eingeschaltet – ab sofort nutzbar" : "ausgeschaltet"}.`);
         }
         case "abo_zeigen": if (cfg.key) return ok("Du nutzt deinen eigenen Key – da ist alles frei."); aboLaden(); $("aboPanel").hidden = false; return ok("Abo-Auswahl wird angezeigt.");
         case "schwarmwissen": {
@@ -4032,8 +4123,8 @@ Antworte nur mit einem JSON-Objekt mit genau diesen Feldern: {"name": "", "fakte
   // ================= ABO & KÄUFE (Google Play über RevenueCat) =================
   const STUFEN_INFO = [
     ["basis", "Basis", "4,99 €", "Alle Funktionen, schnelles Gehirn, 40 Anfragen am Tag"],
-    ["plus", "Plus", "9,99 €", "Automatik-Gehirn mit Kostenregelung, 80 Anfragen am Tag, Websuche"],
-    ["pro", "Pro", "19,99 €", "Schlaues Gehirn für komplexe Arbeit und Dokumente, 150 Anfragen am Tag"],
+    ["plus", "Plus", "9,99 €", "Automatik-Gehirn mit Kostenregelung, 80 Anfragen am Tag, Websuche, Skill-Bibliothek"],
+    ["pro", "Pro", "19,99 €", "Schlaues Gehirn für komplexe Arbeit und Dokumente, 150 Anfragen am Tag, Profi-Skills (Businessplan, Vertrieb, Content, Verkaufen)"],
     ["business", "Business", "49,99 €", "Für Gewerbe: ohne Tageslimit, stärkstes Gehirn, Nachschub-Pakete"],
   ];
   const RC = () => window.Capacitor && window.Capacitor.registerPlugin ? (window.__rc = window.__rc || window.Capacitor.registerPlugin("Purchases")) : null;
@@ -4055,7 +4146,7 @@ Antworte nur mit einem JSON-Objekt mit genau diesen Feldern: {"name": "", "fakte
   }
   async function aboLaden() {
     $("aboStand").textContent = "Lade …";
-    try { const r = await fetch(serverUrl() + "/v1/me?frisch=1", { headers: { authorization: "Bearer " + uid } }); aboStand = await r.json(); store.set("aboStand", aboStand); } catch (e) {}
+    try { const r = await fetch(serverUrl() + "/v1/me?frisch=1", { headers: { authorization: "Bearer " + uid } }); aboStand = await r.json(); store.set("aboStand", aboStand); skillsLaden(); } catch (e) {}
     const a = aboStand || {};
     $("aboStand").textContent = a.stufe ? (a.stufe === "probe" ? `Gratis: heute noch ${a.probe_rest ?? "?"} von 10 Fragen – mit einem Abo geht mehr.` : `Stufe ${a.name}: diesen Monat ${String(a.verbraucht_eur).replace(".", ",")} € von ${String(a.budget_eur).replace(".", ",")} € verbraucht · heute ${a.anfragen_heute}${a.limit_heute ? " von " + a.limit_heute : ""} Anfragen.`) : "Server nicht erreichbar.";
     $("aboNachschub").hidden = a.stufe !== "business"; zaehlerZeigen();
@@ -4153,7 +4244,7 @@ Antworte nur mit einem JSON-Objekt mit genau diesen Feldern: {"name": "", "fakte
   ];
   const STUFEN = [
     ["probe", "Gratis", "10 Fragen am Tag"], ["basis", "Basis", "40 Fragen am Tag"],
-    ["plus", "Plus", "80 Fragen am Tag · Websuche · alle Pakete"], ["pro", "Pro", "150 Fragen am Tag · schlaueres Gehirn"],
+    ["plus", "Plus", "80 Fragen am Tag · Websuche · alle Pakete · Skill-Bibliothek"], ["pro", "Pro", "150 Fragen am Tag · schlaueres Gehirn · Profi-Skills"],
     ["business", "Business", "ohne Tageslimit · stärkstes Gehirn"],
   ];
   function hilfeZeigen(einrModus) {
@@ -4250,8 +4341,12 @@ Antworte nur mit einem JSON-Objekt mit genau diesen Feldern: {"name": "", "fakte
     const n = v("sSmart").split("\n").filter(z => z.includes("=")).length; set("home", (v("sHaUrl") ? "Home Assistant ✓ · " : "") + (v("sGovee") ? "Govee ✓ · " : "") + n + " Befehle", n || v("sHaUrl") || v("sGovee"));
     set("nacht", c("sNight") ? "Nachtmodus " + v("sNightFrom") + "–" + v("sNightTo") : "Nachtmodus aus", c("sNight"));
     set("bilder", v("sGemini") ? "Gemini ✓" : "gratis über Server", true);
+    { const an = skills.filter(x => x.frei && skillAn(x.id)).length; set("skills", !skills.length ? "lädt …" : skills.some(x => x.frei) ? an + " von " + skills.filter(x => x.frei).length + " an" : "🔒 ab Plus", an > 0); }
     set("technik", ($("verHint") && $("verHint").textContent.replace("Sentinel ", "")) || "", true);
   }
+  $("k_skills").querySelector("summary").addEventListener("click", e => { e.preventDefault(); skillsZeigen(); });
+  $("skillClose").addEventListener("click", () => { $("skillPanel").hidden = true; kachelStatus(); });
+  $("skillAbo").addEventListener("click", () => { $("skillPanel").hidden = true; aboLaden(); $("aboPanel").hidden = false; });
   document.querySelectorAll(".kachel").forEach(d => d.addEventListener("toggle", () => {
     if (d.open) { document.querySelectorAll(".kachel[open]").forEach(o => { if (o !== d) o.open = false; }); setTimeout(() => d.scrollIntoView({ block: "nearest", behavior: "smooth" }), 50); }
     kachelStatus();
