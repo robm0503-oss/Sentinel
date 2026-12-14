@@ -179,6 +179,7 @@ body.ohneText #say { display: none; }
       <button id="textBtn" class="ghost" type="button" title="Text auf dem Display ein/aus" style="padding:2px 8px;font-size:12px;align-self:flex-start">💬</button>
       <span class="tbtns">
         <button class="ghost" id="aboBtn" type="button" hidden>Abo</button>
+        <button class="ghost" id="ideenBtn" type="button">💡 Ideen</button>
         <button class="ghost" id="hilfeBtn" type="button">Anleitung</button>
         <button class="ghost" id="ichBtn" type="button">Gedächtnis</button>
         <button class="ghost" id="setBtn" type="button">Einstellungen</button>
@@ -4336,6 +4337,7 @@ Antworte nur mit einem JSON-Objekt mit genau diesen Feldern: {"name": "", "fakte
       if (key === "plus") g.append(kaesten(Object.values(PAKETE).map(pk => [pk.ic, pk.name, ""]), !paketeFrei()));
       b.append(g);
     }
+    { const ib = el("button", "btn", "💡 Ideen – was wir jetzt zusammen machen können"); ib.type = "button"; ib.onclick = () => { $("hilfePanel").hidden = true; losOeffnen(false); }; b.prepend(ib); }
     if (aboModus() && !paketeFrei()) { const btn = el("button", "btn", "Abos ansehen"); btn.type = "button"; btn.onclick = () => { $("hilfePanel").hidden = true; aboLaden(); $("aboPanel").hidden = false; }; b.append(btn); }
     $("hilfePanel").hidden = false;
   }
@@ -4421,7 +4423,7 @@ Antworte nur mit einem JSON-Objekt mit genau diesen Feldern: {"name": "", "fakte
   let ideeNr = Math.floor(Math.random() * IDEEN.length), ideeJetzt = null;
   function ideeWechseln() {
     const chip = $("ideeChip");
-    const frei = !busy && !$("msg").value && (cfg.startGemacht || ich.name) && ![...document.querySelectorAll(".panel")].some(p => !p.hidden);
+    const frei = !busy && !$("msg").value && (cfg.startGemacht || ich.name) && ![...document.querySelectorAll(".panel")].some(p => !p.hidden && p.id !== "gesichtPanel" && p.id !== "stimmPanel");
     if (!frei || cfg.ideenAus) { chip.hidden = true; return; }
     ideeJetzt = IDEEN[ideeNr++ % IDEEN.length];
     $("ideeText").textContent = "💡 Probier mal: " + ideeJetzt[0] + " " + ideeJetzt[1];
@@ -4429,7 +4431,9 @@ Antworte nur mit einem JSON-Objekt mit genau diesen Feldern: {"name": "", "fakte
   }
   $("ideeText").addEventListener("click", () => { if (ideeJetzt) { $("ideeChip").hidden = true; send(ideeJetzt[3], "text"); } });
   $("ideeMehr").addEventListener("click", () => { losOeffnen(false); });
-  setInterval(ideeWechseln, 25000); setTimeout(ideeWechseln, 4000);
+  $("ideenBtn").addEventListener("click", () => { losOeffnen(false); });
+  setInterval(ideeWechseln, 20000); setTimeout(ideeWechseln, 3000);
+  setInterval(() => { if ($("ideeChip").hidden) ideeWechseln(); }, 4000);
   const nachDemLesen = () => {
     const erstesMal = !cfg.startGemacht;
     if (einr.aktiv && einr.stufe !== "einrichten") { einr.stufe = "einrichten"; saveEinr(); }
