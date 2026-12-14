@@ -4,6 +4,7 @@
 import { wissenMelden, wissenHolen, admin, tagesbericht, codeEinloesen, absturzMelden } from "./schwarm.js";
 import { skillListe } from "./skills.js";
 import { skillIdee, nutzerSkills, skillAdmin } from "./werkstatt.js";
+import { cockpitText } from "./cockpit.js";
 
 const USD_PRO_EUR = 1.08;
 
@@ -233,6 +234,12 @@ export default {
     const url = new URL(req.url);
     if (url.pathname === "/" || url.pathname === "/v1/health") return json({ ok: true, name: "Sentinel-Server" });
     if (url.pathname === "/admin/skill") return await skillAdmin(env, url);
+    if (url.pathname === "/admin/cockpit") {
+      if (!env.ADMIN_KEY || url.searchParams.get("k") !== env.ADMIN_KEY) return new Response("Kein Zugriff", { status: 403 });
+      const t = await cockpitText(env);
+      if (url.searchParams.get("senden") === "1") await tgSenden(env, t);
+      return new Response(`<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><body style="font-family:system-ui;background:#0b0d10;color:#eee;padding:20px"><pre style="white-space:pre-wrap">${t.replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]))}</pre></body>`, { headers: { "content-type": "text/html; charset=utf-8" } });
+    }
     if (url.pathname === "/admin" || url.pathname.startsWith("/admin/")) return await admin(req, env, url);
     const uid = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "").trim();
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(uid)) return fehler(401, "authentication_error", "Unbekanntes Gerät");
@@ -249,5 +256,15 @@ export default {
       return fehler(404, "not_found", "Gibt es nicht");
     } catch (e) { return fehler(500, "api_error", "Serverfehler: " + e.message); }
   },
-  async scheduled(event, env, ctx) { ctx.waitUntil(tagesbericht(env)); },
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(tagesbericht(env));
+    // Sonntags zusätzlich das Finanz-Cockpit
+    if (new Date().getUTCDay() === 0) ctx.waitUntil(cockpitText(env).then(t => tgSenden(env, t)).catch(e => console.log("Cockpit: " + e.message)));
+  },
 };
+
+async function tgSenden(env, text) {
+  if (!env.TG_TOKEN || !env.TG_CHAT) return false;
+  const r = await fetch(`https://api.telegram.org/bot${env.TG_TOKEN}/sendMessage`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ chat_id: env.TG_CHAT, text, disable_web_page_preview: true }) });
+  return r.ok;
+}

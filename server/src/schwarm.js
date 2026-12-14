@@ -167,7 +167,7 @@ export async function tagesbericht(env) {
   const neu = await env.DB.prepare("SELECT COUNT(*) AS c FROM wissen WHERE status = 'neu'").first();
   const hit = await hitliste(env, 7);
   if (!neu.c && !hit.length) return;
-  const text = `🧠 Sentinel-Tagesbericht\n\nWartende Lernkarten: ${neu.c}\n\nHäufigste Fehler (7 Tage):\n${hit.map((f, i) => `${i + 1}. ${f.tag}: ${f.n}×`).join("\n") || "keine"}\n\nÜbersicht: ${env.SERVER_URL || ""}/admin?k=${env.ADMIN_KEY}`;
+  const text = `🧠 Sentinel-Tagesbericht\n\nWartende Lernkarten: ${neu.c}\n\nHäufigste Fehler (7 Tage):\n${hit.map((f, i) => `${i + 1}. ${f.tag}: ${f.n}×`).join("\n") || "keine"}\n\nÜbersicht: ${env.SERVER_URL || ""}/admin?k=${env.ADMIN_KEY}\nFinanz-Cockpit: ${env.SERVER_URL || ""}/admin/cockpit?k=${env.ADMIN_KEY}`;
   await telegram(env, text);
 }
 

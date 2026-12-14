@@ -189,3 +189,11 @@ console.log("ALLE TESTS OK");
   assert.equal(l.werkstatt, false);
   console.log("ok werkstatt");
 }
+
+// Finanz-Cockpit-Text lässt sich bauen
+{
+  const { cockpitText } = await import("../src/cockpit.js");
+  const t = await cockpitText(env);
+  assert.ok(t.includes("Finanz-Cockpit"));
+  console.log("ok cockpit");
+}
