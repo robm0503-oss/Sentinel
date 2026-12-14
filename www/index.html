@@ -3358,6 +3358,7 @@ ${zeile("Menschen", ich.menschen)}`;
         input_schema: obj({ aktion: { type: "string", enum: ["anzeigen", "hinzufuegen", "entfernen", "leeren"] }, liste: { type: "string" }, eintraege: { type: "array", items: { type: "string" } } }, ["aktion", "liste"]) },
     ];
     if (kameraListe().length) t.push({ name: "kamera_ansehen", description: "Holt ein aktuelles Bild von einer WLAN-Kamera und zeigt es dir. Kameras: " + kameraListe().map(k => k.name).join(", ") + ". Nutzen bei „Wer ist an der Haustür?“, „Schau mal in den Garten“ usw. Beschreibe kurz, was du siehst.", input_schema: obj({ name: { type: "string" } }, ["name"]) });
+    t.push({ name: "geraet_zeigen", description: "„Zeig mir die Türklingel / den Garten / die Haustür“: zeigt das Live-Bild. Hat Sentinel selbst Zugriff (eingerichtete WLAN-Kamera), holt es das Bild direkt; sonst öffnet es die passende Hersteller-App, die auf dem Gerät installiert ist (Tapo, CloudEdge, Ring, Eufy, Reolink, Blink, Arlo, Imou, Ezviz …), und merkt sich, welche App zu welchem Gerät gehört. app = optional, wenn der Nutzer die App nennt.", input_schema: obj({ geraet: { type: "string" }, app: { type: "string" } }, ["geraet"]) });
     t.push({ name: "kamera_assistent", description: "Richtet WLAN-Kameras (Tapo u. a.) fast komplett selbst ein – wie beim Telegram-Assistenten. Reihenfolge: suchen (findet Kameras im WLAN) → benutzer (öffnet Tapo, Benutzername ist kopiert) → passwort (sicheres Passwort ist kopiert) → verbinden (testet alle gefundenen Kameras und zeigt dir je ein Bild) → benennen (ip + name, z. B. „Haustür“ – erkenne am Bild, was es ist, und schlag den Namen vor). Immer nur EINEN Schritt, dann kurz sagen, was zu tippen ist, und warten. Das Passwort erzeugst und kennst nur du intern – nie danach fragen oder es aussprechen. WICHTIG: Akku-Kameras und Akku-Türklingeln von Tapo (z. B. D230/D235 Türklingel, C420/C425/C410) haben KEINEN Videostream und KEIN Kamera-Konto – frag VOR dem Start, um welche Kamera es geht; bei Akku-Geräten ehrlich sagen, dass Sentinel sie nicht selbst ansehen kann, und anbieten, die Tapo-App mit der Live-Ansicht zu öffnen (app_oeffnen „Tapo“). Nur Tapo-Kameras mit Netzteil (z. B. C200, C210, C310, C500) gehen.", input_schema: obj({ schritt: { type: "string", enum: ["suchen", "benutzer", "passwort", "verbinden", "benennen"] }, ip: { type: "string" }, name: { type: "string" } }, ["schritt"]) });
     if (stream) t.push({ name: "kamera_bild", description: "Schaut durch deine Kamera und gibt dir das aktuelle Bild. Nur nutzen, wenn du gebeten wirst, etwas anzuschauen.", input_schema: obj({}) });
     if (NATIVE && SV) t.push(
@@ -3517,6 +3518,25 @@ ${zeile("Menschen", ich.menschen)}`;
         try { bildZeigen(data, "image/jpeg"); } catch (e) {}
         return { type: "tool_result", tool_use_id: b.id, content: [{ type: "image", source: { type: "base64", media_type: "image/jpeg", data } }, { type: "text", text: "Aktuelles Bild der Kamera „" + k.name + "“." }] };
       } catch (e) { return { type: "tool_result", tool_use_id: b.id, content: "FEHLER: Kamera „" + k.name + "“ liefert kein Bild (" + (e.message || e) + "). Sag das ehrlich.", is_error: true }; }
+    }
+    if (b.name === "geraet_zeigen") {
+      const inp = b.input || {}, r = txt => ({ type: "tool_result", tool_use_id: b.id, content: txt });
+      const q = String(inp.geraet || "").toLowerCase().trim();
+      const k = kameraListe().find(x => x.name.toLowerCase().includes(q) || q.includes(x.name.toLowerCase()));
+      if (k) return await runTool({ id: b.id, name: "kamera_ansehen", input: { name: k.name } });
+      if (!(NATIVE && SV)) return r("Geht nur in der App.");
+      try { if (!appCache) { const x = await SV.listApps(); appCache = (x && x.apps) || []; } } catch (e) { appCache = []; }
+      cfg.geraeteApps = cfg.geraeteApps || {};
+      const KAM = /tapo|cloudedge|ring|eufy|reolink|blink|arlo|imou|ezviz|mi home|xiaomi|yi iot|wyze|nest|google home|bosch smart|homematic|abus|netatmo|somfy|v380|icsee|xmeye|smart life|tuya/i;
+      let a = null;
+      if (inp.app) a = appCache.find(x => x.name.toLowerCase().includes(String(inp.app).toLowerCase()));
+      if (!a && cfg.geraeteApps[q]) a = appCache.find(x => x.package === cfg.geraeteApps[q]);
+      const passend = appCache.filter(x => KAM.test(x.name + " " + x.package));
+      if (!a && passend.length === 1) a = passend[0];
+      if (!a) return r(passend.length ? `Mehrere Kamera-Apps installiert: ${passend.map(x => x.name).join(", ")}. Frag kurz, in welcher die ${inp.geraet} ist, dann nochmal mit app.` : "Keine Kamera-/Türklingel-App auf diesem Gerät gefunden. Frag, welche App dazu gehört.");
+      try { await SV.launchApp({ package: a.package }); } catch (e) { return r(`FEHLER: ${a.name} ließ sich nicht öffnen (${e.message}).`); }
+      cfg.geraeteApps[q] = a.package; saveCfg();
+      return r(`${a.name} ist offen (gemerkt: „${inp.geraet}“ → ${a.name}). Du siehst das Bild selbst nicht – sag kurz: „Ich hab dir ${a.name} geöffnet, tipp auf ${inp.geraet} für die Live-Ansicht.“`);
     }
     if (b.name === "kamera_assistent") {
       const inp = b.input || {}, r = (txt, extra) => ({ type: "tool_result", tool_use_id: b.id, content: extra ? [...extra, { type: "text", text: txt }] : txt });
