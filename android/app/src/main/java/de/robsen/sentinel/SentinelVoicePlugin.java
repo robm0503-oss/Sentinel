@@ -31,6 +31,11 @@ import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 import com.getcapacitor.annotation.ActivityCallback;
+import android.provider.DocumentsContract;
+import android.database.Cursor;
+import android.media.MediaMetadataRetriever;
+import android.graphics.Bitmap;
+
 import androidx.activity.result.ActivityResult;
 import androidx.core.content.ContextCompat;
 import android.media.projection.MediaProjectionManager;
@@ -605,6 +610,93 @@ public class SentinelVoicePlugin extends Plugin implements RecognitionListener {
         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         try { getContext().startActivity(i); call.resolve(); }
         catch (Exception e) { call.reject("App ließ sich nicht öffnen (" + e.getClass().getSimpleName() + ": " + e.getMessage() + ")"); }
+    }
+
+    // ---- Video-Ordner für Instagram (Zugriff nur auf den einen Ordner, den der Nutzer wählt) ----
+    @PluginMethod
+    public void ordnerWaehlen(PluginCall call) {
+        Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
+        i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+        startActivityForResult(call, i, "ordnerErgebnis");
+    }
+
+    @ActivityCallback
+    private void ordnerErgebnis(PluginCall call, ActivityResult result) {
+        if (call == null) return;
+        if (result.getResultCode() != android.app.Activity.RESULT_OK || result.getData() == null || result.getData().getData() == null) { call.reject("abgebrochen"); return; }
+        Uri baum = result.getData().getData();
+        try { getContext().getContentResolver().takePersistableUriPermission(baum, Intent.FLAG_GRANT_READ_URI_PERMISSION); } catch (Exception ignored) {}
+        JSObject r = new JSObject(); r.put("uri", baum.toString());
+        String id = DocumentsContract.getTreeDocumentId(baum); r.put("name", id.contains(":") ? id.substring(id.indexOf(':') + 1) : id);
+        call.resolve(r);
+    }
+
+    @PluginMethod
+    public void ordnerListe(PluginCall call) {
+        String baumText = call.getString("uri", ""); int vorschau = call.getInt("vorschau", 0);
+        java.util.Set<String> ausser = new java.util.HashSet<>(); try { JSArray a = call.getArray("ausser", new JSArray()); for (int i = 0; i < a.length(); i++) ausser.add(a.getString(i)); } catch (Exception ignored) {}
+        new Thread(() -> {
+            try {
+                Uri baum = Uri.parse(baumText);
+                Uri kinder = DocumentsContract.buildChildDocumentsUriUsingTree(baum, DocumentsContract.getTreeDocumentId(baum));
+                JSArray arr = new JSArray(); int n = 0;
+                try (Cursor c = getContext().getContentResolver().query(kinder, new String[]{ DocumentsContract.Document.COLUMN_DOCUMENT_ID, DocumentsContract.Document.COLUMN_DISPLAY_NAME, DocumentsContract.Document.COLUMN_MIME_TYPE, DocumentsContract.Document.COLUMN_SIZE, DocumentsContract.Document.COLUMN_LAST_MODIFIED }, null, null, null)) {
+                    while (c != null && c.moveToNext()) {
+                        String mime = c.getString(2); if (mime == null || !mime.startsWith("video/")) continue;
+                        Uri datei = DocumentsContract.buildDocumentUriUsingTree(baum, c.getString(0));
+                        JSObject o = new JSObject(); o.put("uri", datei.toString()); o.put("name", c.getString(1)); o.put("groesse", c.getLong(3)); o.put("datum", c.getLong(4));
+                        arr.put(o);
+                    }
+                }
+                // Vorschaubilder für die neuesten (max. „vorschau“ Stück), damit Sentinel sieht, was drin ist
+                java.util.List<JSObject> liste = new java.util.ArrayList<>();
+                for (int i = 0; i < arr.length(); i++) liste.add(JSObject.fromJSONObject(arr.getJSONObject(i)));
+                liste.sort((x, y) -> Long.compare(y.optLong("datum"), x.optLong("datum")));
+                JSArray aus = new JSArray();
+                for (JSObject o : liste) {
+                    if (n < vorschau && !ausser.contains(o.getString("uri"))) {
+                        MediaMetadataRetriever m = new MediaMetadataRetriever();
+                        try {
+                            m.setDataSource(getContext(), Uri.parse(o.getString("uri")));
+                            String d = m.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION); if (d != null) o.put("sekunden", Math.round(Long.parseLong(d) / 1000.0));
+                            Bitmap b = m.getFrameAtTime(1_500_000, MediaMetadataRetriever.OPTION_CLOSEST_SYNC);
+                            if (b != null) {
+                                float f = 360f / Math.max(b.getWidth(), b.getHeight());
+                                Bitmap k = Bitmap.createScaledBitmap(b, Math.max(1, Math.round(b.getWidth() * f)), Math.max(1, Math.round(b.getHeight() * f)), true);
+                                java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream(); k.compress(Bitmap.CompressFormat.JPEG, 70, out);
+                                o.put("bild", android.util.Base64.encodeToString(out.toByteArray(), android.util.Base64.NO_WRAP)); n++;
+                            }
+                        } catch (Exception ignored) {} finally { try { m.release(); } catch (Exception ignored) {} }
+                    }
+                    aus.put(o);
+                }
+                JSObject r = new JSObject(); r.put("videos", aus); call.resolve(r);
+            } catch (Exception e) { call.reject("Ordner nicht lesbar: " + e.getMessage()); }
+        }).start();
+    }
+
+    @PluginMethod
+    public void ordnerHochladen(PluginCall call) {
+        String datei = call.getString("uri", ""), ziel = call.getString("url", ""); JSObject kopf = call.getObject("headers", new JSObject());
+        new Thread(() -> {
+            java.net.HttpURLConnection c = null;
+            try {
+                Uri u = Uri.parse(datei); long groesse = -1;
+                try (Cursor cur = getContext().getContentResolver().query(u, new String[]{ DocumentsContract.Document.COLUMN_SIZE }, null, null, null)) { if (cur != null && cur.moveToFirst()) groesse = cur.getLong(0); }
+                c = (java.net.HttpURLConnection) new java.net.URL(ziel).openConnection();
+                c.setRequestMethod("POST"); c.setDoOutput(true); c.setConnectTimeout(15000); c.setReadTimeout(120000);
+                java.util.Iterator<String> ks = kopf.keys(); while (ks.hasNext()) { String k = ks.next(); c.setRequestProperty(k, kopf.getString(k)); }
+                if (groesse > 0) c.setFixedLengthStreamingMode(groesse); else c.setChunkedStreamingMode(64 * 1024);
+                try (java.io.InputStream in = getContext().getContentResolver().openInputStream(u); java.io.OutputStream out = c.getOutputStream()) {
+                    byte[] b = new byte[64 * 1024]; int n; while ((n = in.read(b)) > 0) out.write(b, 0, n);
+                }
+                int code = c.getResponseCode();
+                java.io.InputStream ant = code < 400 ? c.getInputStream() : c.getErrorStream();
+                String text = ""; if (ant != null) { java.util.Scanner sc = new java.util.Scanner(ant, "UTF-8").useDelimiter("\\A"); text = sc.hasNext() ? sc.next() : ""; }
+                JSObject r = new JSObject(); r.put("status", code); r.put("text", text); call.resolve(r);
+            } catch (Exception e) { call.reject("Hochladen ging nicht: " + e.getMessage()); }
+            finally { if (c != null) c.disconnect(); }
+        }).start();
     }
 
     // ---- Bildschirm mitsehen (nur nach Zustimmung im Android-Dialog) ----

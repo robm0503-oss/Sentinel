@@ -547,6 +547,8 @@ body.ohneText #say { display: none; }
     <div class="phead"><h2>Instagram</h2><button class="ghost" id="igClose" type="button">Schließen</button></div>
     <p class="hint" id="igStatus" style="margin:0">Lädt …</p>
     <button class="ghost" id="igVerbinden" type="button" hidden>🔗 Instagram verbinden (Link kommt per Telegram)</button>
+    <div class="field" id="igOrdnerFeld"><label>📁 Video-Ordner – hier legst du fertige Videos ab, Sentinel sucht sich selbst aus, was er wann postet</label>
+      <button class="ghost" id="igOrdnerWahl" type="button" style="width:100%">📁 Ordner wählen</button><div id="igOrdnerName" class="hint" style="margin-top:4px"></div></div>
     <div id="igNeu">
       <div class="field"><label>1. Video (Hochformat, bis 60 MB)</label>
         <input id="igDatei" type="file" accept="video/*" hidden><button class="ghost" id="igWaehlen" type="button" style="width:100%">🎬 Video auswählen</button>
@@ -3397,7 +3399,7 @@ ${zeile("Menschen", ich.menschen)}`;
         input_schema: obj({ app: { type: "string" } }) },
       { name: "medien_steuern", description: "Steuert laufende Musik oder Videos in anderen Apps (Spotify, YouTube, Amazon Music …): pause, play, weiter, zurueck, stopp.",
         input_schema: obj({ aktion: { type: "string", enum: ["pause", "play", "weiter", "zurueck", "stopp"] } }, ["aktion"]) },
-      { name: "instagram", description: "SENTINELS EIGENER INSTAGRAM-ACCOUNT: aktion beitrag_vorbereiten (öffnet das Instagram-Fenster mit deinem fertigen Text = Caption + Hashtags und der Posting-Zeit; der Nutzer wählt nur noch das Video und tippt „Einplanen“ – der Server postet dann selbst zur Zeit, nach Freigabe per Telegram), status (geplante/gepostete Beiträge mit Zahlen – zum Auswerten und Planen), verbinden (schickt Robsen den Einrichtungs-Link per Telegram). zeit = ISO-Datum/Uhrzeit (Europe/Berlin), gute Zeiten meist 18–20 Uhr.", input_schema: obj({ aktion: { type: "string", enum: ["beitrag_vorbereiten", "status", "verbinden"] }, text: { type: "string" }, zeit: { type: "string" } }, ["aktion"]) },
+      { name: "instagram", description: "SENTINELS EIGENER INSTAGRAM-ACCOUNT. VIDEO-ORDNER (bevorzugt): ordner_ansehen zeigt dir die noch nicht geposteten Videos aus Robsens Video-Ordner mit Vorschaubild, Länge und Datum – such dir selbst passende aus; aus_ordner_planen (datei = uri oder Dateiname, text = Caption + Hashtags, zeit) lädt das Video selbst hoch und plant es ein, kein Tippen nötig; ordner_waehlen lässt den Ordner (neu) wählen. Nie ein Video zweimal posten. Außerdem: beitrag_vorbereiten (öffnet das Instagram-Fenster mit deinem fertigen Text = Caption + Hashtags und der Posting-Zeit; der Nutzer wählt nur noch das Video und tippt „Einplanen“ – der Server postet dann selbst zur Zeit, nach Freigabe per Telegram), status (geplante/gepostete Beiträge mit Zahlen – zum Auswerten und Planen), verbinden (schickt Robsen den Einrichtungs-Link per Telegram). zeit = ISO-Datum/Uhrzeit (Europe/Berlin), gute Zeiten meist 18–20 Uhr.", input_schema: obj({ aktion: { type: "string", enum: ["ordner_ansehen", "aus_ordner_planen", "ordner_waehlen", "beitrag_vorbereiten", "status", "verbinden"] }, datei: { type: "string" }, text: { type: "string" }, zeit: { type: "string" } }, ["aktion"]) },
       { name: "familie_nachricht", description: "Schickt einem Familienmitglied (oder „alle“) eine Nachricht – sie erscheint in dessen Sentinel (wird angesagt) bzw. per Telegram, wenn die App zu ist. Für „Sag Debby, …“, „Schreib Lisa …“, „Sag allen …“. Formuliere den Text kurz in der Du-Form an den Empfänger.", input_schema: obj({ an: { type: "string" }, text: { type: "string" } }, ["an", "text"]) },
       { name: "wo_ist", description: "Letzter bekannter Standort eines Familienmitglieds (nur wenn es Standort teilen eingeschaltet hat). Danach anbieten: anrufen/Nachricht schicken oder Route starten (navigation_starten mit den Koordinaten).", input_schema: obj({ wer: { type: "string" } }, ["wer"]) },
       { name: "familie_verwalten", description: "Familie: aktion mitglieder (Liste), einladen (Code für neues Mitglied zeigen – nur Home-Sentinel), beitreten (code + optional name), gruenden (dieses Gerät wird Home-Sentinel).", input_schema: obj({ aktion: { type: "string", enum: ["mitglieder", "einladen", "beitreten", "gruenden"] }, code: { type: "string" }, name: { type: "string" } }, ["aktion"]) },
@@ -3546,6 +3548,24 @@ ${zeile("Menschen", ich.menschen)}`;
         try { bildZeigen(data, "image/jpeg"); } catch (e) {}
         return { type: "tool_result", tool_use_id: b.id, content: [{ type: "image", source: { type: "base64", media_type: "image/jpeg", data } }, { type: "text", text: "Aktuelles Bild der Kamera „" + k.name + "“." }] };
       } catch (e) { return { type: "tool_result", tool_use_id: b.id, content: "FEHLER: Kamera „" + k.name + "“ liefert kein Bild (" + (e.message || e) + "). Sag das ehrlich.", is_error: true }; }
+    }
+    if (b.name === "instagram" && (b.input || {}).aktion === "ordner_ansehen") {
+      const r = txt => ({ type: "tool_result", tool_use_id: b.id, content: txt });
+      if (!(NATIVE && SV && SV.ordnerListe)) return r("Geht nur in der App.");
+      if (!cfg.igOrdner) return r("Noch kein Video-Ordner gewählt – biete ordner_waehlen an.");
+      try {
+        const gep = cfg.igGepostet || {};
+        const x = await SV.ordnerListe({ uri: cfg.igOrdner.uri, vorschau: 6, ausser: Object.keys(gep) });
+        const neu = (x.videos || []).filter(v => !gep[v.uri]);
+        if (!neu.length) return r(`Im Ordner „${cfg.igOrdner.name}“ sind keine neuen Videos (alle ${Object.keys(gep).length} schon gepostet). Sag Robsen, dass neue Videos fehlen.`);
+        const inhalt = [{ type: "text", text: `${neu.length} neue Video(s) im Ordner „${cfg.igOrdner.name}“ (neueste zuerst):` }];
+        for (const v of neu.slice(0, 12)) {
+          inhalt.push({ type: "text", text: `• ${v.name} · ${v.sekunden ? v.sekunden + " s · " : ""}${(v.groesse / 1048576).toFixed(1)} MB · ${new Date(v.datum).toLocaleDateString("de-DE")} · datei=${v.uri}` });
+          if (v.bild) inhalt.push({ type: "image", source: { type: "base64", media_type: "image/jpeg", data: v.bild } });
+        }
+        inhalt.push({ type: "text", text: "Wähle passende Videos, schreib pro Video Caption + Hashtags passend zum Bild und plane mit aus_ordner_planen (gute Zeiten: Mo/Mi/Fr ~18 Uhr)." });
+        return { type: "tool_result", tool_use_id: b.id, content: inhalt };
+      } catch (e) { return r("FEHLER: Ordner nicht lesbar (" + e.message + ") – evtl. neu wählen (ordner_waehlen)."); }
     }
     if (b.name === "bildschirm_ansehen") {
       const inp = b.input || {}, r = txt => ({ type: "tool_result", tool_use_id: b.id, content: txt });
@@ -3734,6 +3754,22 @@ ${zeile("Menschen", ich.menschen)}`;
         case "instagram": {
           try {
             if (inp.aktion === "verbinden") { await igApi("verbinden", { method: "POST" }); return ok("Der Verbinden-Link ist per Telegram an Robsen raus. Erklär kurz: Meta-App auf developers.facebook.com, Produkt Instagram, eigenes Konto als Tester, „Token generieren“, Token im Link einfügen. Bei Bedarf Schritt für Schritt führen (mit Mitsehen).") }
+            if (inp.aktion === "ordner_waehlen") { if (!(NATIVE && SV && SV.ordnerWaehlen)) return fail("Geht nur in der App."); const r = await igOrdnerWaehlen(); return ok(`Ordner „${r.name}“ ist gewählt. Dort legt Robsen fertige Videos ab.`); }
+            if (inp.aktion === "aus_ordner_planen") {
+              if (!cfg.igOrdner) return fail("Noch kein Ordner gewählt.");
+              const x = await SV.ordnerListe({ uri: cfg.igOrdner.uri, vorschau: 0 }); const q = String(inp.datei || "");
+              const v = (x.videos || []).find(y => y.uri === q) || (x.videos || []).find(y => y.name === q) || (x.videos || []).find(y => q && y.name.toLowerCase().includes(q.toLowerCase()));
+              if (!v) return fail("Dieses Video gibt es im Ordner nicht.");
+              if ((cfg.igGepostet || {})[v.uri]) return fail("Dieses Video wurde schon gepostet/eingeplant – nie zweimal. Nimm ein anderes.");
+              if (v.groesse > 60 * 1048576) return fail("Video zu groß (max. 60 MB).");
+              const z = inp.zeit ? new Date(inp.zeit).getTime() : NaN;
+              status("lädt das Video hoch");
+              const res = await SV.ordnerHochladen({ uri: v.uri, url: serverUrl() + "/v1/instagram/video", headers: { authorization: "Bearer " + uid, "x-caption": encodeURIComponent(String(inp.text || "")), "x-zeit": String(isNaN(z) ? Date.now() + 15 * 60000 : z), "content-type": "video/mp4" } });
+              let j = {}; try { j = JSON.parse(res.text || "{}"); } catch (e) {}
+              if (res.status >= 400 || !j.ok) return fail("Hochladen ging nicht: " + ((j.error && j.error.message) || res.status));
+              cfg.igGepostet = Object.assign({}, cfg.igGepostet, { [v.uri]: Date.now() }); saveCfg();
+              return ok(`„${v.name}“ ist hochgeladen und ${j.status === "freigabe" ? "wartet auf Robsens Freigabe per Telegram" : "eingeplant"} für ${j.zeit_text}.`);
+            }
             if (inp.aktion === "status") { await igLaden(); return ok(igStand ? JSON.stringify({ verbunden: igStand.verbunden, konto: igStand.name, beitraege: (igStand.posts || []).map(x => ({ status: x.status, zeit: x.zeit_text, text: String(x.caption || "").slice(0, 80), zahlen: x.zahlen, fehler: x.fehler })) }) : "Status nicht abrufbar."); }
             const z = inp.zeit ? new Date(inp.zeit).getTime() : NaN;
             igOeffnen(String(inp.text || ""), isNaN(z) ? null : z);
@@ -4819,6 +4855,10 @@ Antworte nur mit einem JSON-Objekt mit genau diesen Feldern: {"name": "", "fakte
   }
   $("k_insta").querySelector("summary").addEventListener("click", e => { e.preventDefault(); igOeffnen(); });
   $("igClose").addEventListener("click", () => { $("igPanel").hidden = true; });
+  const igOrdnerAnzeigen = () => { $("igOrdnerName").textContent = cfg.igOrdner ? "Ordner: " + cfg.igOrdner.name + " · schon gepostet: " + Object.keys(cfg.igGepostet || {}).length : "Noch kein Ordner gewählt."; };
+  async function igOrdnerWaehlen() { const r = await SV.ordnerWaehlen(); cfg.igOrdner = { uri: r.uri, name: r.name }; saveCfg(); igOrdnerAnzeigen(); return r; }
+  $("igOrdnerWahl").addEventListener("click", () => { if (!(NATIVE && SV && SV.ordnerWaehlen)) { note("Geht nur in der App.", 3000); return; } igOrdnerWaehlen().catch(e => note("Kein Ordner gewählt.", 3000)); });
+  igOrdnerAnzeigen();
   $("igWaehlen").addEventListener("click", () => $("igDatei").click());
   $("igDatei").addEventListener("change", () => { const f = $("igDatei").files[0]; $("igDateiName").textContent = f ? `${f.name} · ${(f.size / 1048576).toFixed(1)} MB` : ""; });
   $("igVerbinden").addEventListener("click", async () => { try { await igApi("verbinden", { method: "POST" }); note("📲 Der Verbinden-Link kommt jetzt per Telegram zu Robsen.", 5000); } catch (e) { note(e.message, 6000); } });
