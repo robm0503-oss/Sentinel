@@ -240,3 +240,18 @@ console.log("ALLE TESTS OK");
   r = await f(b, "/verlassen", {}); r = await f(a, "", null); assert.equal(r.j.mitglieder.length, 0);
   console.log("ok familie");
 }
+
+{ // Eigener Key nur nach Freigabe
+  const h = "c".repeat(64);
+  let r = await call("/v1/eigenerkey", { hash: h }); assert.equal(r.j.frei, false); assert.equal(r.j.status, "wartet");
+  const neu = crypto.randomUUID(); const sk = q => worker.fetch(new Request("https://x/v1/skills" + q, { headers: { authorization: "Bearer " + neu } }), env).then(x => x.json());
+  r = { j: await sk("?keyhash=" + h) }; assert.equal(r.j.skills.filter(x => x.frei).length, 0);
+  // falsche Signatur
+  let a = await worker.fetch(new Request(`https://x/admin/eigenerkey?h=${h}&a=frei&k=falsch`), env); assert.equal(a.status, 403);
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(env.ADMIN_KEY), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const sig = [...new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(h + ":frei")))].slice(0, 16).map(b => b.toString(16).padStart(2, "0")).join("");
+  a = await worker.fetch(new Request(`https://x/admin/eigenerkey?h=${h}&a=frei&k=${sig}`), env); assert.equal(a.status, 200);
+  r = await call("/v1/eigenerkey", { hash: h }); assert.equal(r.j.frei, true);
+  r = { j: await sk("?keyhash=" + h) }; assert.ok(r.j.skills.every(x => x.frei));
+  console.log("ok eigener key");
+}

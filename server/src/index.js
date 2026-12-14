@@ -6,6 +6,7 @@ import { skillListe } from "./skills.js";
 import { skillIdee, nutzerSkills, skillAdmin, bonusAdmin, bonusFuer } from "./werkstatt.js";
 import { cockpitText } from "./cockpit.js";
 import { familie } from "./familie.js";
+import { keyPruefen, keyAdmin, keyFrei } from "./eigenerkey.js";
 
 const USD_PRO_EUR = 1.08;
 
@@ -235,6 +236,7 @@ export default {
     if (url.pathname === "/" || url.pathname === "/v1/health") return json({ ok: true, name: "Sentinel-Server" });
     if (url.pathname === "/admin/skill") return await skillAdmin(env, url);
     if (url.pathname === "/admin/bonus") return await bonusAdmin(env, url);
+    if (url.pathname === "/admin/eigenerkey") return await keyAdmin(env, url);
     if (url.pathname === "/admin/cockpit") {
       if (!env.ADMIN_KEY || url.searchParams.get("k") !== env.ADMIN_KEY) return new Response("Kein Zugriff", { status: 403 });
       const t = await cockpitText(env);
@@ -253,7 +255,8 @@ export default {
       if (url.pathname === "/v1/absturz" && req.method === "POST") return await absturzMelden(req, env, uid);
       if (url.pathname === "/v1/wissen" && req.method === "POST") return await wissenMelden(req, env, uid, url.origin);
       if (url.pathname === "/v1/wissen" && req.method === "GET") return await wissenHolen(env);
-      if (url.pathname === "/v1/skills" && req.method === "GET") { const u = await nutzerLaden(env, uid); const ek = url.searchParams.get("eigenerKey") === "1"; return json({ skills: [...skillListe(u, ek), ...await nutzerSkills(env, u)], stufe: u.tier, vip: !!u.vip, werkstatt: ek || u.vip || ["plus", "pro", "business"].includes(u.tier), bonus: await bonusFuer(env, uid) }); }
+      if (url.pathname === "/v1/skills" && req.method === "GET") { const u = await nutzerLaden(env, uid); const ek = await keyFrei(env, url.searchParams.get("keyhash")); return json({ skills: [...skillListe(u, ek), ...await nutzerSkills(env, u)], stufe: u.tier, vip: !!u.vip, werkstatt: ek || u.vip || ["plus", "pro", "business"].includes(u.tier), bonus: await bonusFuer(env, uid) }); }
+      if (url.pathname === "/v1/eigenerkey" && req.method === "POST") return await keyPruefen(req, env, uid, url.origin);
       if (url.pathname === "/v1/familie" || url.pathname.startsWith("/v1/familie/")) return await familie(req, env, uid, url);
       if (url.pathname === "/v1/teilen" && req.method === "POST") return await teilenAblegen(req, env);
       if (url.pathname === "/v1/teilen" && req.method === "GET") return await teilenHolen(env, url.searchParams.get("id") || "");
