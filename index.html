@@ -2086,6 +2086,9 @@ body.ohneText #say { display: none; }
   // Gratis ist beim Kennenlernen nur, was wirklich zum Kennenlernen/Einrichten gehört
   const EXTRA_REGEL = ""; const _alteExtraRegel = `\nGRATIS-REGEL: Während der Einrichtung sind nur Antworten gratis, die zum Kennenlernen oder Einrichten gehören (Name, Vorlieben, Ort, Gesicht, Stimme, Telegram, Funktionen einrichten oder erklären). Fragt dein Gegenüber etwas anderes (z. B. Wissensfragen, Englisch üben, Bilder, Wetter, Rezepte, Texte schreiben), dann beantworte es normal, aber schreib ganz an den Anfang deiner Antwort [extra] – das zählt dann als normale Frage.`;
   const saveEinr = () => store.set("einrichtung", einr);
+  // v86: Einrichten (Kennenlernen, Telegram, Smart Home, Tablet) ist gratis – aber nur, solange wirklich eingerichtet wird
+  const einrGratis = () => (einr.aktiv && Date.now() - (einr.seit || 0) < 30 * 60000) || Date.now() < (cfg.setupBis || 0);
+  const setupGratis = () => { cfg.setupBis = Date.now() + 15 * 60000; saveCfg(); };
   function einrichtungInfo() {
     if (!einr.aktiv) return "";
     const z = zwecke(), wer = ich.name || "dein Gegenüber";
@@ -3184,7 +3187,7 @@ Lies immer nur EINEN Schritt vor, kurz und klar, und melde ihn mit kochschritt. 
     let res;
     const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 90000);
     try {
-      res = await fetch(serverUrl() + "/v1/messages", { method: "POST", signal: ctl.signal, headers: { "content-type": "application/json", authorization: "Bearer " + uid }, body: JSON.stringify(einr.aktiv ? { ...body, sentinel_einrichtung: true } : body) });
+      res = await fetch(serverUrl() + "/v1/messages", { method: "POST", signal: ctl.signal, headers: { "content-type": "application/json", authorization: "Bearer " + uid }, body: JSON.stringify(einrGratis() ? { ...body, sentinel_einrichtung: true } : body) });
     } catch (e) { clearTimeout(timer); throw new ApiError("Kein Internet", ctl.signal.aborted ? "timeout" : "net"); }
     clearTimeout(timer);
     const data = await res.json().catch(() => null);
@@ -3900,9 +3903,9 @@ ${zeile("Menschen", ich.menschen)}`;
           cfg.night = !!inp.an; if (/^\d{1,2}:\d{2}$/.test(inp.von || "")) cfg.nightFrom = inp.von.padStart(5, "0"); if (/^\d{1,2}:\d{2}$/.test(inp.bis || "")) cfg.nightTo = inp.bis.padStart(5, "0");
           saveCfg(); return ok(cfg.night ? `Nachtmodus an, ${cfg.nightFrom}–${cfg.nightTo}` : "Nachtmodus aus");
         }
-        case "sentinel_teilen": { try { const c = await sentinelTeilen(); return ok(`Code ${c} wird groß angezeigt (15 Min. gültig). Erklär kurz: auf dem anderen Gerät Sentinel aus dem Play Store installieren, öffnen, „Sentinel von anderem Gerät übernehmen“ antippen, Code eingeben.`); } catch (e) { return fail("Teilen ging nicht: " + e.message); } }
-        case "einrichtungs_helfer": return ok(await einrHelfer(inp));
-        case "telegram_assistent": return ok(await tgAssistent(inp.schritt, inp.wert));
+        case "sentinel_teilen": { setupGratis(); try { const c = await sentinelTeilen(); return ok(`Code ${c} wird groß angezeigt (15 Min. gültig). Erklär kurz: auf dem anderen Gerät Sentinel aus dem Play Store installieren, öffnen, „Sentinel von anderem Gerät übernehmen“ antippen, Code eingeben.`); } catch (e) { return fail("Teilen ging nicht: " + e.message); } }
+        case "einrichtungs_helfer": setupGratis(); return ok(await einrHelfer(inp));
+        case "telegram_assistent": setupGratis(); return ok(await tgAssistent(inp.schritt, inp.wert));
         case "anleitung_zeigen": hilfeZeigen(einr.aktiv && einr.stufe !== "einrichten"); return ok(einr.aktiv ? "Die Übersicht „Was ich kann“ ist jetzt auf dem Bildschirm offen – du HAST sie gezeigt. Er liest sie in Ruhe; sag nichts weiter." : "Die Übersicht „Was ich kann“ ist jetzt auf dem Bildschirm offen.");
         case "bildschirm_uebertragen":
           if (!(NATIVE && SV && SV.openSettingsPage)) return fail("Geht nur in der App.");
@@ -4217,7 +4220,7 @@ Antworte nur mit einem JSON-Objekt mit genau diesen Feldern: {"name": "", "fakte
     const a = aboStand || {};
     if (!aboModus() || !a.stufe || a.vip || !a.limit_heute) { z.hidden = true; return; }
     const rest = Math.max(0, a.limit_heute - (a.anfragen_heute || 0));
-    z.textContent = `${a.stufe === "probe" ? "Gratis" : a.name}: noch ${rest}/${a.limit_heute} Fragen heute`;
+    z.textContent = a.stufe === "probe" && einrGratis() ? `🎁 Einrichten gratis · danach noch ${rest}/${a.limit_heute} Fragen heute` : `${a.stufe === "probe" ? "Gratis" : a.name}: noch ${rest}/${a.limit_heute} Fragen heute`;
     z.style.color = rest <= 2 ? "#ffb347" : "";
     z.hidden = false;
   }
@@ -4382,7 +4385,7 @@ Antworte nur mit einem JSON-Objekt mit genau diesen Feldern: {"name": "", "fakte
       const b = el("button", i === 0 || k === START_PROTIPP ? "haupt" : ""); b.type = "button";
       const t = el("span"); t.append(el("b", null, k[1]), el("span", null, k[2]));
       b.append(el("span", "ic", k[0]), t);
-      b.onclick = () => { $("losPanel").hidden = true; cfg.startGemacht = true; saveCfg(); send(k[3], "text"); };
+      b.onclick = () => { $("losPanel").hidden = true; cfg.startGemacht = true; if (/Telegram|Smart Home|Tablet|Familie verbinden|Licht/.test(k[1])) setupGratis(); saveCfg(); send(k[3], "text"); };
       box.append(b);
     });
     $("losHinweis").textContent = "Mein Tipp: Fang mit Telegram oder deinem Smart Home an. Oder tipp auf etwas anderes – oder sag es einfach.";
@@ -4417,7 +4420,7 @@ Antworte nur mit einem JSON-Objekt mit genau diesen Feldern: {"name": "", "fakte
       const b = el("button"); b.type = "button";
       const t = el("span"); t.append(el("b", null, k[1]), el("span", null, k[2]));
       b.append(el("span", "ic", k[0]), t);
-      b.onclick = () => { $("losPanel").hidden = true; cfg.startGemacht = true; saveCfg(); send(k[3], "text"); };
+      b.onclick = () => { $("losPanel").hidden = true; cfg.startGemacht = true; if (/Tablet/.test(k[1])) setupGratis(); saveCfg(); send(k[3], "text"); };
       box.append(b);
     }
   }
@@ -4719,6 +4722,7 @@ Antworte nur mit einem JSON-Objekt mit genau diesen Feldern: {"name": "", "fakte
         clearInterval(tgWarteT);
         $("sTgChat").value = String(m.chat.id); cfg.tgToken = tok; cfg.tgChat = String(m.chat.id); saveCfg();
         tgStatus("🎉 Telegram ist eingerichtet!"); note("🎉 Telegram ist eingerichtet!", 5000);
+        cfg.setupBis = 0; saveCfg();
         history.push({ role: "user", content: "[System] Telegram ist jetzt vollständig und erfolgreich eingerichtet (Token und Chat gespeichert, erste Nachricht kam an). Alles hat geklappt." }, { role: "assistant", content: "Super – Telegram läuft!" });
         tgText(`🎉 Hallo${ich.name ? " " + ich.name : ""}! Ich bin dein Sentinel. Ab jetzt kannst du mir hier schreiben – und ich schicke dir Erinnerungen, Listen, Bilder und Dokumente aufs Handy.`).catch(() => {});
         if (einr.aktiv && !einr.erledigt.includes("Telegram (Nachrichten aufs Handy)")) { einr.erledigt.push("Telegram (Nachrichten aufs Handy)"); saveEinr(); }

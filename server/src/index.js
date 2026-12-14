@@ -155,7 +155,7 @@ async function chat(req, env, uid) {
   if (u.tier === "probe") {
     if (gratisEinr) { /* Kennenlernen – zählt nicht */ } else {
     const s = await env.DB.prepare("SELECT probe_req FROM stats WHERE day = ?").bind(heute()).first();
-    if (!folge && (u.req_day || 0) >= st.proTag) { await speichern(env, u); return fehler(429, "tageslimit", `Die ${st.proTag} Gratisfragen für heute sind verbraucht – morgen geht's weiter. Mit einem Abo kannst du sofort weitermachen.`, { stand: stand(u) }); }
+    if (!folge && (u.req_day || 0) >= st.proTag) { await speichern(env, u); return fehler(429, "tageslimit", `Deine ${st.proTag} Gratisfragen für heute sind aufgebraucht. Wähl ein Abo, dann geht's sofort weiter – oder warte bis morgen, dann hast du wieder ${st.proTag} neue Gratisfragen.`, { stand: stand(u) }); }
     if (s && s.probe_req >= Number(env.PROBE_DAY_CAP || 3000)) return fehler(429, "probe_voll", "Die Probe ist heute ausgelastet. Versuch es morgen oder wähle ein Abo.");
     // Bot-Schutz: viele neue Geräte-IDs vom selben Anschluss an einem Tag → keine Gratisfragen für diese IDs
     if (!folge && await env.DB.prepare("SELECT 1 AS x FROM gesperrt WHERE uid = ?").bind(u.uid).first()) return fehler(429, "geraete_limit", "Von diesem Internetanschluss wurden heute sehr viele neue Geräte angemeldet. Gratisfragen gibt es wieder morgen – mit einem Abo geht es sofort.", { stand: stand(u) });
