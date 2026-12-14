@@ -94,6 +94,11 @@ video#cam { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-eve
 .field { display: flex; flex-direction: column; gap: 6px; }
 #hilfeBody .grp, #aboListe .grp { margin-bottom: 20px; }
 .startkarten { display: grid; gap: 10px; }
+#ideeChip { display: flex; gap: 6px; margin-bottom: 8px; }
+#ideeChip[hidden] { display: none; }
+#ideeChip button { padding: 8px 12px; border-radius: 12px; font-size: .85rem; text-align: left; }
+#ideeText { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border-color: #ffb04066 !important; }
+.losabschnitt { margin: 6px 0 0; font-size: .8rem; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
 .startkarten button { display: flex; gap: 12px; align-items: center; text-align: left; padding: 14px; border-radius: 14px; border: 1px solid var(--line); background: #ffffff08; color: inherit; font: inherit; cursor: pointer; }
 .startkarten button .ic { font-size: 1.7rem; flex: 0 0 auto; }
 .startkarten button b { display: block; font-weight: 600; }
@@ -189,6 +194,7 @@ body.ohneText #say { display: none; }
 
   <div class="say dim" id="say"></div>
 
+  <div id="ideeChip" hidden><button class="ghost" id="ideeText" type="button"></button><button class="ghost" id="ideeMehr" type="button">Mehr Ideen</button></div>
   <div id="anhangChip" hidden><img id="anhangThumb" alt=""><span id="anhangName"></span><button class="ghost" id="anhangWeg" type="button" aria-label="Anhang entfernen">✕</button></div>
   <form class="bar" id="bar">
     <button class="icon" id="earBtn" type="button" aria-label="Dauerhaft zuhören an oder aus" aria-pressed="false">
@@ -494,6 +500,8 @@ body.ohneText #say { display: none; }
     <div class="phead"><h2>Los geht's</h2><button class="ghost" id="losClose" type="button">Später</button></div>
     <p id="losHinweis">Tipp einfach drauf – ich mach den Rest.</p>
     <div id="losKarten" class="startkarten"></div>
+    <h3 class="losabschnitt">Mehr Ideen – so kannst du mich nutzen</h3>
+    <div id="losIdeen" class="startkarten"></div>
   </div>
 </div>
 
@@ -4334,7 +4342,8 @@ Antworte nur mit einem JSON-Objekt mit genau diesen Feldern: {"name": "", "fakte
     if (!zwecke().includes("firma")) liste.push(START_PROTIPP);
     return liste;
   }
-  function startZeigen() {
+  function startZeigen() { losOeffnen(true); }
+  function losOeffnen(sprechen) {
     const box = $("losKarten"); box.replaceChildren();
     startKarten().forEach((k, i) => {
       const b = el("button", i === 0 || k === START_PROTIPP ? "haupt" : ""); b.type = "button";
@@ -4344,12 +4353,53 @@ Antworte nur mit einem JSON-Objekt mit genau diesen Feldern: {"name": "", "fakte
       box.append(b);
     });
     $("losHinweis").textContent = "Mein Tipp: Fang mit Telegram oder deinem Smart Home an. Oder tipp auf etwas anderes – oder sag es einfach.";
+    ideenKarten($("losIdeen"), IDEEN.filter(k => !startKarten().some(x => x[1] === k[1])));
     $("losPanel").hidden = false;
+    if (!sprechen) return;
     const t = `${ich.name ? ich.name + ", w" : "W"}as möchtest du als Erstes tun? Hast du vielleicht ein Projekt? Mein Tipp: Lass uns zuerst Telegram einrichten, dann bin ich auch unterwegs für dich erreichbar – oder dein Smart Home. Und falls du noch ein altes Tablet hast: Darauf werde ich deine Zuhause-Zentrale, die immer zuhört.`;
     history.push({ role: "user", content: "(hat die Übersicht „Was ich kann“ gelesen und geschlossen)" }, { role: "assistant", content: t });
     show(t); speak(t, "happy").then(() => { followUntil = Date.now() + followMs(); });
   }
   $("losClose").addEventListener("click", () => { $("losPanel").hidden = true; cfg.startGemacht = true; saveCfg(); });
+  // v86: Denkanstöße – Szenarien + wechselnder Ideen-Chip über der Eingabe
+  const IDEEN = [
+    ["🖥️", "Schreibtisch-Coworker", "Handy in die Halterung – ich arbeite mit dir mit", "Ich stell dich als Schreibtisch-Coworker neben mich. Erklär mir kurz, wie wir am besten zusammenarbeiten, und frag mich, woran ich gerade sitze."],
+    ["🎓", "Studium & Hausarbeit", "Denkanstöße, Gliederung, Quellen-Ideen", "Ich schreibe gerade an einer Arbeit bzw. einem Aufsatz. Gib mir Denkanstöße, wie ich ihn erweitern und verbessern kann – frag mich zuerst kurz nach dem Thema."],
+    ["🚀", "Projekt planen", "Vom Gedanken zum Plan in Schritten", "Hilf mir, mein Projekt zu planen: frag mich kurz danach und mach dann einen Plan mit den nächsten 3 Schritten."],
+    ["💼", "Arbeit erledigen", "E-Mails, Texte, Recherche, Ordnung", "Hilf mir bei meiner Arbeit: frag mich, was heute ansteht, und lass uns das Wichtigste zuerst erledigen."],
+    ["🧠", "Brainstorming", "Ideen sammeln – ich frag nach", "Lass uns brainstormen. Frag mich nach dem Thema und wirf mir dann 5 frische Ideen zu."],
+    ["⏱️", "Fokus-Session", "25 Minuten konzentriert, ich pass auf", "Lass uns eine 25-Minuten-Fokus-Session machen: frag mich, woran ich arbeite, stell einen Timer und frag danach, wie weit ich gekommen bin."],
+    ["📚", "Abfragen & Lernen", "Für Prüfungen, Vokabeln, Führerschein", "Frag mich ab! Frag mich kurz, welches Thema, und dann stell mir nacheinander Fragen."],
+    ["🍝", "Kochen ohne Plan", "Was ist im Kühlschrank? Ich mach was draus", "Ich sag dir, was ich im Kühlschrank habe, und du schlägst mir ein Gericht vor."],
+    ["💶", "Besser mit Geld", "Sparen, Budget, Verträge vergleichen", "Hilf mir, besser mit meinem Geld klarzukommen – frag mich kurz, wo es gerade hakt."],
+    ["🏃", "Gewohnheit aufbauen", "Sport, Lesen, früher aufstehen …", "Ich möchte mir eine neue Gewohnheit angewöhnen. Hilf mir mit einem einfachen Plan und erinnere mich daran."],
+    ["✈️", "Ausflug oder Reise", "Ideen, Packliste, Wetter", "Ich plane einen Ausflug oder eine Reise – hilf mir mit Ideen und einer Packliste."],
+    ["🎁", "Geschenk-Idee", "Für wen? Ich hab Ideen", "Ich brauche eine Geschenkidee – frag mich kurz, für wen und welches Budget."],
+    ["📝", "Brief oder Antrag", "Amt, Kündigung, Beschwerde – ich formuliere", "Hilf mir, einen Brief oder Antrag zu schreiben – frag mich, worum es geht."],
+    ["📟", "Altes Tablet als Zuhause-Zentrale", "Hört immer zu, steuert dein Zuhause", "Erklär mir kurz, wie ich dich auf einem alten Tablet als Dauer-Zuhörer und Zuhause-Zentrale einrichte, und hilf mir Schritt für Schritt dabei."],
+  ];
+  function ideenKarten(box, liste) {
+    box.replaceChildren();
+    for (const k of liste) {
+      const b = el("button"); b.type = "button";
+      const t = el("span"); t.append(el("b", null, k[1]), el("span", null, k[2]));
+      b.append(el("span", "ic", k[0]), t);
+      b.onclick = () => { $("losPanel").hidden = true; cfg.startGemacht = true; saveCfg(); send(k[3], "text"); };
+      box.append(b);
+    }
+  }
+  let ideeNr = Math.floor(Math.random() * IDEEN.length), ideeJetzt = null;
+  function ideeWechseln() {
+    const chip = $("ideeChip");
+    const frei = !busy && !$("msg").value && (cfg.startGemacht || ich.name) && ![...document.querySelectorAll(".panel")].some(p => !p.hidden);
+    if (!frei || cfg.ideenAus) { chip.hidden = true; return; }
+    ideeJetzt = IDEEN[ideeNr++ % IDEEN.length];
+    $("ideeText").textContent = "💡 Probier mal: " + ideeJetzt[0] + " " + ideeJetzt[1];
+    chip.hidden = false;
+  }
+  $("ideeText").addEventListener("click", () => { if (ideeJetzt) { $("ideeChip").hidden = true; send(ideeJetzt[3], "text"); } });
+  $("ideeMehr").addEventListener("click", () => { losOeffnen(false); });
+  setInterval(ideeWechseln, 25000); setTimeout(ideeWechseln, 4000);
   const nachDemLesen = () => {
     const erstesMal = !cfg.startGemacht;
     if (einr.aktiv && einr.stufe !== "einrichten") { einr.stufe = "einrichten"; saveEinr(); }
