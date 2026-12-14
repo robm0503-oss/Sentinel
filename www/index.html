@@ -4416,7 +4416,7 @@ Antworte nur mit einem JSON-Objekt mit genau diesen Feldern: {"name": "", "fakte
         $("losPanel").hidden = true; cfg.startGemacht = true; saveCfg();
         if (k === START_ASSIST) {
           const t = "Super! Ich öffne dir die Einstellungen. Tipp dort auf „Standard-Assistent“ oder „Digitaler Assistent“ und wähl Sentinel aus – dann komm einfach zurück zu mir.";
-          assistSchritt = istSamsung() ? 2 : 0;
+          assistSchritt = 2;
           show(t); speak(t, "happy"); setTimeout(assistEinstellen, 2500); return;
         }
         send(k[3], "text");
@@ -4559,18 +4559,16 @@ Antworte nur mit einem JSON-Objekt mit genau diesen Feldern: {"name": "", "fakte
   $("setPanel").addEventListener("input", () => kachelStatus());
   $("assistFeld").hidden = !NATIVE;
   const istSamsung = () => /SM-|Samsung/i.test(navigator.userAgent || "");
-  const SAMSUNG_TIPP = "Wichtig bei Samsung: Dort ist die Home-Taste für „Circle to Search“ reserviert. Mich startest du stattdessen mit einem langen Druck auf die Seitentaste (Ein/Aus): Einstellungen → Erweiterte Funktionen → Seitentaste → „Gedrückt halten“ → „Digitaler Assistent“.";
+  const SAMSUNG_TIPP = "Bei Samsung holst du mich danach, indem du die Seitentaste (Ein/Aus) lange gedrückt hältst.";
   // Samsung: nach der Assistent-Auswahl automatisch Schritt 2 (Circle to Search aus), sobald man zurückkommt
   let assistSchritt = 0;
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState !== "visible" || !assistSchritt) return;
     if (assistSchritt === 2) {
-      assistSchritt = 3;
-      const t = "Gut gemacht! Noch ein letzter Schritt, weil du ein Samsung hast: Dort gehört die Home-Taste zu „Circle to Search“. Mich holst du stattdessen mit einem langen Druck auf die Seitentaste. Ich öffne dir die Einstellungen – tipp auf „Erweiterte Funktionen“, dann „Seitentaste“, und bei „Gedrückt halten“ wählst du „Digitaler Assistent“. Dann komm zurück.";
-      setTimeout(() => { show(t); speak(t, "happy"); setTimeout(() => SV.openSettingsPage({ action: "android.settings.SETTINGS" }).catch(() => {}), 12000); }, 800);
-    } else if (assistSchritt === 3) {
       assistSchritt = 0;
-      const t = "Perfekt, fertig! Probier's aus: Halte die Seitentaste gedrückt – dann bin ich sofort da. Kurz drücken macht weiter den Bildschirm an und aus, und ausschalten kannst du das Handy jetzt mit Seitentaste und Leiser-Taste zusammen.";
+      const t = istSamsung()
+        ? "Perfekt, fertig! Ab jetzt holst du mich, indem du die Seitentaste – also die Ein/Aus-Taste – lange gedrückt hältst. Probier's gleich aus!"
+        : "Perfekt, fertig! Ab jetzt holst du mich, indem du lange auf die Home-Taste drückst. Probier's gleich aus!";
       setTimeout(() => { show(t); speak(t, "happy"); }, 800);
     }
   });
