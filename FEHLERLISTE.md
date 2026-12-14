@@ -12,7 +12,11 @@ Robsen schickt tagsüber alles rein, abends wird gefixt und gesammelt hochgelade
   - npm audit: 4 Lücken (tar, cross-spawn, glob, minimatch) – nur in Build-Werkzeugen (Capacitor CLI), nicht in der App; trotzdem npm audit fix / Capacitor aktualisieren.
   - Bereits ok: Claude-Schlüssel nur auf dem Server (Cloudflare-Secret), keine Schlüssel im Code, Abo-Stufe wird serverseitig bei RevenueCat geprüft, Datenbank nur mit Platzhaltern (?) + immer nach eigener ID gefiltert, max_tokens/Modell serverseitig gedeckelt, nur HTTPS, Server-Antworten nur eigener Stand. Nicht relevant: Passwörter/Session-Cookies/Login-Versuche (Sentinel hat kein Passwort-Login).
 
-## Wünsche (größer, nicht für die Abend-Runde)
+## Wünsche
+- (14.12.) Telegram mit EINEM Tipp: zentraler Sentinel-Bot (t.me/…?start=<code>) statt eigenem Bot über BotFather – Nutzer muss nichts mehr tippen. Braucht neuen öffentlichen Bot + Server-Weiterleitung.
+- (14.12.) „Sentinel macht alles selbst“ in fremden Apps (Telegram, Amazon Music, Maps …): geht nur mit Gerätesteuerung (Bedienungshilfe) – nicht im Play Store erlaubt. Für Robsens Tablet die Gerätesteuerung-APK nutzen; Store-Version: öffnen/vorausfüllen/kopieren + Nutzer tippt.
+- (14.12.) Tablet als Coworker wie Claude am Laptop (selbstständig Aufgaben erledigen) – über Gerätesteuerungs-Version weiter ausbauen.
+ (größer, nicht für die Abend-Runde)
 - START-PLAN (Robsen 14.12.): Produktionszugang erteilt (14.12.). Erst Deutschland + Umgebung 4 Wochen (DE, AT, CH, LI, LU – deutschsprachig), gestaffelt; Nachbarländer NL, BE, DK, PL, CZ, FR sobald mehrsprachig. Danach (ca. Mitte Januar 2027) alle anderen Länder. Vorher WELT-RUNDE: Sentinel spricht Handysprache (Erkennung, Stimme, Antworten), Oberfläche Englisch + ES/FR/PT/IT/TR, Store-Einträge mehrsprachig, Datenschutz EN, Preise je Land (Kaufkraft).
 - KERN-IDEE „DER MOTIVATOR“ (05.12., Alleinstellungsmerkmal – Sentinel holt das Beste aus jedem raus):
   - Motiviert jeden Nutzer dauerhaft, sein Bestes zu geben – persönlich, passend zu seinen Zielen (aus dem Kennenlernen + Gedächtnis), lobt echte Fortschritte, erinnert an das „Warum“.
