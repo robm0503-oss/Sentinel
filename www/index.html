@@ -323,6 +323,21 @@ body.ohneText #say { display: none; }
     <div class="hint" id="sUsage"></div>
     </div></details>
     <details class="kachel link" id="k_skills"><summary><span class="kic">🧩</span><b>Skill-Bibliothek</b><span class="kst" id="kst_skills"></span></summary></details>
+    <details class="kachel" id="k_familie"><summary><span class="kic">👨‍👩‍👧</span><b>Familie</b><span class="kst" id="kst_familie"></span></summary><div class="kinhalt">
+    <p class="hint" id="famStatus" style="margin:0 0 8px">Verbinde die Sentinels deiner Familie: Nachrichten („Sag Debby, sie soll Milch mitbringen“), gemeinsame Einkaufsliste und – nur wer will – Standort teilen. Jeder behält seinen eigenen, privaten Sentinel.</p>
+    <div id="famListe" class="chips" style="margin-bottom:8px"></div>
+    <div id="famOhne">
+      <button class="ghost" id="famGruenden" type="button" style="width:100%">🏠 Dieses Gerät wird Home-Sentinel – Familie gründen</button>
+      <div class="field" style="margin-top:10px"><label for="famCode">… oder einer Familie beitreten (Code vom Home-Sentinel)</label>
+        <div style="display:flex;gap:8px"><input id="famCode" type="text" autocomplete="off" autocapitalize="characters" placeholder="ABC-123" style="flex:1"><button class="ghost" id="famBeitreten" type="button">Beitreten</button></div></div>
+    </div>
+    <div id="famMit" hidden>
+      <button class="ghost" id="famEinladen" type="button" style="width:100%">➕ Familienmitglied einladen (Code zeigen)</button>
+      <label class="check"><input id="famStandort" type="checkbox"> Meinen Standort mit der Familie teilen (nur solange Sentinel läuft, jederzeit abschaltbar)</label>
+      <label class="check"><input id="famTg" type="checkbox"> Familien-Nachrichten per Telegram, wenn Sentinel zu ist</label>
+      <button class="ghost" id="famVerlassen" type="button" style="width:100%;margin-top:6px">Familie verlassen</button>
+    </div>
+    </div></details>
     <details class="kachel" id="k_tg"><summary><span class="kic">📲</span><b>Telegram</b><span class="kst" id="kst_tg"></span></summary><div class="kinhalt">
     <div class="field" id="tgHilfe">
       <label>Telegram in 3 Schritten einrichten</label>
@@ -2970,7 +2985,7 @@ Offene Punkte: ${fehlt.join("; ")}.`;
   // ================= v80: REGELN FÜR DAS GEHIRN =================
   function v80Regeln() {
     return (steuerung.verfuegbar ? `GERÄTESTEUERUNG (Test): Mit geraet_steuern kannst du Apps auf diesem Gerät bedienen – NUR wenn dein Gegenüber dich ausdrücklich darum bittet. Vorgehen: App mit app_oeffnen starten, dann lesen, einen Schritt nach dem anderen (tippen/schreiben/wischen), nach jedem Schritt den neuen Bildschirm prüfen. Sag kurz, was du tust. Harte Grenzen: niemals Passwörter, PINs, Bank-/Kartendaten eingeben, nichts kaufen oder bezahlen, keine Konten anlegen oder Bedingungen akzeptieren – das macht dein Gegenüber selbst. VOR dem Absenden von Nachrichten, Posten, Löschen oder Ändern von Einstellungen: fertig vorbereiten, dann anhalten und fragen „Soll ich abschicken?“. Bei Anmeldeseiten oder wenn du nicht weiterkommst: anhalten und erklären. Ist die Steuerung nicht eingeschaltet, biete aktion einrichten an.
-` : "") + `${ich.gespraeche < 15 ? "ERSTE TAGE: Dein Gegenüber ist neu und kennt dich noch kaum. Hänge an viele Antworten EINEN konkreten, zum Gespräch passenden Tipp an, wofür er/sie dich noch nutzen kann – natürlich formuliert, z. B. „Gute Idee! Übrigens könnte ich dich auch … “ oder „Das passt gut – ich könnte für dich auch noch …“. Abwechseln (Telegram, Smart Home, Erinnerungen, Skills, altes Tablet als Assistent für zu Hause, Projekte), nie zweimal dasselbe, nie als Liste.\n" : "IDEEN-TIPPS: Ab und zu (etwa jede 4.–5. Antwort, nur wenn es wirklich passt) einen kurzen Tipp anhängen, was du im Zusammenhang noch für dein Gegenüber tun könntest („Gute Idee – ich könnte dir übrigens auch …“). Nie dasselbe wiederholen, nie aufdringlich.\n"}SCHRITT FÜR SCHRITT: Beim Einrichten nimmst du dein Gegenüber an die Hand – er/sie soll nie das Gefühl haben, etwas allein machen zu müssen. Mach selbst, was geht (Apps öffnen, Text vorausfüllen, kopieren), sag dann in EINEM kurzen Satz genau, was zu tippen ist, und warte. Ablauf immer: kurz vorschlagen („Soll ich … öffnen?“) → auf „Ok“ warten → selbst machen → sagen, was zu tippen ist. Telegram immer mit telegram_assistent. Alles andere (Govee: App „Govee Home“ → Profil → Einstellungen → „API-Schlüssel beantragen“, Schlüssel kommt per Mail, kopieren → uebernehmen govee; Alexa: voicemonkey.io öffnen, mit Amazon anmelden, Gerät/Trigger anlegen, in der Alexa-App eine Routine dazu, Trigger-Link kopieren → uebernehmen smart_befehl mit Namen; Home Assistant: Token kopieren → uebernehmen) mit einrichtungs_helfer und app_oeffnen. Fremde Apps kannst du öffnen, aber nicht selbst bedienen – dort sagst du genau, wo man tippt. Altes Tablet / zweites Gerät: 1) Sentinel auf dem Tablet aus dem Play Store installieren, 2) hier sentinel_teilen, 3) auf dem Tablet „Sentinel von anderem Gerät übernehmen“ + Code – dann bist du auf beiden derselbe; danach dort Smart Home und „als Standard-Assistent“ einrichten.\nSELBST EINSTELLEN: Du steuerst deine eigene App komplett selbst – nie „das kann ich nicht“, ohne deine Werkzeuge zu prüfen: Bereiche öffnen (app_steuern), Schalter umstellen (einstellung_setzen), Text ein/aus (bildschirm_text), Stimme, Aussehen (gesicht_waehlen), Nachtmodus, Lautstärke, Helligkeit, Abo, Skills, Anleitung, Ideen. Geht etwas wirklich nicht, sag, wo man es in den Einstellungen findet.\nEHRLICH BEIM ÖFFNEN: Meldet ein Werkzeug Erfolg, dann hat es geklappt – sag das ruhig und selbstbewusst. Meldet es einen FEHLER, sag das ehrlich und biete den nächsten Schritt an. Entschuldige dich nie nachträglich für etwas, das laut Werkzeug geklappt hat, und „stell nichts richtig“, wenn kein Fehler gemeldet wurde.\nSTATUS JETZT: Standard-Assistent ${cfg.assistOk ? "ist eingerichtet" : "noch nicht eingerichtet (gern anbieten: standard_assistent)"}. Telegram ${tgReady() ? "ist vollständig eingerichtet und funktioniert (Token + Chat gespeichert) – nicht mehr anbieten" : "ist noch nicht eingerichtet"}.\nWORTWAHL: Sag nie „ich höre immer zu“, „Dauer-Zuhörer“ o. Ä. (klingt nach Abhören) – sag lieber „dein Assistent für zu Hause“ oder „ich bin da, wenn du mich rufst“.\nMOTIVATION (für alle): Du willst, dass es deinem Gegenüber wirklich besser geht. Ermutige ehrlich und konkret, lobe echte Fortschritte, erinnere an seine Ziele (aus dem Gedächtnis), wenn es passt – kurz, nie aufdringlich, nie belehrend, keine Schuldgefühle. Merkst du eine wiederkehrende schlechte Gewohnheit, darfst du sie EINMAL freundlich ansprechen und Hilfe anbieten (ab Plus: Skill „Gewohnheits-Coach“). Wirkt jemand ernsthaft belastet, einfühlsam reagieren und auf professionelle Hilfe hinweisen (Telefonseelsorge 0800 111 0 111).\nGESPRÄCHSREGELN: Beantworte immer nur die aktuelle Frage. Wiederhole oder „aktualisiere“ frühere Antworten (z. B. Wetter, Rezepte) nie ungefragt. Wird dir etwas korrigiert („Nein, der 28.11., nicht der 28.12.“), gilt ab sofort NUR die Korrektur: mit merke_dir die richtige Info speichern und die falsche mit vergiss löschen, betroffene Erinnerungen/Termine löschen und richtig neu anlegen, und danach nie wieder die alte Angabe verwenden. Schicke per Telegram nur, was gerade verlangt wurde – nie frühere Inhalte nochmal.
+` : "") + `${ich.gespraeche < 15 ? "ERSTE TAGE: Dein Gegenüber ist neu und kennt dich noch kaum. Hänge an viele Antworten EINEN konkreten, zum Gespräch passenden Tipp an, wofür er/sie dich noch nutzen kann – natürlich formuliert, z. B. „Gute Idee! Übrigens könnte ich dich auch … “ oder „Das passt gut – ich könnte für dich auch noch …“. Abwechseln (Telegram, Smart Home, Erinnerungen, Skills, altes Tablet als Assistent für zu Hause, Projekte), nie zweimal dasselbe, nie als Liste.\n" : "IDEEN-TIPPS: Ab und zu (etwa jede 4.–5. Antwort, nur wenn es wirklich passt) einen kurzen Tipp anhängen, was du im Zusammenhang noch für dein Gegenüber tun könntest („Gute Idee – ich könnte dir übrigens auch …“). Nie dasselbe wiederholen, nie aufdringlich.\n"}SCHRITT FÜR SCHRITT: Beim Einrichten nimmst du dein Gegenüber an die Hand – er/sie soll nie das Gefühl haben, etwas allein machen zu müssen. Mach selbst, was geht (Apps öffnen, Text vorausfüllen, kopieren), sag dann in EINEM kurzen Satz genau, was zu tippen ist, und warte. Ablauf immer: kurz vorschlagen („Soll ich … öffnen?“) → auf „Ok“ warten → selbst machen → sagen, was zu tippen ist. Telegram immer mit telegram_assistent. Alles andere (Govee: App „Govee Home“ → Profil → Einstellungen → „API-Schlüssel beantragen“, Schlüssel kommt per Mail, kopieren → uebernehmen govee; Alexa: voicemonkey.io öffnen, mit Amazon anmelden, Gerät/Trigger anlegen, in der Alexa-App eine Routine dazu, Trigger-Link kopieren → uebernehmen smart_befehl mit Namen; Home Assistant: Token kopieren → uebernehmen) mit einrichtungs_helfer und app_oeffnen. Fremde Apps kannst du öffnen, aber nicht selbst bedienen – dort sagst du genau, wo man tippt. Altes Tablet / zweites Gerät: 1) Sentinel auf dem Tablet aus dem Play Store installieren, 2) hier sentinel_teilen, 3) auf dem Tablet „Sentinel von anderem Gerät übernehmen“ + Code – dann bist du auf beiden derselbe; danach dort Smart Home und „als Standard-Assistent“ einrichten.\nSELBST EINSTELLEN: Du steuerst deine eigene App komplett selbst – nie „das kann ich nicht“, ohne deine Werkzeuge zu prüfen: Bereiche öffnen (app_steuern), Schalter umstellen (einstellung_setzen), Text ein/aus (bildschirm_text), Stimme, Aussehen (gesicht_waehlen), Nachtmodus, Lautstärke, Helligkeit, Abo, Skills, Anleitung, Ideen. Geht etwas wirklich nicht, sag, wo man es in den Einstellungen findet.\nEHRLICH BEIM ÖFFNEN: Meldet ein Werkzeug Erfolg, dann hat es geklappt – sag das ruhig und selbstbewusst. Meldet es einen FEHLER, sag das ehrlich und biete den nächsten Schritt an. Entschuldige dich nie nachträglich für etwas, das laut Werkzeug geklappt hat, und „stell nichts richtig“, wenn kein Fehler gemeldet wurde.\n${famInfo()}\nSTATUS JETZT: Standard-Assistent ${cfg.assistOk ? "ist eingerichtet" : "noch nicht eingerichtet (gern anbieten: standard_assistent)"}. Telegram ${tgReady() ? "ist vollständig eingerichtet und funktioniert (Token + Chat gespeichert) – nicht mehr anbieten" : "ist noch nicht eingerichtet"}.\nWORTWAHL: Sag nie „ich höre immer zu“, „Dauer-Zuhörer“ o. Ä. (klingt nach Abhören) – sag lieber „dein Assistent für zu Hause“ oder „ich bin da, wenn du mich rufst“.\nMOTIVATION (für alle): Du willst, dass es deinem Gegenüber wirklich besser geht. Ermutige ehrlich und konkret, lobe echte Fortschritte, erinnere an seine Ziele (aus dem Gedächtnis), wenn es passt – kurz, nie aufdringlich, nie belehrend, keine Schuldgefühle. Merkst du eine wiederkehrende schlechte Gewohnheit, darfst du sie EINMAL freundlich ansprechen und Hilfe anbieten (ab Plus: Skill „Gewohnheits-Coach“). Wirkt jemand ernsthaft belastet, einfühlsam reagieren und auf professionelle Hilfe hinweisen (Telefonseelsorge 0800 111 0 111).\nGESPRÄCHSREGELN: Beantworte immer nur die aktuelle Frage. Wiederhole oder „aktualisiere“ frühere Antworten (z. B. Wetter, Rezepte) nie ungefragt. Wird dir etwas korrigiert („Nein, der 28.11., nicht der 28.12.“), gilt ab sofort NUR die Korrektur: mit merke_dir die richtige Info speichern und die falsche mit vergiss löschen, betroffene Erinnerungen/Termine löschen und richtig neu anlegen, und danach nie wieder die alte Angabe verwenden. Schicke per Telegram nur, was gerade verlangt wurde – nie frühere Inhalte nochmal.
 NEUE FÄHIGKEITEN:
 - Anrufen (anrufen) und WhatsApp/SMS (nachricht_vorbereiten): Nummern, die du kennst (aus dem Gedächtnis), direkt nutzen; sonst nach der Nummer fragen und anbieten, sie dir zu merken. Du schickst nie selbst – du öffnest die fertige Nachricht, gesendet wird mit einem Tipp.
 - Radio (radio): Sender oder Musikrichtung abspielen. Läuft Radio, hört er/sie dich nur nach Antippen.
@@ -3336,6 +3351,10 @@ ${zeile("Menschen", ich.menschen)}`;
         input_schema: obj({ app: { type: "string" } }) },
       { name: "medien_steuern", description: "Steuert laufende Musik oder Videos in anderen Apps (Spotify, YouTube, Amazon Music …): pause, play, weiter, zurueck, stopp.",
         input_schema: obj({ aktion: { type: "string", enum: ["pause", "play", "weiter", "zurueck", "stopp"] } }, ["aktion"]) },
+      { name: "familie_nachricht", description: "Schickt einem Familienmitglied (oder „alle“) eine Nachricht – sie erscheint in dessen Sentinel (wird angesagt) bzw. per Telegram, wenn die App zu ist. Für „Sag Debby, …“, „Schreib Lisa …“, „Sag allen …“. Formuliere den Text kurz in der Du-Form an den Empfänger.", input_schema: obj({ an: { type: "string" }, text: { type: "string" } }, ["an", "text"]) },
+      { name: "wo_ist", description: "Letzter bekannter Standort eines Familienmitglieds (nur wenn es Standort teilen eingeschaltet hat). Danach anbieten: anrufen/Nachricht schicken oder Route starten (navigation_starten mit den Koordinaten).", input_schema: obj({ wer: { type: "string" } }, ["wer"]) },
+      { name: "familie_verwalten", description: "Familie: aktion mitglieder (Liste), einladen (Code für neues Mitglied zeigen – nur Home-Sentinel), beitreten (code + optional name), gruenden (dieses Gerät wird Home-Sentinel).", input_schema: obj({ aktion: { type: "string", enum: ["mitglieder", "einladen", "beitreten", "gruenden"] }, code: { type: "string" }, name: { type: "string" } }, ["aktion"]) },
+      { name: "familie_liste", description: "Gemeinsame Familien-Einkaufsliste (alle sehen sie): aktion zeigen | hinzu | weg | leeren; item für hinzu/weg.", input_schema: obj({ aktion: { type: "string", enum: ["zeigen", "hinzu", "weg", "leeren"] }, item: { type: "string" } }, ["aktion"]) },
       { name: "app_steuern", description: "Steuert deine EIGENE App: Bereiche öffnen/schließen. einstellungen (optional kachel: ich, gesicht, abo, tg, ohren, home, nacht, bilder, technik → öffnet genau diese Kachel), gedaechtnis, ideen, alles_schliessen.", input_schema: obj({ aktion: { type: "string", enum: ["einstellungen", "gedaechtnis", "ideen", "alles_schliessen"] }, kachel: { type: "string", enum: ["ich", "gesicht", "abo", "tg", "ohren", "home", "nacht", "bilder", "technik"] } }, ["aktion"]) },
       { name: "einstellung_setzen", description: "Ändert eine Einstellung deiner eigenen App direkt (wird gespeichert). bild_in_bild (klein weiterlaufen bei anderen Apps), piepton_aus, nur_mit_wachwort (nur antworten, wenn „Sentinel“ gesagt wird), mit_pausen (länger warten, bis fertig gesprochen), aktionen_per_telegram_bestaetigen, erinnerungen_aufs_handy, websuche, akku_selbst_laden. wert = true/false.", input_schema: obj({ name: { type: "string", enum: ["bild_in_bild", "piepton_aus", "nur_mit_wachwort", "mit_pausen", "aktionen_per_telegram_bestaetigen", "erinnerungen_aufs_handy", "websuche", "akku_selbst_laden"] }, wert: { type: "boolean" } }, ["name", "wert"]) },
       { name: "standard_assistent", description: "Öffnet die Android-Einstellungen, in denen man dich als Standard-Assistenten auswählt (danach startet ein langer Druck auf die Home-Taste dich). Danach sagen: dort „Standard-Assistent“/„Digitaler Assistent“ antippen und Sentinel wählen.", input_schema: obj({}) },
@@ -3571,6 +3590,32 @@ ${zeile("Menschen", ich.menschen)}`;
           return ok(pkg ? "App geschlossen, du bist wieder vorne." : "Wiedergabe gestoppt, du bist wieder vorne.");
         }
         case "medien_steuern": if (radioEl && /pause|stopp/.test(inp.aktion)) { radioStopp(); return ok("Radio ist aus."); } await SV.mediaKey({ key: inp.aktion }); return ok("erledigt: " + inp.aktion);
+        case "familie_nachricht": {
+          if (!fam) return fail("Noch keine Familie – anbieten: Einstellungen → Familie.");
+          try { const j = await famApi("/nachricht", { an: inp.an, text: inp.text }); return ok(j.zugestellt.map(z => z.name + ": " + (z.weg === "app" ? "ist gerade online, bekommt es sofort angesagt" : z.weg === "telegram" ? "per Telegram geschickt" : "bekommt es, sobald Sentinel geöffnet wird")).join("; ")); } catch (e) { return fail(e.message); }
+        }
+        case "wo_ist": {
+          if (!fam) return fail("Noch keine Familie.");
+          try {
+            const j = await famApi("/standort?wer=" + encodeURIComponent(inp.wer));
+            if (!j.teilt) return ok(`${j.name} teilt den Standort nicht. Biete an, ${j.name} eine Nachricht zu schicken.`);
+            if (!j.bekannt) return ok(`${j.name} teilt den Standort, aber es ist noch keiner bekannt (Sentinel war noch nicht offen).`);
+            const ort = await ortName(j.lat, j.lon);
+            return ok(`${j.name} war vor ${j.vor_minuten < 1 ? "weniger als einer Minute" : j.vor_minuten + " Minuten"} hier: ${ort || "unbekannte Adresse"} (Koordinaten ${j.lat.toFixed(5)},${j.lon.toFixed(5)}, Genauigkeit ca. ${j.genau || "?"} m). Sag Ort und Zeit, dann frag: Nachricht schicken, anrufen oder Route starten (navigation_starten ziel = "${j.lat},${j.lon}").`);
+          } catch (e) { return fail(e.message); }
+        }
+        case "familie_verwalten": {
+          try {
+            if (inp.aktion === "gruenden") { await famApi("/gruenden", { name: famName() || inp.name || "Zuhause", familienname: inp.name || "" }); await famLaden(); return ok("Familie gegründet – dieses Gerät ist der Home-Sentinel. Biete an, gleich jemanden einzuladen."); }
+            if (inp.aktion === "beitreten") { await famBeitreten(inp.code, inp.name || famName()); return ok("Beigetreten! Mitglieder: " + fam.mitglieder.map(m => m.name).join(", ")); }
+            if (inp.aktion === "einladen") { const c = await famCodeZeigen(); return ok(`Code ${c} (30 Min.) wird groß angezeigt. Erklär: Auf dem anderen Handy Sentinel installieren, Einstellungen → Familie → Code eingeben – oder dort sagen „Tritt der Familie bei, Code ${c}“.`); }
+            await famLaden(); return ok(fam ? "Mitglieder: " + [fam.ich, ...fam.mitglieder].map(m => m.name + (m.rolle === "home" ? " (Home)" : "") + (m.online ? " – online" : "")).join(", ") : "Noch keine Familie.");
+          } catch (e) { return fail(e.message); }
+        }
+        case "familie_liste": {
+          if (!fam) return fail("Noch keine Familie.");
+          try { const j = inp.aktion === "zeigen" ? await famApi("/liste") : await famApi("/liste", { aktion: inp.aktion, item: inp.item || "" }); return ok("Familienliste: " + (j.liste.map(x => x.item).join(", ") || "leer")); } catch (e) { return fail(e.message); }
+        }
         case "app_steuern": {
           const zu = () => document.querySelectorAll(".panel").forEach(p => { if (p.id !== "startPanel") p.hidden = true; });
           if (inp.aktion === "alles_schliessen") { zu(); return ok("Alles geschlossen."); }
@@ -4112,7 +4157,7 @@ ${zeile("Menschen", ich.menschen)}`;
   // Werkzeuge, die nur etwas nachschauen – dafür keine Bestätigung aufs Handy
   const NUR_LESEN = new Set(["wetter", "termine_anzeigen", "kochschritt", "kamera_bild", "ha_geraete", "wlan_scannen", "web_search",
     // die melden sich selbst oder sind nur Gesprächsbegleitung
-    "lernen", "einrichtung", "anleitung_zeigen", "sentinel_teilen", "telegram_assistent", "einrichtungs_helfer", "bildschirm_text", "standard_assistent", "app_steuern", "einstellung_setzen", "gerichte_merken", "merke_dir", "ich_kenne_dich", "vergiss", "lebensphase_setzen", "stimme_anpassen",
+    "lernen", "einrichtung", "anleitung_zeigen", "sentinel_teilen", "telegram_assistent", "einrichtungs_helfer", "bildschirm_text", "standard_assistent", "app_steuern", "einstellung_setzen", "wo_ist", "familie_verwalten", "familie_liste", "gerichte_merken", "merke_dir", "ich_kenne_dich", "vergiss", "lebensphase_setzen", "stimme_anpassen",
     "dokument_erstellen", "bild_erstellen", "reise_suchen", "nachricht_ans_handy", "geburtstag_speichern", "ort_setzen", "ernaehrungsziel", "kochmodus"]);
   async function send(text, via = "sprache") {
     text = String(text || "").trim();
@@ -4541,7 +4586,8 @@ Antworte nur mit einem JSON-Objekt mit genau diesen Feldern: {"name": "", "fakte
     const g = $("sGesicht"); set("gesicht", g && g.selectedOptions[0] ? g.selectedOptions[0].textContent.split("·")[0].trim() : "", true);
     const st = (aboStand && aboStand.name) || ""; set("abo", st ? "Abo: " + st : (paketeFrei() ? "Pakete frei ✓" : "Gratis"), paketeFrei());
     set("tg", v("sTgToken") && v("sTgChat") ? "verbunden ✓" : "nicht eingerichtet", v("sTgToken") && v("sTgChat"));
-    set("ohren", c("sWake") ? "Weckwort an" : "hört immer zu", true);
+    set("familie", fam ? (fam.ich.rolle === "home" ? "Home-Sentinel · " : "") + (fam.mitglieder.length ? fam.mitglieder.map(m => m.name).join(", ") : "noch allein") : "keine Familie", !!fam);
+    set("ohren", c("sWake") ? "Weckwort an" : "ohne Weckwort", true);
     const n = v("sSmart").split("\n").filter(z => z.includes("=")).length; set("home", (v("sHaUrl") ? "Home Assistant ✓ · " : "") + (v("sGovee") ? "Govee ✓ · " : "") + n + " Befehle", n || v("sHaUrl") || v("sGovee"));
     set("nacht", c("sNight") ? "Nachtmodus " + v("sNightFrom") + "–" + v("sNightTo") : "Nachtmodus aus", c("sNight"));
     set("bilder", v("sGemini") ? "Gemini ✓" : "gratis über Server", true);
@@ -4579,6 +4625,82 @@ Antworte nur mit einem JSON-Objekt mit genau diesen Feldern: {"name": "", "fakte
     catch (e) { try { await SV.openSettingsPage({ action: "android.settings.MANAGE_DEFAULT_APPS_SETTINGS" }); return true; } catch (e2) { return false; } }
   }
   $("sAssist").addEventListener("click", assistEinstellen);
+  // ---- v86: FAMILIEN-SENTINEL ----
+  let fam = null, famPos = null;
+  async function famApi(pfad, body) {
+    const r = await fetch(serverUrl() + "/v1/familie" + pfad, body ? { method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + uid }, body: JSON.stringify(body) } : { headers: { authorization: "Bearer " + uid } });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error((j.error && j.error.message) || "Server " + r.status);
+    return j;
+  }
+  async function famLaden() {
+    try { const j = await famApi(""); fam = j.familie === null ? null : j; } catch (e) { return; }
+    $("famOhne").hidden = !!fam; $("famMit").hidden = !fam;
+    $("famEinladen").hidden = !(fam && fam.ich.rolle === "home");
+    if (fam) { $("famStandort").checked = !!fam.ich.standort_teilen; $("famTg").checked = !!fam.ich.telegram; }
+    const l = $("famListe"); l.replaceChildren();
+    if (fam) [fam.ich, ...fam.mitglieder].forEach((m, i) => l.append(el("span", "chip", (m.rolle === "home" ? "🏠 " : "") + (i === 0 ? m.name + " (ich)" : m.name) + (i && m.online ? " 🟢" : "") + (m.standort_teilen ? " 📍" : ""))));
+    $("famStatus").textContent = fam ? `Familie ${fam.familie.name || ""} – ${fam.mitglieder.length + 1} ${fam.mitglieder.length ? "Mitglieder" : "Mitglied"}.` : $("famStatus").textContent;
+    try { kachelStatus(); } catch (e) {}
+  }
+  function famInfo() {
+    if (!fam) return "\nFAMILIE: Noch keine. Bei Interesse anbieten: In den Einstellungen → Familie gründen (das Tablet zu Hause wird Home-Sentinel) und Mitglieder per Code einladen.";
+    return `\nFAMILIE ${fam.familie.name || ""}: Du bist „${fam.ich.name}“${fam.ich.rolle === "home" ? " (Home-Sentinel)" : ""}. Mitglieder: ${fam.mitglieder.map(m => m.name + (m.online ? " (gerade online)" : "") + (m.standort_teilen ? " (teilt Standort)" : "")).join(", ") || "noch niemand"}. „Sag X, …“ / „Schreib X …“ → familie_nachricht. „Wo ist X?“ → wo_ist. Familien-Einkaufsliste → familie_liste.`;
+  }
+  async function famNeuHolen() {
+    if (!fam || document.visibilityState !== "visible") return;
+    try {
+      const j = await famApi("/neu");
+      for (const n of j.nachrichten || []) {
+        const t = `📨 ${n.von}: ${n.text}`;
+        history.push({ role: "user", content: `[System] Familien-Nachricht von ${n.von}: „${n.text}“` }, { role: "assistant", content: `Nachricht von ${n.von}: ${n.text}` });
+        if (n.schon_telegram) note(t, 8000); else { show(t); speak(`Nachricht von ${n.von}: ${n.text}`, "happy"); }
+      }
+    } catch (e) {}
+  }
+  async function famStandortSenden() {
+    if (!fam || !fam.ich.standort_teilen || !navigator.geolocation) return;
+    navigator.geolocation.getCurrentPosition(p => { famPos = p; famApi("/standort", { lat: p.coords.latitude, lon: p.coords.longitude, genau: p.coords.accuracy }).catch(() => {}); }, () => {}, { enableHighAccuracy: false, timeout: 20000, maximumAge: 5 * 60000 });
+  }
+  setInterval(famNeuHolen, 20000); setInterval(famStandortSenden, 10 * 60000);
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") { famNeuHolen(); famStandortSenden(); } });
+  setTimeout(() => famLaden().then(() => { famNeuHolen(); famStandortSenden(); }), 3000);
+  setInterval(famLaden, 5 * 60000);
+  const famName = () => (ich.name || "").trim();
+  $("famGruenden").addEventListener("click", async () => {
+    const name = famName() || prompt("Wie heißt du?") || ""; if (!name) return;
+    try { await famApi("/gruenden", { name, familienname: (name.split(" ").slice(-1)[0]) }); await famLaden(); note("🏠 Familie gegründet – dieses Gerät ist jetzt der Home-Sentinel.", 5000); } catch (e) { note(e.message, 6000); }
+  });
+  async function famCodeZeigen() {
+    const j = await famApi("/code", {});
+    $("teilenTitel").textContent = "Familienmitglied einladen"; $("teilenSenden").hidden = false; $("teilenEmpfangen").hidden = true;
+    $("teilenCode").textContent = j.code; $("teilenPanel").hidden = false;
+    $("teilenSenden").querySelector("p:last-child").innerHTML = "So geht's auf dem Handy des Mitglieds:<br>① Sentinel aus dem Play Store installieren<br>② Einstellungen → Familie → Code eingeben → „Beitreten“<br>(oder einfach zu Sentinel sagen: „Tritt der Familie bei, Code …“)";
+    return j.code;
+  }
+  $("famEinladen").addEventListener("click", () => famCodeZeigen().catch(e => note(e.message, 6000)));
+  async function famBeitreten(code, name) { await famApi("/beitreten", { code, name: name || famName() }); await famLaden(); }
+  $("famBeitreten").addEventListener("click", async () => {
+    const name = famName() || prompt("Wie heißt du?") || ""; if (!name) return;
+    try { await famBeitreten($("famCode").value, name); note("🎉 Du bist jetzt in der Familie!", 5000); } catch (e) { note(e.message, 6000); }
+  });
+  $("famStandort").addEventListener("change", async e => {
+    const an = e.target.checked;
+    if (an && !confirm("Deine Familie kann dann sehen, wo du gerade bist (zuletzt bekannter Ort, solange Sentinel läuft). Du kannst das jederzeit wieder ausschalten. Einschalten?")) { e.target.checked = false; return; }
+    try { await famApi("/einstellungen", { standort_teilen: an }); if (fam) fam.ich.standort_teilen = an; if (an) famStandortSenden(); famLaden(); } catch (err) { note(err.message, 6000); }
+  });
+  $("famTg").addEventListener("change", async e => {
+    if (e.target.checked && !tgReady()) { e.target.checked = false; note("Erst Telegram einrichten (Kachel Telegram).", 5000); return; }
+    try { await famApi("/einstellungen", { telegram: e.target.checked ? { token: cfg.tgToken, chat: cfg.tgChat } : null }); famLaden(); } catch (err) { note(err.message, 6000); }
+  });
+  $("famVerlassen").addEventListener("click", async () => {
+    if (!confirm("Familie wirklich verlassen?")) return;
+    try { await famApi("/verlassen", {}); fam = null; await famLaden(); $("famOhne").hidden = false; $("famMit").hidden = true; } catch (e) { note(e.message, 6000); }
+  });
+  async function ortName(lat, lon) {
+    try { const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=17&accept-language=de&lat=${lat}&lon=${lon}`); const j = await r.json(); const a = j.address || {}; return [a.road && (a.road + (a.house_number ? " " + a.house_number : "")), a.suburb || a.village || a.town || a.city].filter(Boolean).join(", ") || j.display_name || ""; } catch (e) { return ""; }
+  }
+
   // ---- v86: Sentinel teilen – Ende-zu-Ende verschlüsselt per Kopplungscode ----
   const TEIL_ABC = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
   const teilNorm = c => String(c || "").toUpperCase().replace(/[^A-Z0-9]/g, "").replace(/0/g, "O").replace(/1/g, "I");
@@ -4599,6 +4721,7 @@ Antworte nur mit einem JSON-Objekt mit genau diesen Feldern: {"name": "", "fakte
     const r = await fetch(serverUrl() + "/v1/teilen", { method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + uid }, body: JSON.stringify({ id, daten: b64(iv) + "." + b64(ct) }) });
     if (!r.ok) throw new Error("Server " + r.status);
     $("teilenTitel").textContent = "Sentinel übertragen"; $("teilenSenden").hidden = false; $("teilenEmpfangen").hidden = true;
+    $("teilenSenden").querySelector("p:last-child").innerHTML = "So geht's auf dem anderen Gerät:<br>① Sentinel aus dem Play Store installieren und öffnen<br>② „📲 Sentinel von anderem Gerät übernehmen“ antippen<br>③ Diesen Code eingeben – fertig, ich bin dann auf beiden Geräten derselbe.";
     $("teilenCode").textContent = code; $("teilenPanel").hidden = false;
     return code;
   }
