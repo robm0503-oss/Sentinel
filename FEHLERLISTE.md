@@ -13,6 +13,9 @@ Robsen schickt tagsüber alles rein, abends wird gefixt und gesammelt hochgelade
   - Bereits ok: Claude-Schlüssel nur auf dem Server (Cloudflare-Secret), keine Schlüssel im Code, Abo-Stufe wird serverseitig bei RevenueCat geprüft, Datenbank nur mit Platzhaltern (?) + immer nach eigener ID gefiltert, max_tokens/Modell serverseitig gedeckelt, nur HTTPS, Server-Antworten nur eigener Stand. Nicht relevant: Passwörter/Session-Cookies/Login-Versuche (Sentinel hat kein Passwort-Login).
 
 ## Wünsche
+- (14.12.) FAMILIEN-SENTINEL: Tablet = „Home-Sentinel“ (Zentrale), Familienmitglieder treten per Code bei. Jeder hat seinen eigenen Sentinel (eigenes Gedächtnis), aber alle sind verbunden: „Sag Debby, sie soll Milch mitbringen“ → Nachricht direkt in Debbys Sentinel (Push/Ansage) oder per Telegram. Gemeinsame Einkaufsliste, Familien-Termine, Erinnerungen an andere.
+- (14.12.) Standort teilen in der Familie: „Wo ist Lisa?“ → „Lisa ist gerade in der …straße – soll ich sie kontaktieren oder die Route starten?“ Nur mit ausdrücklicher Zustimmung jedes Mitglieds, jederzeit abschaltbar, sichtbar wer sieht; Google-Play-Regeln für Hintergrund-Standort beachten.
+
 - (14.12.) Telegram mit EINEM Tipp: zentraler Sentinel-Bot (t.me/…?start=<code>) statt eigenem Bot über BotFather – Nutzer muss nichts mehr tippen. Braucht neuen öffentlichen Bot + Server-Weiterleitung.
 - (14.12.) „Sentinel macht alles selbst“ in fremden Apps (Telegram, Amazon Music, Maps …): geht nur mit Gerätesteuerung (Bedienungshilfe) – nicht im Play Store erlaubt. Für Robsens Tablet die Gerätesteuerung-APK nutzen; Store-Version: öffnen/vorausfüllen/kopieren + Nutzer tippt.
 - (14.12.) Tablet als Coworker wie Claude am Laptop (selbstständig Aufgaben erledigen) – über Gerätesteuerungs-Version weiter ausbauen.
