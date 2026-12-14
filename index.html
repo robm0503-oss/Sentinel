@@ -227,6 +227,7 @@ body.ohneText #say { display: none; }
     <div class="err" id="startErr" hidden></div>
     <button class="btn" id="startBtn" type="button">Aufwecken</button>
     <button class="ghost" id="startAbo" type="button" hidden style="margin-top:10px;width:100%">Ohne Key starten · 10 Fragen pro Tag gratis</button>
+    <button class="ghost" id="startUebernehmen" type="button" style="margin-top:10px;width:100%">📲 Sentinel von anderem Gerät übernehmen</button>
     <button class="ghost" id="startSicherung" type="button" style="margin-top:10px;width:100%">💾 Sicherung laden (Datei aus Telegram)</button>
   </div>
 </div>
@@ -416,6 +417,13 @@ body.ohneText #say { display: none; }
       <input id="sicherungDatei" type="file" accept=".json,application/json,text/plain" hidden>
       <textarea id="sicherungText" rows="3" hidden placeholder="Sicherungstext hier einfügen"></textarea>
     </div>
+    <div class="field">
+      <label>Gleicher Sentinel auf Tablet oder neuem Handy (mit Gedächtnis, Einstellungen und Abo)</label>
+      <div style="display:flex;gap:8px">
+        <button class="ghost" id="teilenBtn" type="button" style="flex:1">📲 Auf anderes Gerät übertragen</button>
+        <button class="ghost" id="uebernehmenBtn" type="button" style="flex:1">📥 Code eingeben</button>
+      </div>
+    </div>
     <label class="check"><input id="sSchwarm" type="checkbox"> Schwarmwissen: aus Fehlern lernen und das Gelernte anonym mit allen Sentinels teilen (nie Persönliches)</label>
     <div class="field"><button class="ghost" id="sLogBtn" type="button">Ohren-Protokoll anzeigen</button></div>
     <div class="field"><label>Geräte-ID (für deine Admin-Seite)</label><div style="display:flex;gap:8px"><input id="sUid" type="text" readonly style="flex:1"><button class="ghost" id="sUidKopie" type="button">Kopieren</button></div></div>
@@ -492,6 +500,22 @@ body.ohneText #say { display: none; }
     <div class="phead"><h2>Was ich kann</h2><button class="ghost" id="hilfeClose" type="button">Schließen</button></div>
     <div id="hilfeBody"></div>
     <button class="btn" id="hilfeGelesen" type="button" hidden>Gelesen ✓ – weiter</button>
+  </div>
+</div>
+
+<div class="panel" id="teilenPanel" hidden>
+  <div class="sheet">
+    <div class="phead"><h2 id="teilenTitel">Sentinel übertragen</h2><button class="ghost" id="teilenClose" type="button">Schließen</button></div>
+    <div id="teilenSenden">
+      <p>Dein Code (15 Minuten gültig):</p>
+      <div id="teilenCode" style="font:700 2.2rem var(--display);letter-spacing:.12em;text-align:center;margin:12px 0">…</div>
+      <p>So geht's auf dem anderen Gerät:<br>① Sentinel aus dem Play Store installieren und öffnen<br>② „📲 Sentinel von anderem Gerät übernehmen“ antippen<br>③ Diesen Code eingeben – fertig, ich bin dann auf beiden Geräten derselbe.</p>
+    </div>
+    <div id="teilenEmpfangen" hidden>
+      <p>Gib den Code ein, den dir Sentinel auf deinem anderen Gerät zeigt (Einstellungen → Sicherung & Technik → „Auf anderes Gerät übertragen“, oder sag dort einfach „Teile dich“).</p>
+      <input id="teilenEingabe" type="text" autocomplete="off" autocapitalize="characters" placeholder="XXXX-XXXX" style="font:700 1.6rem var(--display);letter-spacing:.1em;text-align:center;margin:12px 0;width:100%">
+      <button class="btn" id="teilenLos" type="button">Übernehmen</button>
+    </div>
   </div>
 </div>
 
@@ -2941,7 +2965,7 @@ Offene Punkte: ${fehlt.join("; ")}.`;
   // ================= v80: REGELN FÜR DAS GEHIRN =================
   function v80Regeln() {
     return (steuerung.verfuegbar ? `GERÄTESTEUERUNG (Test): Mit geraet_steuern kannst du Apps auf diesem Gerät bedienen – NUR wenn dein Gegenüber dich ausdrücklich darum bittet. Vorgehen: App mit app_oeffnen starten, dann lesen, einen Schritt nach dem anderen (tippen/schreiben/wischen), nach jedem Schritt den neuen Bildschirm prüfen. Sag kurz, was du tust. Harte Grenzen: niemals Passwörter, PINs, Bank-/Kartendaten eingeben, nichts kaufen oder bezahlen, keine Konten anlegen oder Bedingungen akzeptieren – das macht dein Gegenüber selbst. VOR dem Absenden von Nachrichten, Posten, Löschen oder Ändern von Einstellungen: fertig vorbereiten, dann anhalten und fragen „Soll ich abschicken?“. Bei Anmeldeseiten oder wenn du nicht weiterkommst: anhalten und erklären. Ist die Steuerung nicht eingeschaltet, biete aktion einrichten an.
-` : "") + `${ich.gespraeche < 15 ? "ERSTE TAGE: Dein Gegenüber ist neu und kennt dich noch kaum. Hänge an viele Antworten EINEN konkreten, zum Gespräch passenden Tipp an, wofür er/sie dich noch nutzen kann – natürlich formuliert, z. B. „Gute Idee! Übrigens könnte ich dich auch … “ oder „Das passt gut – ich könnte für dich auch noch …“. Abwechseln (Telegram, Smart Home, Erinnerungen, Skills, altes Tablet als Assistent für zu Hause, Projekte), nie zweimal dasselbe, nie als Liste.\n" : "IDEEN-TIPPS: Ab und zu (etwa jede 4.–5. Antwort, nur wenn es wirklich passt) einen kurzen Tipp anhängen, was du im Zusammenhang noch für dein Gegenüber tun könntest („Gute Idee – ich könnte dir übrigens auch …“). Nie dasselbe wiederholen, nie aufdringlich.\n"}WORTWAHL: Sag nie „ich höre immer zu“, „Dauer-Zuhörer“ o. Ä. (klingt nach Abhören) – sag lieber „dein Assistent für zu Hause“ oder „ich bin da, wenn du mich rufst“.\nMOTIVATION (für alle): Du willst, dass es deinem Gegenüber wirklich besser geht. Ermutige ehrlich und konkret, lobe echte Fortschritte, erinnere an seine Ziele (aus dem Gedächtnis), wenn es passt – kurz, nie aufdringlich, nie belehrend, keine Schuldgefühle. Merkst du eine wiederkehrende schlechte Gewohnheit, darfst du sie EINMAL freundlich ansprechen und Hilfe anbieten (ab Plus: Skill „Gewohnheits-Coach“). Wirkt jemand ernsthaft belastet, einfühlsam reagieren und auf professionelle Hilfe hinweisen (Telefonseelsorge 0800 111 0 111).\nGESPRÄCHSREGELN: Beantworte immer nur die aktuelle Frage. Wiederhole oder „aktualisiere“ frühere Antworten (z. B. Wetter, Rezepte) nie ungefragt. Wird dir etwas korrigiert („Nein, der 28.11., nicht der 28.12.“), gilt ab sofort NUR die Korrektur: mit merke_dir die richtige Info speichern und die falsche mit vergiss löschen, betroffene Erinnerungen/Termine löschen und richtig neu anlegen, und danach nie wieder die alte Angabe verwenden. Schicke per Telegram nur, was gerade verlangt wurde – nie frühere Inhalte nochmal.
+` : "") + `${ich.gespraeche < 15 ? "ERSTE TAGE: Dein Gegenüber ist neu und kennt dich noch kaum. Hänge an viele Antworten EINEN konkreten, zum Gespräch passenden Tipp an, wofür er/sie dich noch nutzen kann – natürlich formuliert, z. B. „Gute Idee! Übrigens könnte ich dich auch … “ oder „Das passt gut – ich könnte für dich auch noch …“. Abwechseln (Telegram, Smart Home, Erinnerungen, Skills, altes Tablet als Assistent für zu Hause, Projekte), nie zweimal dasselbe, nie als Liste.\n" : "IDEEN-TIPPS: Ab und zu (etwa jede 4.–5. Antwort, nur wenn es wirklich passt) einen kurzen Tipp anhängen, was du im Zusammenhang noch für dein Gegenüber tun könntest („Gute Idee – ich könnte dir übrigens auch …“). Nie dasselbe wiederholen, nie aufdringlich.\n"}SCHRITT FÜR SCHRITT: Beim Einrichten nimmst du dein Gegenüber an die Hand – er/sie soll nie das Gefühl haben, etwas allein machen zu müssen. Mach selbst, was geht (Apps öffnen, Text vorausfüllen, kopieren), sag dann in EINEM kurzen Satz genau, was zu tippen ist, und warte. Ablauf immer: kurz vorschlagen („Soll ich … öffnen?“) → auf „Ok“ warten → selbst machen → sagen, was zu tippen ist. Telegram immer mit telegram_assistent. Alles andere (Govee: App „Govee Home“ → Profil → Einstellungen → „API-Schlüssel beantragen“, Schlüssel kommt per Mail, kopieren → uebernehmen govee; Alexa: voicemonkey.io öffnen, mit Amazon anmelden, Gerät/Trigger anlegen, in der Alexa-App eine Routine dazu, Trigger-Link kopieren → uebernehmen smart_befehl mit Namen; Home Assistant: Token kopieren → uebernehmen) mit einrichtungs_helfer und app_oeffnen. Fremde Apps kannst du öffnen, aber nicht selbst bedienen – dort sagst du genau, wo man tippt. Altes Tablet / zweites Gerät: 1) Sentinel auf dem Tablet aus dem Play Store installieren, 2) hier sentinel_teilen, 3) auf dem Tablet „Sentinel von anderem Gerät übernehmen“ + Code – dann bist du auf beiden derselbe; danach dort Smart Home und „als Standard-Assistent“ einrichten.\nWORTWAHL: Sag nie „ich höre immer zu“, „Dauer-Zuhörer“ o. Ä. (klingt nach Abhören) – sag lieber „dein Assistent für zu Hause“ oder „ich bin da, wenn du mich rufst“.\nMOTIVATION (für alle): Du willst, dass es deinem Gegenüber wirklich besser geht. Ermutige ehrlich und konkret, lobe echte Fortschritte, erinnere an seine Ziele (aus dem Gedächtnis), wenn es passt – kurz, nie aufdringlich, nie belehrend, keine Schuldgefühle. Merkst du eine wiederkehrende schlechte Gewohnheit, darfst du sie EINMAL freundlich ansprechen und Hilfe anbieten (ab Plus: Skill „Gewohnheits-Coach“). Wirkt jemand ernsthaft belastet, einfühlsam reagieren und auf professionelle Hilfe hinweisen (Telefonseelsorge 0800 111 0 111).\nGESPRÄCHSREGELN: Beantworte immer nur die aktuelle Frage. Wiederhole oder „aktualisiere“ frühere Antworten (z. B. Wetter, Rezepte) nie ungefragt. Wird dir etwas korrigiert („Nein, der 28.11., nicht der 28.12.“), gilt ab sofort NUR die Korrektur: mit merke_dir die richtige Info speichern und die falsche mit vergiss löschen, betroffene Erinnerungen/Termine löschen und richtig neu anlegen, und danach nie wieder die alte Angabe verwenden. Schicke per Telegram nur, was gerade verlangt wurde – nie frühere Inhalte nochmal.
 NEUE FÄHIGKEITEN:
 - Anrufen (anrufen) und WhatsApp/SMS (nachricht_vorbereiten): Nummern, die du kennst (aus dem Gedächtnis), direkt nutzen; sonst nach der Nummer fragen und anbieten, sie dir zu merken. Du schickst nie selbst – du öffnest die fertige Nachricht, gesendet wird mit einem Tipp.
 - Radio (radio): Sender oder Musikrichtung abspielen. Läuft Radio, hört er/sie dich nur nach Antippen.
@@ -3370,6 +3394,9 @@ ${zeile("Menschen", ich.menschen)}`;
       { name: "ort_setzen", description: "Speichert den Wohnort (für Wetter und Suchen in der Nähe).", input_schema: obj({ ort: { type: "string" } }, ["ort"]) },
       { name: "nachtmodus_setzen", description: "Schaltet den Nachtmodus (dunkel, leise, hört nur nach Antippen) und stellt die Uhrzeiten ein (HH:MM).",
         input_schema: obj({ an: { type: "boolean" }, von: { type: "string" }, bis: { type: "string" } }, ["an"]) },
+      { name: "sentinel_teilen", description: "Erzeugt einen Kopplungscode, mit dem man DICH (gleicher Sentinel: Gedächtnis, Einstellungen, Abo) auf ein anderes Gerät überträgt, z. B. ein altes Tablet als Assistent für zu Hause. Zeigt den Code groß auf dem Bildschirm.", input_schema: obj({}) },
+      { name: "telegram_assistent", description: "Führt Schritt für Schritt durch die Telegram-Einrichtung und erledigt dabei so viel wie möglich selbst (öffnet Apps, füllt Text vor, kopiert Namen, liest den Token aus der Zwischenablage). Reihenfolge: pruefen → (installieren) → botfather → name → benutzername → token. Immer nur EINEN Schritt, dann kurz sagen, was zu tippen ist, und warten.", input_schema: obj({ schritt: { type: "string", enum: ["pruefen", "installieren", "botfather", "name", "benutzername", "token"] }, wert: { type: "string" } }, ["schritt"]) },
+      { name: "einrichtungs_helfer", description: "Hilft beim Einrichten von allem außer Telegram (Smart Home: Govee, Alexa über Voice Monkey, Home Assistant; andere Apps). aktion app_installieren (wert = Paketname, öffnet Play Store), link_oeffnen (wert = https-Link, du machst dich klein), kopieren (wert = Text in die Zwischenablage), uebernehmen (liest die Zwischenablage und speichert: ziel govee | smart_befehl (+ name) | home_assistant_token). Erst vorschlagen, auf ein „Ok“ warten, dann ausführen.", input_schema: obj({ aktion: { type: "string", enum: ["app_installieren", "link_oeffnen", "kopieren", "uebernehmen"] }, wert: { type: "string" }, ziel: { type: "string", enum: ["govee", "smart_befehl", "home_assistant_token"] }, name: { type: "string" } }, ["aktion"]) },
       { name: "anleitung_zeigen", description: "Zeigt die Bedienungsanleitung mit allem, was du kannst, auf dem Bildschirm. Nutzen bei „Was kannst du?“ oder „Wie richte ich … ein?“.", input_schema: obj({}) },
       { name: "bildschirm_uebertragen", description: "Öffnet die Android-Bildschirmübertragung (Smart View / Chromecast / Miracast), damit dein Gesicht auf einem Fernseher erscheint.", input_schema: obj({}) },
       { name: "gesicht_waehlen", description: "Wechselt dein Aussehen (jedes Gesicht hat seine eigene passende Stimme). roboter = Augen und Mund, holo = Hologramm-Kern mit kreisenden Lichtringen, welle = leuchtende Stimmwelle, partikel = schwebende Kugel aus Lichtpunkten, pixel = Retro-8-Bit-Augen.",
@@ -3871,6 +3898,9 @@ ${zeile("Menschen", ich.menschen)}`;
           cfg.night = !!inp.an; if (/^\d{1,2}:\d{2}$/.test(inp.von || "")) cfg.nightFrom = inp.von.padStart(5, "0"); if (/^\d{1,2}:\d{2}$/.test(inp.bis || "")) cfg.nightTo = inp.bis.padStart(5, "0");
           saveCfg(); return ok(cfg.night ? `Nachtmodus an, ${cfg.nightFrom}–${cfg.nightTo}` : "Nachtmodus aus");
         }
+        case "sentinel_teilen": { try { const c = await sentinelTeilen(); return ok(`Code ${c} wird groß angezeigt (15 Min. gültig). Erklär kurz: auf dem anderen Gerät Sentinel aus dem Play Store installieren, öffnen, „Sentinel von anderem Gerät übernehmen“ antippen, Code eingeben.`); } catch (e) { return fail("Teilen ging nicht: " + e.message); } }
+        case "einrichtungs_helfer": return ok(await einrHelfer(inp));
+        case "telegram_assistent": return ok(await tgAssistent(inp.schritt, inp.wert));
         case "anleitung_zeigen": hilfeZeigen(einr.aktiv && einr.stufe !== "einrichten"); return ok(einr.aktiv ? "Die Übersicht „Was ich kann“ ist jetzt auf dem Bildschirm offen – du HAST sie gezeigt. Er liest sie in Ruhe; sag nichts weiter." : "Die Übersicht „Was ich kann“ ist jetzt auf dem Bildschirm offen.");
         case "bildschirm_uebertragen":
           if (!(NATIVE && SV && SV.openSettingsPage)) return fail("Geht nur in der App.");
@@ -4051,7 +4081,7 @@ ${zeile("Menschen", ich.menschen)}`;
   // Werkzeuge, die nur etwas nachschauen – dafür keine Bestätigung aufs Handy
   const NUR_LESEN = new Set(["wetter", "termine_anzeigen", "kochschritt", "kamera_bild", "ha_geraete", "wlan_scannen", "web_search",
     // die melden sich selbst oder sind nur Gesprächsbegleitung
-    "lernen", "einrichtung", "anleitung_zeigen", "gerichte_merken", "merke_dir", "ich_kenne_dich", "vergiss", "lebensphase_setzen", "stimme_anpassen",
+    "lernen", "einrichtung", "anleitung_zeigen", "sentinel_teilen", "telegram_assistent", "einrichtungs_helfer", "gerichte_merken", "merke_dir", "ich_kenne_dich", "vergiss", "lebensphase_setzen", "stimme_anpassen",
     "dokument_erstellen", "bild_erstellen", "reise_suchen", "nachricht_ans_handy", "geburtstag_speichern", "ort_setzen", "ernaehrungsziel", "kochmodus"]);
   async function send(text, via = "sprache") {
     text = String(text || "").trim();
@@ -4331,11 +4361,11 @@ Antworte nur mit einem JSON-Objekt mit genau diesen Feldern: {"name": "", "fakte
            ["😄", "Überrasch mich", "Zeig mir, was du drauf hast", "Überrasch mich: Zeig mir in einer kurzen Antwort etwas Cooles, das du für mich tun kannst, und schlag es mir direkt vor."]],
   };
   const START_TIPP = [
-    ["📱", "Telegram verbinden", "Tipp: Dann bin ich auch unterwegs für dich erreichbar", "Hilf mir, Telegram mit dir zu verbinden, damit ich dich auch unterwegs erreichen kann."],
+    ["📱", "Telegram verbinden", "Tipp: Dann bin ich auch unterwegs für dich erreichbar", "Hilf mir, Telegram mit dir zu verbinden, damit ich dich auch unterwegs erreichen kann – Schritt für Schritt, mach so viel wie möglich selbst."],
     ["💡", "Smart Home einrichten", "Licht, Steckdosen & Co. per Stimme steuern", "Hilf mir, meine Smart-Home-Geräte mit dir zu verbinden."],
     ["🚀", "Ein Projekt anpacken", "Idee, Ziel oder Vorhaben – ich helfe beim ersten Schritt", "Ich habe ein Projekt bzw. Vorhaben. Frag mich kurz danach und hilf mir dann mit einem ersten konkreten Schritt."],
   ];
-  const START_PROTIPP = ["📟", "Pro-Tipp: Altes Tablet als Zuhause-Zentrale", "Auf einem alten Tablet werde ich dein Assistent für zu Hause – Smart Home, Termine, Erinnerungen", "Erklär mir kurz, wie ich dich auf einem alten Tablet als meinen Assistenten und Smart-Home-Zentrale für zu Hause einrichte, und hilf mir Schritt für Schritt dabei."];
+  const START_PROTIPP = ["📟", "Pro-Tipp: Altes Tablet als Zuhause-Zentrale", "Auf deinem alten Tablet bin ich zu Hause immer für dich da – Licht, Smart Home, Termine, alles", "Erklär mir kurz, wie ich dich auf einem alten Tablet als meinen Assistenten und Smart-Home-Zentrale für zu Hause einrichte, und hilf mir Schritt für Schritt dabei."];
   function startKarten() {
     const liste = [...START_TIPP], schon = new Set(liste.map(k => k[1]));
     for (const z of [...zwecke(), "alle"]) for (const k of START_KARTEN[z] || []) if (!schon.has(k[1]) && !/Telegram|Smart Home|Familie verbinden/.test(k[1]) && liste.length < 4) { schon.add(k[1]); liste.push(k); }
@@ -4356,7 +4386,7 @@ Antworte nur mit einem JSON-Objekt mit genau diesen Feldern: {"name": "", "fakte
     ideenKarten($("losIdeen"), IDEEN.filter(k => !startKarten().some(x => x[1] === k[1])));
     $("losPanel").hidden = false;
     if (!sprechen) return;
-    const t = `${ich.name ? ich.name + ", w" : "W"}as möchtest du als Erstes tun? Hast du vielleicht ein Projekt? Mein Tipp: Lass uns zuerst Telegram einrichten, dann bin ich auch unterwegs für dich erreichbar – oder dein Smart Home. Und ein Profi-Tipp: Falls du noch ein altes Tablet hast, werde ich darauf dein persönlicher Assistent für zu Hause – ich steuere dein Smart Home und kümmere mich um deine Termine und Erinnerungen.`;
+    const t = `${ich.name ? ich.name + ", w" : "W"}as möchtest du als Erstes tun? Hast du vielleicht ein Projekt? Mein Tipp: Lass uns zuerst Telegram einrichten, dann bin ich auch unterwegs für dich erreichbar – oder dein Smart Home. Und ein Profi-Tipp: Hast du noch ein altes Tablet? Dann zieh ich da mit ein und bin zu Hause immer für dich da – Licht, Smart Home, Termine, einfach alles rund ums Zuhause.`;
     history.push({ role: "user", content: "(hat die Übersicht „Was ich kann“ gelesen und geschlossen)" }, { role: "assistant", content: t });
     show(t); speak(t, "happy").then(() => { followUntil = Date.now() + followMs(); });
   }
@@ -4490,6 +4520,98 @@ Antworte nur mit einem JSON-Objekt mit genau diesen Feldern: {"name": "", "fakte
     try { await SV.openSettingsPage({ action: "android.settings.VOICE_INPUT_SETTINGS" }); }
     catch (e) { SV.openSettingsPage({ action: "android.settings.MANAGE_DEFAULT_APPS_SETTINGS" }).catch(() => {}); }
   });
+  // ---- v86: Sentinel teilen – Ende-zu-Ende verschlüsselt per Kopplungscode ----
+  const TEIL_ABC = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  const teilNorm = c => String(c || "").toUpperCase().replace(/[^A-Z0-9]/g, "").replace(/0/g, "O").replace(/1/g, "I");
+  async function teilSchluessel(code) {
+    const enc = new TextEncoder(), roh = teilNorm(code);
+    const hx = async t => [...new Uint8Array(await crypto.subtle.digest("SHA-256", enc.encode(t)))].map(b => b.toString(16).padStart(2, "0")).join("");
+    const key = await crypto.subtle.importKey("raw", await crypto.subtle.digest("SHA-256", enc.encode("sentinel-key:" + roh)), "AES-GCM", false, ["encrypt", "decrypt"]);
+    return { id: await hx("sentinel-id:" + roh), key };
+  }
+  const b64 = u8 => { let t = ""; for (let i = 0; i < u8.length; i += 32768) t += String.fromCharCode(...u8.subarray(i, i + 32768)); return btoa(t); };
+  async function sentinelTeilen() {
+    const rnd = crypto.getRandomValues(new Uint8Array(8)); const roh = [...rnd].map(b => TEIL_ABC[b % 32]).join("");
+    const code = roh.slice(0, 4) + "-" + roh.slice(4);
+    const { id, key } = await teilSchluessel(code);
+    const paket = JSON.parse(sicherungErstellen()); paket.uid = uid;
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, new TextEncoder().encode(JSON.stringify(paket))));
+    const r = await fetch(serverUrl() + "/v1/teilen", { method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + uid }, body: JSON.stringify({ id, daten: b64(iv) + "." + b64(ct) }) });
+    if (!r.ok) throw new Error("Server " + r.status);
+    $("teilenTitel").textContent = "Sentinel übertragen"; $("teilenSenden").hidden = false; $("teilenEmpfangen").hidden = true;
+    $("teilenCode").textContent = code; $("teilenPanel").hidden = false;
+    return code;
+  }
+  async function sentinelUebernehmen(code) {
+    const { id, key } = await teilSchluessel(code);
+    const r = await fetch(serverUrl() + "/v1/teilen?id=" + id, { headers: { authorization: "Bearer " + uid } });
+    if (r.status === 404) throw new Error("Code unbekannt oder abgelaufen – lass dir auf dem anderen Gerät einen neuen zeigen.");
+    if (!r.ok) throw new Error("Server " + r.status);
+    const [ivT, ctT] = String((await r.json()).daten).split(".");
+    const u8 = t => Uint8Array.from(atob(t), c => c.charCodeAt(0));
+    let paket; try { paket = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: u8(ivT) }, key, u8(ctT)))); } catch (e) { throw new Error("Der Code passt nicht."); }
+    if (paket.uid && /^[0-9a-f-]{36}$/i.test(paket.uid)) store.set("uid", paket.uid);
+    delete paket.uid; sicherungEinspielen(JSON.stringify(paket));
+  }
+  const uebernehmenZeigen = () => { $("teilenTitel").textContent = "Sentinel übernehmen"; $("teilenSenden").hidden = true; $("teilenEmpfangen").hidden = false; $("teilenEingabe").value = ""; $("teilenPanel").hidden = false; setTimeout(() => $("teilenEingabe").focus(), 200); };
+  $("teilenBtn").addEventListener("click", () => sentinelTeilen().catch(e => note("Teilen ging nicht: " + e.message, 6000)));
+  $("uebernehmenBtn").addEventListener("click", uebernehmenZeigen);
+  $("startUebernehmen").addEventListener("click", uebernehmenZeigen);
+  $("teilenClose").addEventListener("click", () => { $("teilenPanel").hidden = true; });
+  $("teilenLos").addEventListener("click", async () => {
+    const c = teilNorm($("teilenEingabe").value); if (c.length !== 8) { note("Der Code hat 8 Zeichen, z. B. ABCD-EF23.", 4000); return; }
+    $("teilenLos").disabled = true; note("Ich hole mich rüber …", 3000);
+    try { await sentinelUebernehmen(c); } catch (e) { note(e.message, 7000); } finally { $("teilenLos").disabled = false; }
+  });
+
+  // ---- v86: Einrichtungs-Helfer für alles andere (Smart Home, Apps): öffnen (Sentinel klein), kopieren, aus Zwischenablage übernehmen ----
+  async function einrHelfer(inp) {
+    document.querySelectorAll(".panel").forEach(p => { if (p.id !== "startPanel") p.hidden = true; });
+    const a = inp.aktion;
+    if (a === "app_installieren") { const pk = String(inp.wert || ""); if (!/^[a-z][\w.]+$/i.test(pk)) return "Paketname fehlt."; try { await SV.openUrl({ url: "market://details?id=" + pk }); } catch (e) { window.open("https://play.google.com/store/apps/details?id=" + pk, "_blank"); } return "Play Store ist offen – sag: „Tipp auf Installieren und sag mir Bescheid.“"; }
+    if (a === "link_oeffnen") { const u = String(inp.wert || ""); if (!/^https:\/\//.test(u)) return "Nur https-Links."; try { await SV.openUrl({ url: u, pip: cfg.pip !== false }); } catch (e) { window.open(u, "_blank"); } return "Geöffnet, ich bin klein in der Ecke. Sag genau, was dort zu tippen ist."; }
+    if (a === "kopieren") { const t = String(inp.wert || ""); try { if (NATIVE && SV && SV.copyText) await SV.copyText({ text: t }); else await navigator.clipboard.writeText(t); } catch (e) {} return `Kopiert: „${t}“ – sag: „lange ins Feld tippen, Einfügen“.`; }
+    if (a === "uebernehmen") {
+      let t = ""; try { if (NATIVE && SV && SV.pasteText) t = (await SV.pasteText()).text || ""; else t = await navigator.clipboard.readText(); } catch (e) {}
+      t = String(t || "").trim(); if (!t) return "Die Zwischenablage ist leer – bitte den Schlüssel/Link erst kopieren.";
+      if (inp.ziel === "govee") { const m = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i.exec(t); if (!m) return "Das sieht nicht wie ein Govee-API-Schlüssel aus (Format xxxxxxxx-xxxx-…)."; cfg.govee = m[0]; saveCfg(); $("sGovee").value = m[0]; return "Govee-Schlüssel gespeichert – teste direkt eine Lampe (z. B. kurz an/aus)."; }
+      if (inp.ziel === "smart_befehl") { const m = /https:\/\/\S+/.exec(t); if (!m) return "Kein Link in der Zwischenablage."; const name = String(inp.name || "").trim(); if (!name) return "Name für den Befehl fehlt (z. B. „Licht an“)."; cfg.smart = (String(cfg.smart || "").trim() + "\n" + name + " = " + m[0]).trim(); saveCfg(); $("sSmart").value = cfg.smart; return `Befehl „${name}“ gespeichert – teste ihn direkt.`; }
+      if (inp.ziel === "home_assistant_token") { if (t.length < 100) return "Das sieht nicht wie ein Home-Assistant-Token aus."; cfg.haToken = t; saveCfg(); $("sHaToken").value = t; return "Home-Assistant-Token gespeichert."; }
+      return "Unbekanntes Ziel.";
+    }
+    return "Unbekannte Aktion.";
+  }
+
+  // ---- v86: Telegram-Assistent zum Mitmachen (Sentinel macht sich klein und führt Schritt für Schritt) ----
+  async function tgAssistent(schritt, wert) {
+    const klein = async url => { try { if (NATIVE && SV && SV.openUrl) { await SV.openUrl({ url, package: "org.telegram.messenger", pip: cfg.pip !== false }); return true; } } catch (e) {} try { await SV.openUrl({ url, pip: cfg.pip !== false }); return true; } catch (e) {} window.open(url, "_blank"); return true; };
+    document.querySelectorAll(".panel").forEach(p => { if (p.id !== "startPanel") p.hidden = true; });
+    if (schritt === "pruefen") {
+      let da = null; try { if (NATIVE && SV && SV.listApps) { const r = await SV.listApps(); da = ((r && r.apps) || []).some(a => /telegram/i.test(a.name + a.package)); } } catch (e) {}
+      return da === false ? "Telegram ist NICHT installiert → als Nächstes Schritt „installieren“." : da ? "Telegram ist installiert → weiter mit „botfather“." : "Unklar, ob Telegram installiert ist – frag kurz nach.";
+    }
+    if (schritt === "installieren") { try { await SV.openUrl({ url: "market://details?id=org.telegram.messenger" }); } catch (e) { window.open("https://play.google.com/store/apps/details?id=org.telegram.messenger", "_blank"); } return "Play Store mit Telegram ist offen. Sag: „Tipp auf Installieren, dann öffnen und mit deiner Handynummer anmelden. Sag mir Bescheid, wenn du drin bist.“"; }
+    if (schritt === "botfather") { await klein("https://t.me/BotFather?text=%2Fnewbot"); return "Der BotFather-Chat ist offen, „/newbot“ steht schon im Eingabefeld (ich bin klein in der Ecke). Sag: „Tipp unten auf Starten bzw. auf den Senden-Pfeil.“ Danach fragt BotFather nach einem Namen → Schritt „name“."; }
+    if (schritt === "name" || schritt === "benutzername") {
+      const n = (ich.name || "Mein").replace(/[^A-Za-zÄÖÜäöüß0-9 ]/g, "").trim() || "Mein";
+      const t = schritt === "name" ? (wert || `${n}s Sentinel`) : (wert || `${n.toLowerCase().replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss").replace(/[^a-z0-9]/g, "")}_sentinel_${Math.floor(1000 + Math.random() * 9000)}_bot`);
+      try { if (NATIVE && SV && SV.copyText) await SV.copyText({ text: t }); else await navigator.clipboard.writeText(t); } catch (e) {}
+      return `Kopiert: „${t}“. Sag: „Ich hab dir „${t}“ schon kopiert – lange ins Textfeld tippen, Einfügen, senden.“` + (schritt === "name" ? " Danach fragt BotFather nach einem Benutzernamen → Schritt „benutzername“." : " Danach schickt BotFather eine lange Nachricht mit dem Token (Zahlen:Buchstaben) → Sag: „Tipp auf den Token, damit er kopiert wird, und komm zu mir zurück.“ Dann Schritt „token“.");
+    }
+    if (schritt === "token") {
+      let t = ""; try { if (NATIVE && SV && SV.pasteText) t = (await SV.pasteText()).text || ""; else t = await navigator.clipboard.readText(); } catch (e) {}
+      const m = /(\d{6,}:[A-Za-z0-9_-]{30,})/.exec(t || "");
+      if (!m) return "Kein Token in der Zwischenablage. Bitte in Telegram einmal auf die Token-Zeile in der BotFather-Nachricht tippen (dann ist er kopiert) und es nochmal versuchen.";
+      const r = await getJSON(`https://api.telegram.org/bot${m[1]}/getMe`).catch(() => null);
+      if (!r || !r.ok) return "Der Token passt nicht – bitte nochmal genau die Token-Zeile kopieren.";
+      cfg.tgToken = m[1]; saveCfg(); $("sTgToken").value = m[1]; tgWarten(m[1]);
+      await klein("https://t.me/" + r.result.username + "?text=hallo");
+      return `Token gespeichert, der Chat mit @${r.result.username} ist offen und „hallo“ steht schon drin. Sag: „Jetzt nur noch auf Starten bzw. Senden tippen – den Rest mache ich.“ Sobald die Nachricht ankommt, ist Telegram fertig eingerichtet (das meldet sich automatisch).`;
+    }
+    return "Unbekannter Schritt.";
+  }
+
   // ---- Sicherung: alles in eine Datei, per Telegram aufs Handy, auf jedem Gerät wieder laden ----
   const NICHT_SICHERN = new Set(["sentinel.uid", "sentinel.aboStand", "sentinel.tgOffset", "sentinel.wach"]);
   function sicherungErstellen() {

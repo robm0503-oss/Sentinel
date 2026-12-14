@@ -256,6 +256,8 @@ export default {
       if (url.pathname === "/v1/wissen" && req.method === "POST") return await wissenMelden(req, env, uid, url.origin);
       if (url.pathname === "/v1/wissen" && req.method === "GET") return await wissenHolen(env);
       if (url.pathname === "/v1/skills" && req.method === "GET") { const u = await nutzerLaden(env, uid); return json({ skills: [...skillListe(u), ...await nutzerSkills(env, u)], stufe: u.tier, vip: !!u.vip, werkstatt: u.vip || ["plus", "pro", "business"].includes(u.tier), bonus: await bonusFuer(env, uid) }); }
+      if (url.pathname === "/v1/teilen" && req.method === "POST") return await teilenAblegen(req, env);
+      if (url.pathname === "/v1/teilen" && req.method === "GET") return await teilenHolen(env, url.searchParams.get("id") || "");
       if (url.pathname === "/v1/skill-idee" && req.method === "POST") { const u = await nutzerLaden(env, uid); return await skillIdee(req, env, u, url.origin); }
       return fehler(404, "not_found", "Gibt es nicht");
     } catch (e) { return fehler(500, "api_error", "Serverfehler: " + e.message); }
@@ -281,4 +283,21 @@ async function geraetMerken(env, uid, ip) {
   if (!(r.meta && r.meta.changes)) return; // schon bekannt
   const z = await env.DB.prepare("INSERT INTO neu_ip (ip, day, n) VALUES (?, ?, 1) ON CONFLICT(ip, day) DO UPDATE SET n = n + 1 RETURNING n").bind(ip, heute()).first();
   if (z && z.n > NEU_PRO_IP) await env.DB.prepare("INSERT OR IGNORE INTO gesperrt (uid, day) VALUES (?, ?)").bind(uid, heute()).run();
+}
+
+// ---- Sentinel teilen: verschlüsseltes Paket (Schlüssel = Kopplungscode, kennt nur das Gerät), 15 Min., einmal abholbar ----
+async function teilenAblegen(req, env) {
+  const b = await req.json().catch(() => ({}));
+  if (!/^[0-9a-f]{64}$/.test(b.id || "") || typeof b.daten !== "string" || !b.daten || b.daten.length > 4_000_000) return fehler(400, "invalid_request_error", "Ungültiges Paket");
+  const jetzt = Date.now();
+  await env.DB.prepare("DELETE FROM teilen WHERE bis < ?").bind(jetzt).run();
+  await env.DB.prepare("INSERT OR REPLACE INTO teilen (id, daten, bis) VALUES (?, ?, ?)").bind(b.id, b.daten, jetzt + 15 * 60000).run();
+  return json({ ok: true, minuten: 15 });
+}
+async function teilenHolen(env, id) {
+  if (!/^[0-9a-f]{64}$/.test(id)) return fehler(400, "invalid_request_error", "Ungültiger Code");
+  const r = await env.DB.prepare("SELECT daten, bis FROM teilen WHERE id = ?").bind(id).first();
+  if (!r || r.bis < Date.now()) return fehler(404, "not_found", "Code unbekannt oder abgelaufen");
+  await env.DB.prepare("DELETE FROM teilen WHERE id = ?").bind(id).run();
+  return json({ daten: r.daten });
 }

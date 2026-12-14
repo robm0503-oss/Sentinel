@@ -610,6 +610,7 @@ public class SentinelVoicePlugin extends Plugin implements RecognitionListener {
         Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         if (pkg != null && !pkg.isEmpty()) i.setPackage(pkg);
+        if (call.getBoolean("pip", false)) pipVorher();
         try { getContext().startActivity(i); call.resolve(); }
         catch (ActivityNotFoundException e) {
             if (pkg != null) {   // App nicht da -> ohne feste App nochmal (z. B. im Browser)

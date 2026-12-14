@@ -212,3 +212,11 @@ console.log("ALLE TESTS OK");
   assert.equal(r2.status, 200);
   console.log("ok bot-schutz");
 }
+
+{ // Sentinel teilen
+  const id = "a".repeat(64);
+  let r = await call("/v1/teilen", { id, daten: "geheim" }); if (r.status !== 200) throw new Error("teilen ablegen " + r.status);
+  r = await call("/v1/teilen?id=" + id); if (r.j.daten !== "geheim") throw new Error("teilen holen");
+  r = await call("/v1/teilen?id=" + id); if (r.status !== 404) throw new Error("teilen zweimal");
+  console.log("ok teilen");
+}
