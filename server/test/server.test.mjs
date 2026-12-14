@@ -197,3 +197,18 @@ console.log("ALLE TESTS OK");
   assert.ok(t.includes("Finanz-Cockpit"));
   console.log("ok cockpit");
 }
+
+// Bot-Schutz: ab 26 neuen Geräten vom selben Anschluss keine Gratisfragen mehr
+{
+  let letzte;
+  for (let i = 0; i < 27; i++) {
+    letzte = crypto.randomUUID();
+    await worker.fetch(new Request("https://x/v1/me", { headers: { authorization: "Bearer " + letzte, "cf-connecting-ip": "9.9.9.9" } }), env);
+  }
+  const r = await worker.fetch(new Request("https://x/v1/messages", { method: "POST", headers: { authorization: "Bearer " + letzte, "cf-connecting-ip": "9.9.9.9", "content-type": "application/json" }, body: JSON.stringify({ model: "claude-haiku-5-5", max_tokens: 50, messages: [{ role: "user", content: "hi" }] }) }), env);
+  assert.equal(r.status, 429);
+  const fremd = crypto.randomUUID();
+  const r2 = await worker.fetch(new Request("https://x/v1/me", { headers: { authorization: "Bearer " + fremd, "cf-connecting-ip": "8.8.4.4" } }), env);
+  assert.equal(r2.status, 200);
+  console.log("ok bot-schutz");
+}

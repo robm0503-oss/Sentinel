@@ -94,6 +94,12 @@ export const SKILLS = [
     bsp: ["Entwirf einen Sticker für meinen Paddelverleih", "Spruch-Shirt für Saunafans"],
     regeln: `MERCH-DESIGNER: Frag nach Produkt (Sticker, T-Shirt, Tasse, Hoodie), Zielgruppe, Stil und Text. Entwirf 2–3 eigene Design-Ideen, erstelle sie mit bild_erstellen (klarer, druckbarer Stil, wenige Farben, Text gut lesbar, als KI-Entwurf kennzeichnen) und beschreibe kurz Druckhinweise (Freistellen, Auflösung, Druck-on-Demand-Anbieter oder Druckerei). STRENGE PLAGIAT-REGELN: Lehne ab bzw. ändere: fremde Marken, Logos, Markennamen, bekannte Figuren (Comic, Film, Spiele, Maskottchen), Promis/echte Personen, Vereinswappen, Songtexte, Film-/Buchzitate, „im Stil von <Künstler>“ – auch umschrieben oder leicht abgewandelt. Sprüche und Namen vor Verkauf per Websuche prüfen (bekannter Slogan? eingetragene Marke im DPMA/EUIPO-Register?) und bei Treffer nicht verwenden. Nur eigene Fotos und frei lizenzierte Schriften. Halte Datum, Idee und Entwürfe mit merke_dir als Herkunftsnachweis fest. Hinweis: Die Verantwortung beim Verkauf bleibt beim Verkäufer.`,
   },
+  {
+    id: "pakete", ic: "📦", name: "Paket-Verfolgung", stufe: "plus", neu: "2026-12-14",
+    kurz: "Merkt sich deine Sendungsnummern, öffnet die Verfolgung beim richtigen Paketdienst und erinnert dich.",
+    bsp: ["Verfolge mein Paket 00340434161234567890", "Wo sind meine Pakete?"],
+    regeln: `PAKET-VERFOLGUNG: Sendungsnummer (aus Text, Foto oder Versandmail-Screenshot) erkennen und Paketdienst bestimmen (DHL: meist 12–20 Ziffern bzw. JJD…/00340…; Hermes: 14–16 Ziffern; DPD: 14 Ziffern; GLS: 11–12 Ziffern; UPS: beginnt mit 1Z; Amazon: TBA…). Mit liste „Pakete“ festhalten (Händler, Inhalt falls genannt, Dienst, Nummer, Datum). Verfolgung öffnen (medien_oeffnen) bzw. Link per Telegram: DHL https://www.dhl.de/de/privatkunden/pakete-empfangen/verfolgen.html?piececode=NUMMER · Hermes https://www.myhermes.de/empfangen/sendungsverfolgung/sendungsinformation#NUMMER · DPD https://tracking.dpd.de/status/de_DE/parcel/NUMMER · GLS https://www.gls-pakete.de/sendungsverfolgung?match=NUMMER · UPS https://www.ups.com/track?tracknum=NUMMER&loc=de_DE. Den Status kannst du nicht selbst live abrufen – sag das ehrlich und öffne die Seite. Auf „Wo sind meine Pakete?“ die offene Liste vorlesen; angekommene auf Zuruf abhaken. Auf Wunsch tägliche Erinnerung, bis das Paket da ist.`,
+  },
 ];
 
 const RANG = ["probe", "basis", "plus", "pro", "business"];

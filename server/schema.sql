@@ -27,3 +27,7 @@ CREATE TABLE IF NOT EXISTS code_versuche (uid TEXT, tag TEXT, n INTEGER DEFAULT 
 
 -- Ideen-Werkstatt: von Nutzern gebaute Skills (privat → von Robsen für alle freigegeben)
 CREATE TABLE IF NOT EXISTS user_skills (id INTEGER PRIMARY KEY AUTOINCREMENT, uid TEXT, ic TEXT, name TEXT, kurz TEXT, bsp TEXT, regeln TEXT, status TEXT DEFAULT 'privat', erstellt TEXT, freigegeben TEXT);
+-- Bot-Schutz: neue Geräte pro Internetanschluss
+CREATE TABLE IF NOT EXISTS geraete (uid TEXT PRIMARY KEY, ip TEXT, day TEXT);
+CREATE TABLE IF NOT EXISTS neu_ip (ip TEXT, day TEXT, n INTEGER DEFAULT 0, PRIMARY KEY (ip, day));
+CREATE TABLE IF NOT EXISTS gesperrt (uid TEXT PRIMARY KEY, day TEXT);

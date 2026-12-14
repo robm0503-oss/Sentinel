@@ -157,6 +157,8 @@ async function chat(req, env, uid) {
     const s = await env.DB.prepare("SELECT probe_req FROM stats WHERE day = ?").bind(heute()).first();
     if (!folge && (u.req_day || 0) >= st.proTag) { await speichern(env, u); return fehler(429, "tageslimit", `Die ${st.proTag} Gratisfragen für heute sind verbraucht – morgen geht's weiter. Mit einem Abo kannst du sofort weitermachen.`, { stand: stand(u) }); }
     if (s && s.probe_req >= Number(env.PROBE_DAY_CAP || 3000)) return fehler(429, "probe_voll", "Die Probe ist heute ausgelastet. Versuch es morgen oder wähle ein Abo.");
+    // Bot-Schutz: viele neue Geräte-IDs vom selben Anschluss an einem Tag → keine Gratisfragen für diese IDs
+    if (!folge && await env.DB.prepare("SELECT 1 AS x FROM gesperrt WHERE uid = ?").bind(u.uid).first()) return fehler(429, "geraete_limit", "Von diesem Internetanschluss wurden heute sehr viele neue Geräte angemeldet. Gratisfragen gibt es wieder morgen – mit einem Abo geht es sofort.", { stand: stand(u) });
     }
   } else {
     if (!folge && st.proTag && u.req_day >= st.proTag) { await speichern(env, u); return fehler(429, "tageslimit", `Tageslimit von ${st.proTag} Anfragen erreicht. Morgen geht's weiter – oder nimm eine höhere Stufe.`, { stand: stand(u) }); }
@@ -244,6 +246,7 @@ export default {
     const uid = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "").trim();
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(uid)) return fehler(401, "authentication_error", "Unbekanntes Gerät");
     try {
+      if (url.pathname === "/v1/me" || url.pathname === "/v1/messages") await geraetMerken(env, uid, req.headers.get("cf-connecting-ip") || "");
       if (url.pathname === "/v1/me" && req.method === "GET") { const u = await nutzerLaden(env, uid, url.searchParams.get("frisch") === "1"); await speichern(env, u); return json(Object.assign(stand(u), u.rc_diag ? { rc: u.rc_diag } : {})); }
       if (url.pathname === "/v1/messages" && req.method === "POST") return await chat(req, env, uid);
       if (url.pathname === "/v1/bild" && req.method === "POST") return await bild(req, env, uid);
@@ -267,4 +270,14 @@ async function tgSenden(env, text) {
   if (!env.TG_TOKEN || !env.TG_CHAT) return false;
   const r = await fetch(`https://api.telegram.org/bot${env.TG_TOKEN}/sendMessage`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ chat_id: env.TG_CHAT, text, disable_web_page_preview: true }) });
   return r.ok;
+}
+
+// Bot-Schutz: neue Geräte pro Internetanschluss und Tag zählen (großzügig, wegen Mobilfunk-Sammel-IPs)
+const NEU_PRO_IP = 25;
+async function geraetMerken(env, uid, ip) {
+  if (!ip) return;
+  const r = await env.DB.prepare("INSERT OR IGNORE INTO geraete (uid, ip, day) VALUES (?, ?, ?)").bind(uid, ip, heute()).run();
+  if (!(r.meta && r.meta.changes)) return; // schon bekannt
+  const z = await env.DB.prepare("INSERT INTO neu_ip (ip, day, n) VALUES (?, ?, 1) ON CONFLICT(ip, day) DO UPDATE SET n = n + 1 RETURNING n").bind(ip, heute()).first();
+  if (z && z.n > NEU_PRO_IP) await env.DB.prepare("INSERT OR IGNORE INTO gesperrt (uid, day) VALUES (?, ?)").bind(uid, heute()).run();
 }
