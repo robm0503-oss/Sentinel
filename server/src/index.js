@@ -6,6 +6,7 @@ import { skillListe } from "./skills.js";
 import { skillIdee, nutzerSkills, skillAdmin, bonusAdmin, bonusFuer } from "./werkstatt.js";
 import { cockpitText } from "./cockpit.js";
 import { familie } from "./familie.js";
+import { seitenApi, seiteZeigen } from "./seiten.js";
 import { instagramApi, igVideo, igAdmin, igTakt } from "./instagram.js";
 
 const USD_PRO_EUR = 1.08;
@@ -230,7 +231,7 @@ async function bild(req, env, uid) {
 }
 
 export default {
-  async fetch(req, env) {
+  async fetch(req, env, ctx) {
     if (req.method === "OPTIONS") return json({});
     const url = new URL(req.url);
     if (url.pathname === "/" || url.pathname === "/v1/health") return json({ ok: true, name: "Sentinel-Server" });
@@ -238,6 +239,7 @@ export default {
     if (url.pathname === "/admin/bonus") return await bonusAdmin(env, url);
     if (url.pathname === "/admin/instagram" || url.pathname === "/admin/instagram-post") return await igAdmin(req, env, url);
     if (url.pathname.startsWith("/ig/video/")) return await igVideo(env, url);
+    if (url.pathname.startsWith("/s/")) return await seiteZeigen(env, url, ctx);
     if (url.pathname === "/admin/cockpit") {
       if (!env.ADMIN_KEY || url.searchParams.get("k") !== env.ADMIN_KEY) return new Response("Kein Zugriff", { status: 403 });
       const t = await cockpitText(env);
@@ -257,6 +259,7 @@ export default {
       if (url.pathname === "/v1/wissen" && req.method === "POST") return await wissenMelden(req, env, uid, url.origin);
       if (url.pathname === "/v1/wissen" && req.method === "GET") return await wissenHolen(env);
       if (url.pathname === "/v1/skills" && req.method === "GET") { const u = await nutzerLaden(env, uid); const ek = url.searchParams.get("eigenerKey") === "1"; return json({ skills: [...skillListe(u, ek), ...await nutzerSkills(env, u)], stufe: u.tier, vip: !!u.vip, werkstatt: ek || u.vip || ["plus", "pro", "business"].includes(u.tier), bonus: await bonusFuer(env, uid) }); }
+      if (url.pathname === "/v1/seite") { const u = await nutzerLaden(env, uid); return await seitenApi(req, env, u, url); }
       if (url.pathname.startsWith("/v1/instagram/")) return await instagramApi(req, env, uid, url);
       if (url.pathname === "/v1/familie" || url.pathname.startsWith("/v1/familie/")) return await familie(req, env, uid, url);
       if (url.pathname === "/v1/teilen" && req.method === "POST") return await teilenAblegen(req, env);

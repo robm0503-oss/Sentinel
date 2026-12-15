@@ -270,3 +270,14 @@ console.log("ALLE TESTS OK");
   st = await call("/v1/instagram/status"); assert.equal(st.j.posts[0].status, "gepostet"); assert.equal(st.j.posts[0].permalink, "https://instagram.com/reel/x");
   console.log("ok instagram");
 }
+
+{ // Webseiten veröffentlichen
+  const neu = crypto.randomUUID();
+  const S = (b, h = {}) => worker.fetch(new Request("https://x/v1/seite", { method: "POST", headers: { authorization: "Bearer " + neu, ...h }, body: JSON.stringify(b) }), env).then(async r => ({ status: r.status, j: await r.json() }));
+  let r = await S({ titel: "SUP Verleih", html: "<!doctype html><html><body><h1>Hallo</h1></body></html>" }); assert.equal(r.status, 403);
+  r = await S({ titel: "SUP Verleih Wittenberge", html: "<!doctype html><html><body><h1>Hallo</h1></body></html>" }, { "x-eigener-key": "1" }); assert.equal(r.status, 200); assert.match(r.j.slug, /^sup-verleih-wittenberge-/);
+  const seite = await worker.fetch(new Request("https://x/s/" + r.j.slug), env); const t = await seite.text();
+  assert.ok(t.includes("<h1>Hallo</h1>") && t.includes("Erstellt mit Sentinel")); assert.match(seite.headers.get("content-security-policy"), /form-action 'none'/);
+  const r2 = await S({ titel: "SUP", slug: r.j.slug, html: "<html><body>Neu</body></html>" }, { "x-eigener-key": "1" }); assert.equal(r2.j.neu, false);
+  console.log("ok seiten");
+}

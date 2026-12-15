@@ -3410,6 +3410,7 @@ ${zeile("Menschen", ich.menschen)}`;
     if (NATIVE && SV) t.push(
       { name: "app_oeffnen", description: "Öffnet eine auf dem Tablet installierte App über ihren Namen, z. B. Netflix, Spotify, Kamera, Einstellungen. zurueck=true: nach ein paar Sekunden kommst du selbst wieder in den Vordergrund (für Dinge, die im Hintergrund weiterlaufen, z. B. Spotify-Musik). zurueck=false, wenn man die App anschauen will (Netflix, Maps).",
         input_schema: obj({ app: { type: "string" }, zurueck: { type: "boolean" } }, ["app"]) },
+      { name: "webseite_veroeffentlichen", description: "Veröffentlicht eine Webseite, die du gebaut hast, SOFORT im Internet (eigene Adresse, z. B. …/s/sup-verleih-ab12) und zeigt sie im Vollbild. html = die KOMPLETTE Seite als eine Datei (<!doctype html>…, CSS inline, handytauglich, Bilder als https-Links, keine Formulare mit Passwörtern). slug = Adresse einer früheren Seite, um sie zu ÄNDERN (gleicher Link). Niemals den Code vorlesen oder in den Chat schreiben – immer veröffentlichen und den Link nennen.", input_schema: obj({ titel: { type: "string" }, html: { type: "string" }, slug: { type: "string" } }, ["titel", "html"]) },
       { name: "webcam_vollbild", description: "Zeigt eine Webseite – vor allem eine öffentliche LIVE-WEBCAM – sofort bildschirmfüllend in der App (kein YouTube, keine Werbung von YouTube, kein Umweg). url = die direkte Seite der Kamera bzw. ihr Einbettungs-/Player-Link (nicht eine Suchergebnis- oder Übersichtsseite). Mit „Mach das aus“ oder ✕ schließen.", input_schema: obj({ url: { type: "string" } }, ["url"]) },
       { name: "youtube_abspielen", description: "Spielt ein YouTube-Video oder Lied direkt ab (NICHT für Webcams – dafür webcam_vollbild) – klein in deinem Gesicht oder mit vollbild=true bildschirmfüllend (für Webcams, Filme, Livestreams). Vorher mit der Websuche den passenden Link youtube.com/watch?v=… finden. url = dieser Link.",
         input_schema: obj({ url: { type: "string" }, vollbild: { type: "boolean" } }, ["url"]) },
@@ -3748,6 +3749,17 @@ ${zeile("Menschen", ich.menschen)}`;
           else return ok(cur.length ? `${name}: ${cur.join(", ")}` : `Die Liste ${name} ist leer.`);
           if (!listen[name].length) delete listen[name];
           saveListen(); return ok(`${name}: ${(listen[name] || []).join(", ") || "leer"}`);
+        }
+        case "webseite_veroeffentlichen": {
+          try {
+            const r = await fetch(serverUrl() + "/v1/seite", { method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + uid, ...(cfg.key ? { "x-eigener-key": "1" } : {}) }, body: JSON.stringify({ titel: inp.titel, html: inp.html, slug: inp.slug || "" }) });
+            const j = await r.json().catch(() => ({}));
+            if (!r.ok) return fail((j.error && j.error.message) || "Veröffentlichen ging nicht (" + r.status + ")");
+            cfg.seiten = Object.assign({}, cfg.seiten, { [j.slug]: { titel: inp.titel, url: j.url, am: Date.now() } }); saveCfg();
+            webVollbild(j.url);
+            if (tgReady()) tgText("🌐 " + inp.titel + "\n" + j.url).catch(() => {});
+            return ok(`${j.neu ? "Veröffentlicht" : "Aktualisiert"}: ${j.url} (slug ${j.slug}) – läuft im Vollbild${tgReady() ? ", Link ist per Telegram raus" : ""}. Sag kurz den Link, frag, was geändert werden soll, und biete an: eigene Domain später verbinden. Code NICHT vorlesen.`);
+          } catch (e) { return fail(e.message); }
         }
         case "webcam_vollbild": { const u = String(inp.url || ""); if (!/^https:\/\//.test(u)) return fail("Nur https-Links."); webVollbild(u); return ok("Läuft im Vollbild. Zeigt die Seite nichts an (manche Anbieter erlauben das Einbetten nicht), unten rechts gibt es „Im Browser öffnen“ – oder nimm sofort eine andere Kamera."); }
         case "youtube_abspielen": {
@@ -4367,7 +4379,7 @@ ${zeile("Menschen", ich.menschen)}`;
   // Werkzeuge, die nur etwas nachschauen – dafür keine Bestätigung aufs Handy
   const NUR_LESEN = new Set(["wetter", "termine_anzeigen", "kochschritt", "kamera_bild", "ha_geraete", "wlan_scannen", "web_search",
     // die melden sich selbst oder sind nur Gesprächsbegleitung
-    "lernen", "einrichtung", "anleitung_zeigen", "sentinel_teilen", "telegram_assistent", "einrichtungs_helfer", "bildschirm_text", "standard_assistent", "bildschirm_ansehen", "geraet_zeigen", "app_steuern", "einstellung_setzen", "wo_ist", "familie_verwalten", "familie_liste", "instagram", "gerichte_merken", "merke_dir", "ich_kenne_dich", "vergiss", "lebensphase_setzen", "stimme_anpassen",
+    "lernen", "einrichtung", "anleitung_zeigen", "sentinel_teilen", "telegram_assistent", "einrichtungs_helfer", "bildschirm_text", "standard_assistent", "bildschirm_ansehen", "geraet_zeigen", "app_steuern", "einstellung_setzen", "wo_ist", "familie_verwalten", "familie_liste", "instagram", "webseite_veroeffentlichen", "gerichte_merken", "merke_dir", "ich_kenne_dich", "vergiss", "lebensphase_setzen", "stimme_anpassen",
     "dokument_erstellen", "bild_erstellen", "reise_suchen", "nachricht_ans_handy", "geburtstag_speichern", "ort_setzen", "ernaehrungsziel", "kochmodus"]);
   async function send(text, via = "sprache") {
     text = String(text || "").trim();

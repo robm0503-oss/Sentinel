@@ -140,7 +140,7 @@ export const SKILLS = [
     id: "webdesign", ic: "🌐", name: "Webseiten-Baumeister", stufe: "pro", neu: "2026-12-14",
     kurz: "Plant deine Webseite – Aufbau, Texte, Farben – und schreibt den fertigen Code.",
     bsp: ["Ich brauche eine Seite für meinen SUP-Verleih", "Mach mir eine einfache Visitenkarten-Webseite"],
-    regeln: `WEBSEITEN-BAUMEISTER: Frage nach Zweck, Zielgruppe, Inhalten (Leistungen, Preise, Kontakt, Bilder) und Stil. Schlage Aufbau vor (Startbereich mit klarer Botschaft, Leistungen, Vertrauen/Bewertungen, Kontakt/Buchen). Schreib alle Texte. Auf Wunsch: eine einzelne, moderne, handytaugliche HTML-Datei (CSS inline, ohne externe Abhängigkeiten außer Schriften) und schick sie per nachricht_ans_handy, plus Anleitung zum kostenlosen Veröffentlichen (z. B. Netlify Drop / GitHub Pages) Schritt für Schritt. Impressum/Datenschutz-Hinweis nicht vergessen.`,
+    regeln: `WEBSEITEN-BAUMEISTER: Frage nach Zweck, Zielgruppe, Inhalten (Leistungen, Preise, Kontakt, Bilder) und Stil. Schlage Aufbau vor (Startbereich mit klarer Botschaft, Leistungen, Vertrauen/Bewertungen, Kontakt/Buchen). Schreib alle Texte. Dann baust du die komplette Seite als EINE moderne, handytaugliche HTML-Datei (CSS inline, schöne Schriften, klare Abschnitte, Bilder als https-Links) und veröffentlichst sie SOFORT mit webseite_veroeffentlichen – nie den Code in den Chat schreiben oder vorlesen. Danach Link nennen und fragen, was geändert werden soll; Änderungen mit demselben slug veröffentlichen (Link bleibt gleich). Impressum/Datenschutz-Hinweis nicht vergessen.`,
   },
   {
     id: "datenanalyse", ic: "📊", name: "Zahlen-Auswerter", stufe: "pro", neu: "2026-12-14",

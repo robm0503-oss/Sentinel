@@ -88,6 +88,7 @@ Robsen schickt tagsüber alles rein, abends wird gefixt und gesammelt hochgelade
 - Neuheiten-Regel: Bei jeder neuen Funktion APP_VERSION erhöhen und in NEUHEITEN eintragen → Sentinel fragt beim nächsten Öffnen „Möchtest du meine neuen Funktionen kennenlernen?“
 
 ## Erledigt
+- 15.12.: Webseiten werden sofort veröffentlicht (Server /s/<name>, ab Pro bzw. eigener Key, max. 10 Seiten, keine Passwort-Formulare, Melde-Link), Vollbild + Link per Telegram
 - 15.12.: Behauptete Aktionen ohne Werkzeug (läuft/geöffnet/an/Vollbild) werden erkannt → Sentinel führt sie sofort wirklich aus (nur Testversion, Store-Update nach Freigabe 2.40)
 - 14.12. 23:55: Produktion 2.40 (Code 241) für DE/AT/CH/LI/LU zur Google-Prüfung eingereicht (mit Datensicherheit Standort). Nächstes Update: Standort-Feature optional (7 Geräte zurück), Bildschirm mitsehen im Store (Google-Erklärung + Video nötig), Instagram mit Meta-App verbinden.
 - v86: Instagram – Sentinel postet selbst (Server-Zeitplan, Freigabe per Telegram, Zahlen täglich); Bildschirm mitsehen (Zustimmung per Android-Dialog, Benachrichtigung sichtbar, „Hör auf mitzusehen“), geraet_zeigen öffnet die passende Kamera-App (14.12.)
