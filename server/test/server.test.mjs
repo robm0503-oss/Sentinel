@@ -281,3 +281,10 @@ console.log("ALLE TESTS OK");
   const r2 = await S({ titel: "SUP", slug: r.j.slug, html: "<html><body>Neu</body></html>" }, { "x-eigener-key": "1" }); assert.equal(r2.j.neu, false);
   console.log("ok seiten");
 }
+
+{ // CORS: eigene Kopfzeilen müssen erlaubt sein, sonst blockt der Browser (Failed to fetch)
+  const r = await worker.fetch(new Request("https://x/v1/seite", { method: "OPTIONS" }), env);
+  const h = r.headers.get("access-control-allow-headers");
+  for (const k of ["x-eigener-key", "x-caption", "x-zeit", "authorization", "content-type"]) assert.ok(h.includes(k), k);
+  console.log("ok cors");
+}

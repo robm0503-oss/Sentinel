@@ -33,7 +33,7 @@ const RANG = ["probe", "basis", "plus", "pro", "business"];
 export const NACHSCHUB = { nachschub_10: 10 };
 
 const json = (obj, status = 200) => new Response(JSON.stringify(obj), {
-  status, headers: { "content-type": "application/json", "access-control-allow-origin": "*", "access-control-allow-headers": "authorization, content-type", "access-control-allow-methods": "GET, POST, OPTIONS" },
+  status, headers: { "content-type": "application/json", "access-control-allow-origin": "*", "access-control-allow-headers": "authorization, content-type, x-eigener-key, x-caption, x-zeit", "access-control-allow-methods": "GET, POST, OPTIONS" },
 });
 const fehler = (status, type, message, extra = {}) => json({ type: "error", error: { type, message }, ...extra }, status);
 const heute = () => new Date().toISOString().slice(0, 10);

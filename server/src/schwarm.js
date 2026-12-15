@@ -12,7 +12,7 @@ const PERSOENLICH_RE = /@|\+?\d[\d\s\/().-]{6,}\d|https?:\/\/\S*[?&=]|\b[A-Z]{2}
 
 const heute = () => new Date().toISOString().slice(0, 10);
 const json = (obj, status = 200) => new Response(JSON.stringify(obj), {
-  status, headers: { "content-type": "application/json", "access-control-allow-origin": "*", "access-control-allow-headers": "authorization, content-type", "access-control-allow-methods": "GET, POST, OPTIONS" },
+  status, headers: { "content-type": "application/json", "access-control-allow-origin": "*", "access-control-allow-headers": "authorization, content-type, x-eigener-key, x-caption, x-zeit", "access-control-allow-methods": "GET, POST, OPTIONS" },
 });
 const html = (titel, body, status = 200) => new Response(`<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${titel}</title>
 <style>body{font:16px system-ui,sans-serif;max-width:720px;margin:24px auto;padding:0 16px;background:#0b0b0f;color:#eee}a{color:#ffb040}li{margin:10px 0}.k{background:#1a1a22;border-radius:10px;padding:10px 12px;list-style:none}small{color:#999}</style>
