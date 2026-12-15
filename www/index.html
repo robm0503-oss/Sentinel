@@ -4342,6 +4342,7 @@ ${zeile("Menschen", ich.menschen)}`;
 
   const BEHAUPTET_RE = /\b(hab|habe|ist|sind|wurde|wird)\b[^.!?]{0,50}\b(geschickt|gesendet|verschickt|gespeichert|eingetragen|notiert|gestellt|angelegt|hinzugefügt|aufgeschrieben|vorgemerkt|geöffnet|gestartet|abgespielt|eingeschaltet|ausgeschaltet|aufgedreht)\b|\b(läuft|laufen) (jetzt|gerade|schon|im Vollbild|bei dir|für dich)\b|\b(ist|sind) (jetzt |gerade )?(offen|an|aus|im Vollbild)\b|\bim Vollbild\b|\b(spiele|zeige) (dir )?(jetzt|gerade)\b/i;
   function parse(text) {
+    text = String(text || "").replace(/\s*\[(ausgeführt|sah):[^\]]*\]/g, "");
     let tag = "neutral";
     const found = [...text.matchAll(/\[(\w+)\]/g)].map(m => m[1].toLowerCase()).filter(t => TAGS.includes(t));
     if (found.length) tag = found[found.length - 1];
