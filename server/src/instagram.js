@@ -117,6 +117,7 @@ export async function igAdmin(req, env, url) {
 ${k ? `<p style="${stil}">✅ Zurzeit verbunden: <b>@${esc(k.username)}</b> – du kannst unten neu verbinden.</p>` : ""}
 <div style="${stil}"><b>1. Meta-App anlegen</b> (einmalig, ca. 5 Min.)
 <ol style="line-height:1.6;padding-left:20px">
+<li><b>Zuerst Handynummer bestätigen</b> (sonst kommt bei Meta keine SMS): Facebook-App → Menü → ⚙️ Einstellungen → Kontenübersicht → Persönliche Angaben → Kontaktinformationen → „Neue Kontaktinformation hinzufügen“ → Nummer mit +49 ohne erste Null → Code eingeben.</li>
 <li>Instagram-Konto auf <b>Creator</b> stellen: Instagram → Einstellungen → Kontotyp und Tools → Zu professionellem Konto wechseln → Creator.</li>
 <li><a style="color:#ffb040" href="https://developers.facebook.com/apps/creation/" target="_blank">Hier tippen: App erstellen</a> → Name „Sentinel“ → Anwendungsfall <b>„Nachrichten und Inhalte auf Instagram verwalten“</b> → Weiter bis „App erstellen“.</li>
 <li>Links <b>„Instagram“ → „API-Einrichtung mit Instagram-Login“</b> öffnen.</li>
