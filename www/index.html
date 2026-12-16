@@ -3428,6 +3428,7 @@ ${zeile("Menschen", ich.menschen)}`;
     if (NATIVE && SV) t.push(
       { name: "app_oeffnen", description: "Öffnet eine auf dem Tablet installierte App über ihren Namen, z. B. Netflix, Spotify, Kamera, Einstellungen. zurueck=true: nach ein paar Sekunden kommst du selbst wieder in den Vordergrund (für Dinge, die im Hintergrund weiterlaufen, z. B. Spotify-Musik). zurueck=false, wenn man die App anschauen will (Netflix, Maps).",
         input_schema: obj({ app: { type: "string" }, zurueck: { type: "boolean" } }, ["app"]) },
+      { name: "video_schneiden", description: "VIDEO-CUTTER: Schneidet ein Video selbst zusammen – z. B. eine lange Bildschirmaufnahme zu einem Reel (30–45 s) oder einer Serie. Ablauf: waehlen (öffnet die Galerie, der Nutzer tippt das Video an) → ansehen (du bekommst Vorschaubilder mit Sekunden; für Details nochmal mit von/bis genauer ansehen) → schneiden (teile = Liste {von, bis} in Sekunden, in der gewünschten Reihenfolge; Wartezeiten, Ladebildschirme, Tippfehler und Login raus, die starken Momente rein; jeder Teil mind. ~1,5 s). Das neue Video landet in der Galerie (Filme/Sentinel); das Original bleibt unverändert. datei = optional eine Video-Uri (z. B. aus dem Instagram-Ordner), sonst das zuletzt gewählte. Danach kurz sagen, was drin ist und wie lang, und anbieten, Caption/Hashtags zu schreiben oder einen Teil 2 zu schneiden.", input_schema: obj({ aktion: { type: "string", enum: ["waehlen", "ansehen", "schneiden"] }, datei: { type: "string" }, von: { type: "number" }, bis: { type: "number" }, teile: { type: "array", items: { type: "object", properties: { von: { type: "number" }, bis: { type: "number" } } } } }, ["aktion"]) },
       { name: "demo_aufnahme", description: "Nimmt ein Video von dir selbst auf – dein Bildschirm, die Stimme des Nutzers und deine Stimme – z. B. für Werbe- und Skill-Videos auf Instagram. Ohne Bildschirmrekorder (der blockiert das Mikro). start = Aufnahme läuft (roter Punkt oben links, Antippen stoppt); stopp = speichert das Video in der Galerie (Filme/Sentinel). Bei „Aufnahme starten/stoppen“, „nimm das auf“, „Werbevideo aufnehmen“. Nach dem Start nur kurz „Läuft“ sagen. Aufgenommen wird nur Sentinels eigenes Fenster (andere Apps nicht).", input_schema: obj({ aktion: { type: "string", enum: ["start", "stopp"] } }, ["aktion"]) },
       { name: "webseite_veroeffentlichen", description: "Veröffentlicht eine Webseite, die du gebaut hast, SOFORT im Internet (eigene Adresse, z. B. …/s/sup-verleih-ab12) und zeigt sie im Vollbild. html = die KOMPLETTE Seite als eine Datei (<!doctype html>…, CSS inline, handytauglich, Bilder als https-Links, keine Formulare mit Passwörtern). slug = Adresse einer früheren Seite, um sie zu ÄNDERN (gleicher Link). Niemals den Code vorlesen oder in den Chat schreiben – immer veröffentlichen und den Link nennen.", input_schema: obj({ titel: { type: "string" }, html: { type: "string" }, slug: { type: "string" } }, ["titel", "html"]) },
       { name: "webcam_vollbild", description: "Zeigt eine Webseite – vor allem eine öffentliche LIVE-WEBCAM – sofort bildschirmfüllend in der App (kein YouTube, keine Werbung von YouTube, kein Umweg). url = die direkte Seite der Kamera bzw. ihr Einbettungs-/Player-Link (nicht eine Suchergebnis- oder Übersichtsseite). Mit „Mach das aus“ oder ✕ schließen.", input_schema: obj({ url: { type: "string" } }, ["url"]) },
@@ -3604,6 +3605,32 @@ ${zeile("Menschen", ich.menschen)}`;
         inhalt.push({ type: "text", text: "Wähle passende Videos, schreib pro Video Caption + Hashtags passend zum Bild und plane mit aus_ordner_planen (gute Zeiten: Mo/Mi/Fr ~18 Uhr)." });
         return { type: "tool_result", tool_use_id: b.id, content: inhalt };
       } catch (e) { return r("FEHLER: Ordner nicht lesbar (" + e.message + ") – evtl. neu wählen (ordner_waehlen)."); }
+    }
+    if (b.name === "video_schneiden") {
+      const inp = b.input || {}, r = txt => ({ type: "tool_result", tool_use_id: b.id, content: txt }), err = txt => ({ type: "tool_result", tool_use_id: b.id, content: txt, is_error: true });
+      if (!(NATIVE && SV && SV.videoBilder)) return err("Geht nur in der App.");
+      try {
+        if (inp.aktion === "waehlen") { const v = await SV.videoWaehlen(); cfg.schnittVideo = v; saveCfg(); return r(`Gewählt: „${v.name}“. Jetzt mit ansehen anschauen.`); }
+        const uri = inp.datei || (cfg.schnittVideo && cfg.schnittVideo.uri);
+        if (!uri) return err("Noch kein Video gewählt – zuerst aktion waehlen.");
+        if (inp.aktion === "ansehen") {
+          note("🎬 Ich schau mir das Video an …", 4000);
+          const x = await SV.videoBilder({ uri, anzahl: inp.von != null || inp.bis != null ? 16 : 30, von: Number(inp.von) || 0, bis: inp.bis != null ? Number(inp.bis) : -1 });
+          const inhalt = [{ type: "text", text: `Video ist ${x.sekunden} s lang. Vorschaubilder (Zeit in Sekunden):` }];
+          for (const f of x.bilder || []) { inhalt.push({ type: "text", text: `t=${f.t}s` }); inhalt.push({ type: "image", source: { type: "base64", media_type: "image/jpeg", data: f.bild } }); }
+          inhalt.push({ type: "text", text: "Plane jetzt die Teile (von/bis) und schneide mit aktion schneiden." });
+          return { type: "tool_result", tool_use_id: b.id, content: inhalt };
+        }
+        if (inp.aktion === "schneiden") {
+          const teile = (inp.teile || []).map(t => ({ von: Number(t.von), bis: Number(t.bis) })).filter(t => t.bis > t.von);
+          if (!teile.length) return err("Keine gültigen Teile (von < bis).");
+          note("✂️ Schneide das Video … (kann etwas dauern)", 0);
+          const x = await SV.videoSchneiden({ uri, teile });
+          note("🎬 Fertig – Galerie → Filme/Sentinel", 6000);
+          return r(`Fertig: neues Video (${x.sekunden} s, ${teile.length} Teile) in der Galerie unter Filme/Sentinel. Original unverändert.`);
+        }
+        return err("Unbekannte Aktion.");
+      } catch (e) { note("", 0); return err("FEHLER: " + (e.message || e)); }
     }
     if (b.name === "bildschirm_ansehen") {
       const inp = b.input || {}, r = txt => ({ type: "tool_result", tool_use_id: b.id, content: txt });

@@ -680,6 +680,44 @@ public class SentinelVoicePlugin extends Plugin implements RecognitionListener {
         startActivityForResult(call, i, "ordnerErgebnis");
     }
 
+    // ---------------- Video-Schnitt ----------------
+    @PluginMethod
+    public void videoWaehlen(PluginCall call) {
+        Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        i.addCategory(Intent.CATEGORY_OPENABLE);
+        i.setType("video/*");
+        i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+        startActivityForResult(call, i, "videoErgebnis");
+    }
+    @ActivityCallback
+    private void videoErgebnis(PluginCall call, ActivityResult result) {
+        if (call == null) return;
+        if (result.getResultCode() != android.app.Activity.RESULT_OK || result.getData() == null || result.getData().getData() == null) { call.reject("abgebrochen"); return; }
+        Uri u = result.getData().getData();
+        try { getContext().getContentResolver().takePersistableUriPermission(u, Intent.FLAG_GRANT_READ_URI_PERMISSION); } catch (Exception ignored) {}
+        String name = "Video";
+        try (Cursor c = getContext().getContentResolver().query(u, new String[]{ android.provider.OpenableColumns.DISPLAY_NAME }, null, null, null)) { if (c != null && c.moveToFirst()) name = c.getString(0); } catch (Exception ignored) {}
+        call.resolve(new JSObject().put("uri", u.toString()).put("name", name));
+    }
+    @PluginMethod
+    public void videoBilder(PluginCall call) {
+        String uri = call.getString("uri", ""); int anzahl = Math.max(4, Math.min(40, call.getInt("anzahl", 24)));
+        double von = call.getDouble("von", 0.0), bis = call.getDouble("bis", -1.0);
+        new Thread(() -> {
+            try { call.resolve(VideoSchnitt.bilder(getContext(), Uri.parse(uri), anzahl, von, bis)); }
+            catch (Exception e) { call.reject("Video nicht lesbar: " + e.getMessage()); }
+        }).start();
+    }
+    @PluginMethod
+    public void videoSchneiden(PluginCall call) {
+        String uri = call.getString("uri", "");
+        JSArray teile = call.getArray("teile", new JSArray());
+        getActivity().runOnUiThread(() -> {
+            try { VideoSchnitt.schneiden(getContext(), Uri.parse(uri), teile, call); }
+            catch (Exception e) { call.reject("Schneiden ging nicht: " + e.getMessage()); }
+        });
+    }
+
     @ActivityCallback
     private void ordnerErgebnis(PluginCall call, ActivityResult result) {
         if (call == null) return;

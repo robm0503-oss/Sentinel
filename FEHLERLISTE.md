@@ -91,6 +91,7 @@ Robsen schickt tagsüber alles rein, abends wird gefixt und gesammelt hochgelade
 - Neuheiten-Regel: Bei jeder neuen Funktion APP_VERSION erhöhen und in NEUHEITEN eintragen → Sentinel fragt beim nächsten Öffnen „Möchtest du meine neuen Funktionen kennenlernen?“
 
 ## Erledigt
+- 16.12. Video-Cutter: „Schneid mein Video zusammen“ → Galerie wählen, Sentinel sieht Vorschaubilder, schneidet die besten Stellen (Media3 Transformer) → Filme/Sentinel. Fürs Update 2.5.
 - 16.12. Demo-Aufnahme: Sentinel nimmt sich selbst auf (Bild + Mikro), weil der Samsung-Rekorder das Mikro blockiert. „Aufnahme starten/stoppen“, roter Punkt, Galerie → Filme/Sentinel. Fürs Update 2.5.
 - 15.12.: Webseiten werden sofort veröffentlicht (Server /s/<name>, ab Pro bzw. eigener Key, max. 10 Seiten, keine Passwort-Formulare, Melde-Link), Vollbild + Link per Telegram
 - 15.12.: Behauptete Aktionen ohne Werkzeug (läuft/geöffnet/an/Vollbild) werden erkannt → Sentinel führt sie sofort wirklich aus (nur Testversion, Store-Update nach Freigabe 2.40)
