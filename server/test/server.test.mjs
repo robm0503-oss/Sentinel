@@ -11,6 +11,8 @@ const DB = { prepare: q => { const st = sql.prepare(q); let args = []; const o =
 let rc = {}; const gesendet = [], tgNachrichten = [];
 globalThis.fetch = async (url, opt) => {
   if (String(url).includes("revenuecat")) return new Response(JSON.stringify({ subscriber: rc }), { status: 200 });
+  if (String(url).includes("api.instagram.com/oauth/access_token")) return new Response(JSON.stringify({ access_token: "KURZ2", user_id: 1784 }));
+  if (String(url).includes("ig_exchange_token")) return new Response(JSON.stringify({ access_token: "LANG2", expires_in: 5184000 }));
   if (String(url).includes("graph.instagram.com")) {
     const u = String(url);
     if (u.includes("/me?")) return new Response(JSON.stringify({ user_id: "1784", username: "sentinel.ki" }));
@@ -287,4 +289,14 @@ console.log("ALLE TESTS OK");
   const h = r.headers.get("access-control-allow-headers");
   for (const k of ["x-eigener-key", "x-caption", "x-zeit", "authorization", "content-type"]) assert.ok(h.includes(k), k);
   console.log("ok cors");
+}
+
+{ // Instagram verbinden per Ein-Tipp-Login (OAuth)
+  const sig = async t => { const k = await crypto.subtle.importKey("raw", new TextEncoder().encode(env.ADMIN_KEY), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]); return [...new Uint8Array(await crypto.subtle.sign("HMAC", k, new TextEncoder().encode(t)))].slice(0, 16).map(b => b.toString(16).padStart(2, "0")).join(""); };
+  const fd = new FormData(); fd.append("app_id", "123456789"); fd.append("app_secret", "abcdefabcdefabcdefabcdefabcdef12");
+  let a = await worker.fetch(new Request(`https://x/admin/instagram?k=${await sig("ig-setup")}`, { method: "POST", body: fd }), env); assert.equal(a.status, 303);
+  a = await worker.fetch(new Request(`https://x/admin/instagram?k=${await sig("ig-setup")}`), env); const t = await a.text(); assert.ok(t.includes("instagram.com/oauth/authorize") && t.includes("x%2Fig%2Fcallback"));
+  a = await worker.fetch(new Request(`https://x/ig/callback?code=abc#_&state=falsch`), env); assert.equal(a.status, 403);
+  a = await worker.fetch(new Request(`https://x/ig/callback?code=abc&state=${await sig("ig-state")}`), env); assert.equal(a.status, 200, await a.clone().text());
+  console.log("ok instagram-login");
 }

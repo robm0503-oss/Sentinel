@@ -3793,7 +3793,7 @@ ${zeile("Menschen", ich.menschen)}`;
         case "medien_steuern": if (radioEl && /pause|stopp/.test(inp.aktion)) { radioStopp(); return ok("Radio ist aus."); } await SV.mediaKey({ key: inp.aktion }); return ok("erledigt: " + inp.aktion);
         case "instagram": {
           try {
-            if (inp.aktion === "verbinden") { await igApi("verbinden", { method: "POST" }); return ok("Der Verbinden-Link ist per Telegram an Robsen raus. Erklär kurz: Meta-App auf developers.facebook.com, Produkt Instagram, eigenes Konto als Tester, „Token generieren“, Token im Link einfügen. Bei Bedarf Schritt für Schritt führen (mit Mitsehen).") }
+            if (inp.aktion === "verbinden") { await igApi("verbinden", { method: "POST" }); return ok("Der Einrichtungs-Link ist per Telegram an Robsen raus. Sag kurz: „Tipp in Telegram auf ‚Instagram verbinden‘ – die Seite führt dich in 3 Schritten durch, mit Links und Text zum Kopieren. Am Ende nur noch ‚Mit Instagram verbinden‘ und ‚Zulassen‘.“ Biete an, Schritt für Schritt mitzugehen.") }
             if (inp.aktion === "ordner_waehlen") { if (!(NATIVE && SV && SV.ordnerWaehlen)) return fail("Geht nur in der App."); const r = await igOrdnerWaehlen(); return ok(`Ordner „${r.name}“ ist gewählt. Dort legt Robsen fertige Videos ab.`); }
             if (inp.aktion === "aus_ordner_planen") {
               if (!cfg.igOrdner) return fail("Noch kein Ordner gewählt.");

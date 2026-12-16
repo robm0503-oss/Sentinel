@@ -7,7 +7,7 @@ import { skillIdee, nutzerSkills, skillAdmin, bonusAdmin, bonusFuer } from "./we
 import { cockpitText } from "./cockpit.js";
 import { familie } from "./familie.js";
 import { seitenApi, seiteZeigen } from "./seiten.js";
-import { instagramApi, igVideo, igAdmin, igTakt } from "./instagram.js";
+import { instagramApi, igVideo, igAdmin, igTakt, igCallback } from "./instagram.js";
 
 const USD_PRO_EUR = 1.08;
 
@@ -241,6 +241,7 @@ export default {
     if (url.pathname === "/admin/bonus") return await bonusAdmin(env, url);
     if (url.pathname === "/admin/instagram" || url.pathname === "/admin/instagram-post") return await igAdmin(req, env, url);
     if (url.pathname.startsWith("/ig/video/")) return await igVideo(env, url);
+    if (url.pathname === "/ig/callback") return await igCallback(env, url);
     if (url.pathname.startsWith("/s/")) return await seiteZeigen(env, url, ctx);
     if (url.pathname === "/admin/cockpit") {
       if (!env.ADMIN_KEY || url.searchParams.get("k") !== env.ADMIN_KEY) return new Response("Kein Zugriff", { status: 403 });

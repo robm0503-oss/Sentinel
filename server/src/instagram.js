@@ -13,6 +13,7 @@ async function signatur(env, text) {
   return [...new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(text)))].slice(0, 16).map(b => b.toString(16).padStart(2, "0")).join("");
 }
 const esc = t => String(t || "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const BTN = "background:#ffb040;color:#111;border:0;border-radius:10px;padding:12px 16px;font-weight:700;font-size:15px";
 const seite = (titel, inhalt, s = 200) => new Response(`<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(titel)}</title><body style="font-family:system-ui;background:#0b0d10;color:#eee;padding:20px;max-width:640px;margin:auto"><h2>${esc(titel)}</h2>${inhalt}`, { status: s, headers: { "content-type": "text/html; charset=utf-8" } });
 
 async function tg(env, text, knoepfe) {
@@ -35,7 +36,7 @@ export async function instagramApi(req, env, uid, url) {
   }
   if (p === "verbinden" && req.method === "POST") { // schickt Robsen den Einrichtungs-Link (nur er bekommt ihn)
     const sig = await signatur(env, "ig-setup");
-    await tg(env, "📸 Instagram mit Sentinel verbinden: Öffne den Link und füge den Zugangsschlüssel aus deiner Meta-App ein (developers.facebook.com → deine App → Instagram → „Token generieren“).", [[{ text: "🔗 Instagram verbinden", url: `${url.origin}/admin/instagram?k=${sig}` }]]);
+    await tg(env, "📸 Instagram mit Sentinel verbinden – die Seite führt dich in 3 Schritten durch: 1) Meta-App anlegen (Links und Text zum Kopieren sind dabei), 2) App-ID + Geheimcode eintragen, 3) „Mit Instagram verbinden“ tippen und zulassen.", [[{ text: "🔗 Instagram verbinden", url: `${url.origin}/admin/instagram?k=${sig}` }]]);
     return json({ ok: true });
   }
   if (p === "video" && req.method === "POST") {
@@ -90,20 +91,45 @@ export async function igVideo(env, url) {
 // ---------- Admin: Token eintragen, Beiträge freigeben ----------
 export async function igAdmin(req, env, url) {
   if (url.pathname === "/admin/instagram") {
-    if (url.searchParams.get("k") !== await signatur(env, "ig-setup")) return seite("Ungültiger Link", "", 403);
+    const sig = url.searchParams.get("k");
+    if (sig !== await signatur(env, "ig-setup")) return seite("Ungültiger Link", "", 403);
+    const app = await env.DB.prepare("SELECT * FROM ig_app WHERE id = 1").first();
+    const cb = `${url.origin}/ig/callback`;
     if (req.method === "POST") {
-      const f = await req.formData(); const token = String(f.get("token") || "").trim();
+      const f = await req.formData();
+      if (f.get("app_id")) { // Schritt 2: App-Daten speichern
+        const id = String(f.get("app_id")).trim(), geheim = String(f.get("app_secret") || "").trim();
+        if (!/^\d{6,}$/.test(id) || geheim.length < 16) return seite("❌ Bitte prüfen", `<p>Die Instagram-App-ID besteht nur aus Ziffern, der App-Geheimcode ist lang (32 Zeichen).</p><p><a style="color:#ffb040" href="">Zurück</a></p>`, 400);
+        await env.DB.prepare("INSERT INTO ig_app (id, app_id, app_secret) VALUES (1, ?, ?) ON CONFLICT(id) DO UPDATE SET app_id = excluded.app_id, app_secret = excluded.app_secret").bind(id, geheim).run();
+        return Response.redirect(url.toString(), 303);
+      }
+      const token = String(f.get("token") || "").trim(); // Notweg: Token direkt
       const r = await fetch(`${GRAPH}/me?fields=user_id,username&access_token=${encodeURIComponent(token)}`).then(x => x.json()).catch(() => null);
       if (!r || !r.user_id) return seite("❌ Schlüssel passt nicht", `<p>${esc(r && r.error && r.error.message || "Keine Antwort von Instagram.")}</p><p><a style="color:#ffb040" href="">Nochmal</a></p>`, 400);
-      // kurzlebige Schlüssel gleich in einen 60-Tage-Schlüssel tauschen (geht nur, wenn er schon lang ist → dann einfach behalten)
-      let lang = token, ablauf = Date.now() + 55 * 86400000;
-      const t = await fetch(`https://graph.instagram.com/refresh_access_token?grant_type=ig_refresh_token&access_token=${encodeURIComponent(token)}`).then(x => x.json()).catch(() => null);
-      if (t && t.access_token) { lang = t.access_token; ablauf = Date.now() + (t.expires_in || 5184000) * 1000 - 5 * 86400000; }
-      await env.DB.prepare("INSERT INTO ig_konto (id, token, ig_id, username, ablauf) VALUES (1, ?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET token = excluded.token, ig_id = excluded.ig_id, username = excluded.username, ablauf = excluded.ablauf").bind(lang, String(r.user_id), r.username || "", ablauf).run();
-      return seite("✅ Verbunden", `<p>Sentinel postet jetzt für <b>@${esc(r.username)}</b>. Der Schlüssel wird automatisch verlängert.</p>`);
+      await kontoSpeichern(env, token, r);
+      return seite("✅ Verbunden", `<p>Sentinel postet jetzt für <b>@${esc(r.username)}</b>.</p>`);
     }
     const k = await konto(env);
-    return seite("📸 Instagram verbinden", `${k ? `<p>Zurzeit verbunden: <b>@${esc(k.username)}</b></p>` : ""}<p>Füge hier den Zugangsschlüssel (Access Token) aus deiner Meta-App ein. Er wird nur auf dem Sentinel-Server gespeichert.</p><form method="post"><textarea name="token" rows="5" style="width:100%;background:#111;color:#eee;border:1px solid #333;border-radius:8px;padding:8px" placeholder="IGAA…"></textarea><p><button style="background:#ffb040;border:0;border-radius:8px;padding:12px 18px;font-weight:700">Verbinden</button></p></form>`);
+    const kopier = t => `<div style="display:flex;gap:6px;margin:6px 0"><input readonly value="${esc(t)}" style="flex:1;background:#111;color:#eee;border:1px solid #333;border-radius:8px;padding:10px;font-size:14px"><button onclick="navigator.clipboard.writeText('${esc(t)}');this.textContent='✓ kopiert'" style="${BTN}">Kopieren</button></div>`;
+    const stil = "background:#15181d;border:1px solid #2a2f37;border-radius:14px;padding:14px;margin:14px 0";
+    const auth = app ? `https://www.instagram.com/oauth/authorize?enable_fb_login=0&force_authentication=1&client_id=${app.app_id}&redirect_uri=${encodeURIComponent(cb)}&response_type=code&scope=instagram_business_basic,instagram_business_content_publish,instagram_business_manage_insights&state=${await signatur(env, "ig-state")}` : "";
+    return seite("📸 Instagram mit Sentinel verbinden", `
+${k ? `<p style="${stil}">✅ Zurzeit verbunden: <b>@${esc(k.username)}</b> – du kannst unten neu verbinden.</p>` : ""}
+<div style="${stil}"><b>1. Meta-App anlegen</b> (einmalig, ca. 5 Min.)
+<ol style="line-height:1.6;padding-left:20px">
+<li>Instagram-Konto auf <b>Creator</b> stellen: Instagram → Einstellungen → Kontotyp und Tools → Zu professionellem Konto wechseln → Creator.</li>
+<li><a style="color:#ffb040" href="https://developers.facebook.com/apps/creation/" target="_blank">Hier tippen: App erstellen</a> → Name „Sentinel“ → Anwendungsfall <b>„Nachrichten und Inhalte auf Instagram verwalten“</b> → Weiter bis „App erstellen“.</li>
+<li>Links <b>„Instagram“ → „API-Einrichtung mit Instagram-Login“</b> öffnen.</li>
+<li>Bei <b>„Business-Login einrichten“</b> als Weiterleitungs-URL das hier einfügen und speichern:${kopier(cb)}</li>
+<li>Dein Sentinel-Instagram-Konto unter <b>„App-Rollen → Rollen → Instagram-Tester hinzufügen“</b> eintragen und in der Instagram-App unter Einstellungen → Apps und Websites → Tester-Einladungen annehmen.</li>
+</ol></div>
+<div style="${stil}"><b>2. App-Daten eintragen</b> – stehen auf derselben Seite unter „Instagram-App-ID“ und „Instagram-App-Geheimcode“ (auf „Anzeigen“ tippen):
+<form method="post"><input name="app_id" inputmode="numeric" placeholder="Instagram-App-ID" value="${esc(app ? app.app_id : "")}" style="width:100%;margin:6px 0;background:#111;color:#eee;border:1px solid #333;border-radius:8px;padding:10px">
+<input name="app_secret" type="password" placeholder="Instagram-App-Geheimcode" style="width:100%;margin:6px 0;background:#111;color:#eee;border:1px solid #333;border-radius:8px;padding:10px">
+<button style="${BTN}">Speichern</button></form>${app ? "<p>✅ Gespeichert.</p>" : ""}</div>
+<div style="${stil};${app ? "" : "opacity:.4"}"><b>3. Verbinden</b> – ein Tipp, bei Instagram anmelden, „Zulassen“:
+<p>${app ? `<a href="${auth}" style="${BTN};display:inline-block;text-decoration:none">📸 Mit Instagram verbinden</a>` : "(erst Schritt 2)"}</p></div>
+<details style="${stil}"><summary>Notweg: Token direkt einfügen</summary><form method="post"><textarea name="token" rows="4" style="width:100%;background:#111;color:#eee;border:1px solid #333;border-radius:8px;padding:8px" placeholder="IGAA…"></textarea><button style="${BTN}">Verbinden</button></form></details>`);
   }
   if (url.pathname === "/admin/instagram-post") {
     const id = Number(url.searchParams.get("id")), a = url.searchParams.get("a");
@@ -169,4 +195,30 @@ export async function igTakt(env, basis, taeglich) {
 async function igFehler(env, x, msg) {
   await env.DB.prepare("UPDATE ig_posts SET status = 'fehler', fehler = ? WHERE id = ?").bind(String(msg || "unbekannt").slice(0, 300), x.id).run();
   await tg(env, `❌ Instagram-Beitrag (${zeitText(x.zeit)}) ging nicht: ${msg || "unbekannt"}`);
+}
+
+async function kontoSpeichern(env, token, me) {
+  let lang = token, ablauf = Date.now() + 55 * 86400000;
+  const t = await fetch(`https://graph.instagram.com/refresh_access_token?grant_type=ig_refresh_token&access_token=${encodeURIComponent(token)}`).then(x => x.json()).catch(() => null);
+  if (t && t.access_token) { lang = t.access_token; ablauf = Date.now() + (t.expires_in || 5184000) * 1000 - 5 * 86400000; }
+  await env.DB.prepare("INSERT INTO ig_konto (id, token, ig_id, username, ablauf) VALUES (1, ?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET token = excluded.token, ig_id = excluded.ig_id, username = excluded.username, ablauf = excluded.ablauf").bind(lang, String(me.user_id), me.username || "", ablauf).run();
+}
+
+// ---------- Rückkehr von Instagram nach „Zulassen“ (OAuth) ----------
+export async function igCallback(env, url) {
+  if (url.searchParams.get("state") !== await signatur(env, "ig-state")) return seite("Ungültiger Link", "", 403);
+  if (url.searchParams.get("error")) return seite("❌ Abgebrochen", `<p>${esc(url.searchParams.get("error_description") || "Instagram hat die Verbindung nicht erlaubt.")}</p>`, 400);
+  const app = await env.DB.prepare("SELECT * FROM ig_app WHERE id = 1").first();
+  if (!app) return seite("❌ App-Daten fehlen", "", 400);
+  const form = new URLSearchParams({ client_id: app.app_id, client_secret: app.app_secret, grant_type: "authorization_code", redirect_uri: `${url.origin}/ig/callback`, code: String(url.searchParams.get("code") || "").replace(/#_$/, "") });
+  const kurz = await fetch("https://api.instagram.com/oauth/access_token", { method: "POST", body: form }).then(x => x.json()).catch(e => ({ error_message: e.message }));
+  const k = kurz && (kurz.access_token ? kurz : kurz.data && kurz.data[0]);
+  if (!k || !k.access_token) return seite("❌ Verbinden ging nicht", `<p>${esc((kurz && (kurz.error_message || kurz.error && kurz.error.message)) || "unbekannt")}</p><p>Meist: Weiterleitungs-URL nicht gespeichert oder Konto nicht als Tester bestätigt.</p>`, 400);
+  const lang = await fetch(`https://graph.instagram.com/access_token?grant_type=ig_exchange_token&client_secret=${encodeURIComponent(app.app_secret)}&access_token=${encodeURIComponent(k.access_token)}`).then(x => x.json()).catch(() => null);
+  const token = lang && lang.access_token ? lang.access_token : k.access_token;
+  const me = await fetch(`${GRAPH}/me?fields=user_id,username&access_token=${encodeURIComponent(token)}`).then(x => x.json()).catch(() => null);
+  if (!me || !me.user_id) return seite("❌ Konto nicht lesbar", "", 400);
+  await env.DB.prepare("INSERT INTO ig_konto (id, token, ig_id, username, ablauf) VALUES (1, ?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET token = excluded.token, ig_id = excluded.ig_id, username = excluded.username, ablauf = excluded.ablauf").bind(token, String(me.user_id), me.username || "", Date.now() + ((lang && lang.expires_in) || 5184000) * 1000 - 5 * 86400000).run();
+  await tg(env, `✅ Instagram verbunden: @${me.username}. Sentinel kann jetzt posten.`);
+  return seite("✅ Verbunden!", `<p>Sentinel postet jetzt für <b>@${esc(me.username)}</b>. Du kannst dieses Fenster schließen.</p>`);
 }
