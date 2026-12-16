@@ -734,6 +734,20 @@ public class SentinelVoicePlugin extends Plugin implements RecognitionListener {
     }
 
     @PluginMethod
+    public void webVollbild(PluginCall call) {
+        String url = call.getString("url", "");
+        if (!url.startsWith("https://") && !url.startsWith("http://")) { call.reject("Nur Webadressen"); return; }
+        Intent i = new Intent(getContext(), WebVollbild.class); i.putExtra("url", url); i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        try { getContext().startActivity(i); call.resolve(); } catch (Exception e) { call.reject("Ging nicht: " + e.getMessage()); }
+    }
+
+    @PluginMethod
+    public void webVollbildZu(PluginCall call) {
+        WebVollbild w = WebVollbild.offen; if (w != null) w.runOnUiThread(w::finish);
+        call.resolve();
+    }
+
+    @PluginMethod
     public void kameraBild(PluginCall call) {
         String url = call.getString("url", "");
         KameraGrabber.holen(getContext(), url, new KameraGrabber.Fertig() {

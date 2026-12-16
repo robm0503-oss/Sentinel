@@ -1950,6 +1950,8 @@ body.ohneText #say { display: none; }
   function zurueckHolen(ms) { setTimeout(() => { if (SV && SV.bringToFront) SV.bringToFront().then(() => elog("Wieder im Vordergrund")).catch(() => {}); }, ms); }
   // Webseite (z. B. Live-Webcam) bildschirmfüllend in der App – ohne YouTube, ohne Umweg über den Browser
   function webVollbild(url) {
+    // In der App: eigenes Vollbild-Fenster (Webcam-Seiten verbieten oft das Einbetten per iframe → „Seitenfehler“)
+    if (NATIVE && SV && SV.webVollbild) { if (url) { SV.webVollbild({ url }).catch(() => {}); return; } SV.webVollbildZu().catch(() => {}); }
     let box = document.getElementById("webBox"); if (box) box.remove();
     if (!url) { try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) {} return; }
     box = document.createElement("div"); box.id = "webBox";
@@ -3766,7 +3768,7 @@ ${zeile("Menschen", ich.menschen)}`;
             return ok(`${j.neu ? "Veröffentlicht" : "Aktualisiert"}: ${j.url} (slug ${j.slug}) – läuft im Vollbild${tgReady() ? ", Link ist per Telegram raus" : ""}. Sag kurz den Link, frag, was geändert werden soll, und biete an: eigene Domain später verbinden. Code NICHT vorlesen.`);
           } catch (e) { return fail(e.message); }
         }
-        case "webcam_vollbild": { const u = String(inp.url || ""); if (!/^https:\/\//.test(u)) return fail("Nur https-Links."); webVollbild(u); return ok("Läuft im Vollbild. Zeigt die Seite nichts an (manche Anbieter erlauben das Einbetten nicht), unten rechts gibt es „Im Browser öffnen“ – oder nimm sofort eine andere Kamera."); }
+        case "webcam_vollbild": { const u = String(inp.url || ""); if (!/^https:\/\//.test(u)) return fail("Nur https-Links."); webVollbild(u); return ok("Läuft im Vollbild (✕ oben rechts schließt). Ist die Kamera offline oder die Seite leer, sag Bescheid – dann nehme ich sofort eine andere."); }
         case "youtube_abspielen": {
           if (/web\s?cam|live\s?cam|kamera/i.test(aktuelleFrage)) return fail("Für Webcams KEIN YouTube (Werbung). Such eine offizielle Live-Webcam ohne YouTube (Stadt, Tourismus, Panomax, Feratel, Webcam-Portal) und zeig ihre Seite mit webcam_vollbild.");
           const id = (String(inp.url || "").match(/(?:v=|youtu\.be\/|embed\/|shorts\/)([\w-]{11})/) || [])[1];
