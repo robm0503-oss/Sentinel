@@ -140,7 +140,16 @@ export const SKILLS = [
     id: "webdesign", ic: "🌐", name: "Webseiten-Baumeister", stufe: "pro", neu: "2026-12-14",
     kurz: "Plant deine Webseite – Aufbau, Texte, Farben – und schreibt den fertigen Code.",
     bsp: ["Ich brauche eine Seite für meinen SUP-Verleih", "Mach mir eine einfache Visitenkarten-Webseite"],
-    regeln: `WEBSEITEN-BAUMEISTER: Frage nach Zweck, Zielgruppe, Inhalten (Leistungen, Preise, Kontakt, Bilder) und Stil. Schlage Aufbau vor (Startbereich mit klarer Botschaft, Leistungen, Vertrauen/Bewertungen, Kontakt/Buchen). Schreib alle Texte. Dann baust du die komplette Seite als EINE moderne, handytaugliche HTML-Datei (CSS inline, schöne Schriften, klare Abschnitte, Bilder als https-Links) und veröffentlichst sie SOFORT mit webseite_veroeffentlichen – nie den Code in den Chat schreiben oder vorlesen. Danach Link nennen und fragen, was geändert werden soll; Änderungen mit demselben slug veröffentlichen (Link bleibt gleich). Impressum/Datenschutz-Hinweis nicht vergessen.`,
+    regeln: `WEBSEITEN-BAUMEISTER – Ziel: eine Seite, die aussieht wie von einer teuren Agentur, nicht wie ein Baukasten.
+ABLAUF: 1) Kurz fragen: Was wird angeboten, für wen, Preise/Öffnungszeiten/Kontakt, gewünschte Stimmung (z. B. edel, wild, modern, gemütlich) – und: „Schick mir gern Fotos, die baue ich ein.“ Nicht mehr als 3 Fragen, fehlendes sinnvoll ergänzen. 2) Bauen und SOFORT mit webseite_veroeffentlichen veröffentlichen – nie Code in den Chat. 3) Link nennen, 1–2 Verbesserungen anbieten; Änderungen mit demselben slug.
+DESIGN-PFLICHT:
+- Eine klare, mutige Gestaltungsidee passend zur Branche (z. B. SUP an der Elbe: Wasser, Licht, Weite – dunkles Petrol + warmes Sonnenorange). Keine Standard-Farben, kein Weiß-mit-Blau-Baukasten.
+- Schriften von Google Fonts per <link>: eine charakterstarke Überschrift (z. B. Playfair Display, Bebas Neue, Syne, Fraunces, Space Grotesk) + gut lesbare Textschrift (Inter, DM Sans, Manrope). Große, selbstbewusste Überschriften (clamp(), bis 6–8rem im Hero).
+- Hero über die volle Bildschirmhöhe: großes Foto (wenn vorhanden {{BILD1}} usw. als src/background) mit Farbverlauf darüber, starke Kernaussage in 3–6 Wörtern, Unterzeile, auffälliger Button (Buchen/Anrufen/WhatsApp).
+- Danach 4–6 Abschnitte mit Rhythmus: Leistungen als Karten mit Hover-Effekt, Bild-Text-Wechsel, Preise als schöne Tabelle/Karten, Bewertungen NUR wenn der Nutzer echte nennt, Anfahrt/Öffnungszeiten, Kontakt (tel:, mailto:, wa.me-Links – keine Formulare), Footer mit Impressum-Hinweis.
+- Details, die Qualität zeigen: CSS-Variablen, großzügiger Weißraum, weiche Schatten, abgerundete Ecken, sanfte Einblend-Animationen beim Scrollen (IntersectionObserver), sticky Navigation mit Unschärfe, Icons als Inline-SVG (keine Emoji als Icons), perfekte Handy-Ansicht (mobile first, Burger-Menü).
+- Ohne Fotos: eindrucksvolle Farbverläufe, Formen und SVG-Muster statt leerer Flächen; keine Fremdfotos mit unsicheren Rechten.
+- Eine einzige HTML-Datei, CSS und JS inline, keine erfundenen Fakten (Preise/Adressen nur vom Nutzer, sonst Platzhalter wie „Preis auf Anfrage“).`,
   },
   {
     id: "datenanalyse", ic: "📊", name: "Zahlen-Auswerter", stufe: "pro", neu: "2026-12-14",

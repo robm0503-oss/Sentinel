@@ -167,7 +167,9 @@ async function chat(req, env, uid) {
   }
   const model = modellWaehlen(u, body.model);
   const tools = (body.tools || []).filter(t => st.suche || !String(t.type || "").startsWith("web_search"));
-  const anfrage = { ...body, model, max_tokens: Math.min(Number(body.max_tokens) || 1000, st.maxTokens), ...(tools.length ? { tools } : { tools: undefined }) };
+  const grossErlaubt = body.sentinel_gross && (u.vip || ["plus", "pro", "business"].includes(u.tier)); // Webseiten bauen braucht lange Antworten
+  delete body.sentinel_gross;
+  const anfrage = { ...body, model, max_tokens: Math.min(Number(body.max_tokens) || 1000, grossErlaubt ? 16000 : st.maxTokens), ...(tools.length ? { tools } : { tools: undefined }) };
   if (!anfrage.tools) delete anfrage.tools;
   const r = await fetch("https://api.anthropic.com/v1/messages", {
     method: "POST",

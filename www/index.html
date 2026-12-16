@@ -2487,10 +2487,12 @@ Offene Punkte: ${fehlt.join("; ")}.`;
     if (anhang.art === "bild") t.src = "data:image/jpeg;base64," + anhang.data; else t.removeAttribute("src");
     $("anhangName").textContent = (anhang.art === "bild" ? "📷 " : "📄 ") + anhang.name + " – sag oder schreib, was ich damit machen soll";
   }
+  const seitenBilder = []; // angehängte Fotos dieser Sitzung – für Webseiten als {{BILD1}} … nutzbar
   function anhangBloecke() { // für die Nachricht ans Gehirn – danach ist der Anhang verbraucht
     const a = anhang; anhang = null; anhangZeigen();
     if (!a) return [];
-    if (a.art === "bild") return [{ type: "image", source: { type: "base64", media_type: a.mime, data: a.data } }, { type: "text", text: "(Angehängtes Foto „" + a.name + "“. Mit bild_erstellen und bearbeiten=true kannst du es verändern.)" }];
+    if (a.art === "bild") { seitenBilder.push({ mime: a.mime, data: a.data, name: a.name }); if (seitenBilder.length > 10) seitenBilder.shift(); a.platz = "{{BILD" + seitenBilder.length + "}}"; }
+    if (a.art === "bild") return [{ type: "image", source: { type: "base64", media_type: a.mime, data: a.data } }, { type: "text", text: "(Angehängtes Foto „" + a.name + "“ – für Webseiten als " + (a.platz || "") + " einsetzbar. Mit bild_erstellen und bearbeiten=true kannst du es verändern.)" }];
     if (a.art === "pdf") return [{ type: "document", source: { type: "base64", media_type: "application/pdf", data: a.data }, title: a.name }];
     return [{ type: "text", text: "Angehängte Datei „" + a.name + "“:\n" + a.text }];
   }
@@ -3752,7 +3754,10 @@ ${zeile("Menschen", ich.menschen)}`;
         }
         case "webseite_veroeffentlichen": {
           try {
-            const r = await fetch(serverUrl() + "/v1/seite", { method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + uid, ...(cfg.key ? { "x-eigener-key": "1" } : {}) }, body: JSON.stringify({ titel: inp.titel, html: inp.html, slug: inp.slug || "" }) });
+            let html = String(inp.html || "");
+            const klein = b => new Promise(res => { const im = new Image(); im.onload = () => { const f = Math.min(1, 1400 / Math.max(im.width, im.height)); const c = document.createElement("canvas"); c.width = Math.round(im.width * f); c.height = Math.round(im.height * f); c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); res(c.toDataURL("image/jpeg", 0.72)); }; im.onerror = () => res("data:" + b.mime + ";base64," + b.data); im.src = "data:" + b.mime + ";base64," + b.data; });
+            for (let i = seitenBilder.length; i >= 1; i--) if (html.includes("{{BILD" + i + "}}")) html = html.split("{{BILD" + i + "}}").join(await klein(seitenBilder[i - 1]));
+            const r = await fetch(serverUrl() + "/v1/seite", { method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + uid, ...(cfg.key ? { "x-eigener-key": "1" } : {}) }, body: JSON.stringify({ titel: inp.titel, html, slug: inp.slug || "" }) });
             const j = await r.json().catch(() => ({}));
             if (!r.ok) return fail((j.error && j.error.message) || "Veröffentlichen ging nicht (" + r.status + ")");
             cfg.seiten = Object.assign({}, cfg.seiten, { [j.slug]: { titel: inp.titel, url: j.url, am: Date.now() } }); saveCfg();
@@ -4254,7 +4259,9 @@ ${zeile("Menschen", ich.menschen)}`;
   const SCHWER_RE = /\b(warum|wieso|weshalb|erklär|erklaer|wie funktioniert|was bedeutet|unterschied|vergleich|vor- und nachteil|soll ich|was meinst du|rat|tipp|hilf mir|problem|plan|planen|strategie|idee|ideen|überleg|ueberleg|analys|rechne|berechne|schreib|formulier|text für|brief|mail|rezept|kochen|backen|essensplan|nächste woche|abnehmen|ernährung|geschichte|witz|gedicht|trading|steuer|recht|vertrag|code|programm|erstell|lebenslauf|bewerbung|dokument|anschreiben|präsentation|zusammenfass|flug|reise|urlaub|hausaufgabe)\w*/i;
   let lastSonnet = 0;
   const budgetEuro = () => (kosten.monat === monat() ? kosten.usd : 0) * 0.92; // grob in Euro
+  const WEB_RE = /\b(webseite|website|homepage|landing ?page|internetseite|onlineshop|online-shop)\b/i;
   function gehirnFuer(text, img) {
+    if (WEB_RE.test(text) && budgetEuro() < (cfg.budget || 10) * 0.8) return SONNET; // Design braucht das starke Gehirn
     const knapp = budgetEuro() >= (cfg.budget || 10) * 0.8;
     if (cfg.model !== "auto") return knapp ? HAIKU : cfg.model;
     if (knapp) return HAIKU;
@@ -4298,7 +4305,8 @@ ${zeile("Menschen", ich.menschen)}`;
       try {
         const sys = systemBlocks();
         if (cfg.model === "auto" && model === HAIKU && !hochgestuft && sonnetMoeglich() && Array.isArray(sys)) sys.push({ type: "text", text: "Wenn diese Frage echtes Nachdenken, Planen, Erklären oder einen längeren Text braucht, antworte NUR mit [hoch] und sonst nichts. Einfache Dinge erledigst du direkt." });
-        data = await api({ model, max_tokens: 4000, system: sys, tools: tools(), messages: work, ...(ersteAnfrage ? {} : { sentinel_folge: true }) });
+        const gross = WEB_RE.test(userText);
+        data = await api({ model, max_tokens: gross ? 16000 : 4000, system: sys, tools: tools(), messages: work, ...(gross ? { sentinel_gross: true } : {}), ...(ersteAnfrage ? {} : { sentinel_folge: true }) });
         ersteAnfrage = false;
       } catch (e) {
         if (e.kind === "search" && cfg.search) { cfg.search = false; saveCfg(); note("Websuche ist für deinen API-Key nicht freigeschaltet. Sie ist jetzt aus.", 6000); round--; continue; }

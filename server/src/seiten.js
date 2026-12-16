@@ -2,7 +2,7 @@
 // Schutz: nur Pro/Business/VIP (bzw. eigener Key), max. 10 Seiten à 400 KB, keine Formulare (form-action 'none'), Hinweis-Leiste unten.
 const json = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { "content-type": "application/json", "access-control-allow-origin": "*" } });
 const fehler = (s, m) => json({ error: { type: "seite", message: m } }, s);
-const MAX = 400 * 1024;
+const MAX = 1800 * 1024; // D1-Zeile bleibt unter 2 MB – reicht für ~8 eingebettete Fotos
 
 export async function seitenApi(req, env, u, url) {
   const darf = u.vip || ["pro", "business"].includes(u.tier) || req.headers.get("x-eigener-key") === "1";
@@ -15,7 +15,7 @@ export async function seitenApi(req, env, u, url) {
   if (!darf) return fehler(403, "Webseiten veröffentlichen gibt es ab Pro.");
   const html = String(b.html || "");
   if (!/<html|<body|<!doctype/i.test(html)) return fehler(400, "Das ist keine vollständige HTML-Seite.");
-  if (html.length > MAX) return fehler(413, "Seite zu groß (max. 400 KB) – Bilder als Links statt eingebettet.");
+  if (html.length > MAX) return fehler(413, "Seite zu groß (max. 1,8 MB) – weniger oder kleinere Fotos verwenden.");
   if (/<form[\s>]/i.test(html) && /type\s*=\s*["']?password/i.test(html)) return fehler(400, "Seiten mit Passwort-Feldern werden nicht veröffentlicht.");
   const titel = String(b.titel || "Meine Seite").slice(0, 80);
   let slug = String(b.slug || "").toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, 40);
