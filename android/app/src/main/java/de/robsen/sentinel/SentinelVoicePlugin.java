@@ -234,7 +234,7 @@ public class SentinelVoicePlugin extends Plugin implements RecognitionListener {
             recognizer = neuerErkenner();
             recognizer.setRecognitionListener(this);
             muteBeepIfWanted();
-            recognizer.startListening(intent());
+            recognizer.startListening(demoIntent());
             listening = true;
         } catch (Exception e) {
             listening = false;
@@ -281,7 +281,67 @@ public class SentinelVoicePlugin extends Plugin implements RecognitionListener {
         notifyListeners("erkenner", new JSObject().put("art", "google").put("grund", grund));
     }
 
+    // Demo-Aufnahme läuft: Sentinel hält das Mikro selbst und reicht den Ton an die Erkennung weiter (ab Android 13).
+    private android.os.ParcelFileDescriptor demoLese;
+    private Intent demoIntent() {
+        if (Build.VERSION.SDK_INT < 33 || DemoAufnahme.aktiv == null) return intent();
+        try {
+            android.os.ParcelFileDescriptor[] p = android.os.ParcelFileDescriptor.createPipe();
+            Intent i = new Intent(intent());
+            i.putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE, p[0]);
+            i.putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE_CHANNEL_COUNT, 1);
+            i.putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE_ENCODING, android.media.AudioFormat.ENCODING_PCM_16BIT);
+            i.putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE_SAMPLING_RATE, DemoAufnahme.RATE);
+            DemoAufnahme.aktiv.pipeOeffnen(p[1]);
+            demoLese = p[0];
+            return i;
+        } catch (Exception e) { return intent(); }
+    }
+    private void demoPipeZu() {
+        if (Build.VERSION.SDK_INT >= 29 && DemoAufnahme.aktiv != null) DemoAufnahme.aktiv.pipeSchliessen();
+        if (demoLese != null) { try { demoLese.close(); } catch (Exception ignored) {} demoLese = null; }
+    }
+
+    private DemoAufnahme demo;
+    @PluginMethod
+    public void demoStart(PluginCall call) {
+        if (Build.VERSION.SDK_INT < 29) { call.reject("Die Aufnahme geht erst ab Android 10."); return; }
+        if (getPermissionState("mic") != PermissionState.GRANTED) { call.reject("Mikrofon-Erlaubnis fehlt."); return; }
+        getActivity().runOnUiThread(() -> {
+            try {
+                if (demo != null) { call.resolve(new JSObject().put("aktiv", true)); return; }
+                DemoAufnahme d = new DemoAufnahme(getActivity());
+                d.start();
+                demo = d;
+                // laufende Zuhör-Runde neu starten, damit sie ab jetzt über Sentinels Mikro läuft
+                if (listening) { listening = false; destroyRecognizer(); restart(300); }
+                main.postDelayed(() -> { if (demo == d) demoStoppIntern(null); }, 10 * 60 * 1000);
+                call.resolve(new JSObject().put("aktiv", true).put("erkennerTon", Build.VERSION.SDK_INT >= 33));
+            } catch (Exception e) { call.reject("Aufnahme ging nicht: " + e.getMessage()); }
+        });
+    }
+    @PluginMethod
+    public void demoStopp(PluginCall call) { demoStoppIntern(call); }
+    private void demoStoppIntern(PluginCall call) {
+        final DemoAufnahme d = demo;
+        demo = null;
+        if (d == null) { if (call != null) call.reject("Es läuft keine Aufnahme."); return; }
+        main.post(() -> { if (listening) { listening = false; destroyRecognizer(); restart(600); } });
+        new Thread(() -> {
+            try {
+                long sek = (System.currentTimeMillis() - d.startMs) / 1000;
+                String uri = d.stopp();
+                JSObject r = new JSObject().put("uri", uri).put("sekunden", sek);
+                if (call != null) call.resolve(r); else notifyListeners("demoFertig", r);
+            } catch (Exception e) {
+                if (call != null) call.reject("Speichern ging nicht: " + e.getMessage());
+                else notifyListeners("demoFertig", new JSObject().put("fehler", String.valueOf(e.getMessage())));
+            }
+        }).start();
+    }
+
     private void destroyRecognizer() {
+        demoPipeZu();
         if (recognizer != null) {
             try { recognizer.cancel(); } catch (Exception ignored) {}
             try { recognizer.destroy(); } catch (Exception ignored) {}

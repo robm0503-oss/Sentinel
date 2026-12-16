@@ -871,6 +871,19 @@ body.ohneText #say { display: none; }
   function show(text, dim = false) { sayEl.textContent = text; sayEl.classList.toggle("dim", dim); }
   function status(t) { statusEl.textContent = "SENTINEL · " + t; }
   let hintTimer = null;
+  // Demo-Aufnahme (roter Punkt oben links, Antippen = Stopp)
+  function demoPunkt(an) {
+    let d = document.getElementById("demoPunkt");
+    if (!an) { if (d) d.remove(); return; }
+    if (d) return;
+    d = document.createElement("button");
+    d.id = "demoPunkt"; d.type = "button"; d.textContent = "● REC";
+    d.style.cssText = "position:fixed;top:calc(env(safe-area-inset-top,0px) + 8px);left:8px;z-index:90;background:rgba(0,0,0,.55);color:#ff3b30;border:1px solid #ff3b30;border-radius:14px;padding:4px 10px;font:700 13px system-ui";
+    d.addEventListener("click", async () => { try { const r = await demoStopp(); note(`🎬 Gespeichert (${r.sekunden} s) – Galerie → Filme/Sentinel`, 6000); } catch (e) { note(String(e.message || e), 5000); } });
+    document.body.append(d);
+  }
+  async function demoStart() { const r = await SV.demoStart(); demoPunkt(true); return r; }
+  async function demoStopp() { demoPunkt(false); note("🎬 Speichere Video …", 0); const r = await SV.demoStopp(); note("", 0); return r; }
   function note(t, ms = 0) { hint.textContent = t; hint.hidden = !t; clearTimeout(hintTimer); if (t && ms) hintTimer = setTimeout(() => { hint.hidden = true; }, ms); }
 
   // ================= BERÜHRUNG =================
@@ -1361,6 +1374,7 @@ body.ohneText #say { display: none; }
       }
       elog("Ohren: " + (ERRNAME[c] || ("Fehler " + c)) + (ev && ev.message ? " " + ev.message : ""));
     });
+    SV.addListener("demoFertig", ev => { demoPunkt(false); note(ev && ev.uri ? "🎬 Aufnahme gespeichert (10 Min. Maximum) – Galerie → Filme/Sentinel" : "Aufnahme ging nicht: " + (ev && ev.fehler || ""), 7000); });
     SV.addListener("musik", ev => { musikLaeuft = !!(ev && ev.aktiv); lastReady = Date.now(); elog(musikLaeuft ? "Musik läuft – Ohren machen Pause (antippen zum Reden)" : "Musik aus – ich höre wieder zu"); if (!busy && !speaking) status(musikLaeuft ? "Musik läuft" : "hört zu"); });
     SV.addListener("erkenner", ev => elog(ev && ev.art === "geraet" ? "Ohren: Erkennung direkt auf dem Gerät (ohne Piepton)" : "Ohren: Google-Erkennung" + (ev && ev.grund ? " – Geräte-Erkennung ging nicht (" + ev.grund + ")" : "")));
     SV.addListener("ttsDone", ev => { const f = ttsWait[ev && ev.id]; if (f) { delete ttsWait[ev.id]; f(); } });
@@ -3414,6 +3428,7 @@ ${zeile("Menschen", ich.menschen)}`;
     if (NATIVE && SV) t.push(
       { name: "app_oeffnen", description: "Öffnet eine auf dem Tablet installierte App über ihren Namen, z. B. Netflix, Spotify, Kamera, Einstellungen. zurueck=true: nach ein paar Sekunden kommst du selbst wieder in den Vordergrund (für Dinge, die im Hintergrund weiterlaufen, z. B. Spotify-Musik). zurueck=false, wenn man die App anschauen will (Netflix, Maps).",
         input_schema: obj({ app: { type: "string" }, zurueck: { type: "boolean" } }, ["app"]) },
+      { name: "demo_aufnahme", description: "Nimmt ein Video von dir selbst auf – dein Bildschirm, die Stimme des Nutzers und deine Stimme – z. B. für Werbe- und Skill-Videos auf Instagram. Ohne Bildschirmrekorder (der blockiert das Mikro). start = Aufnahme läuft (roter Punkt oben links, Antippen stoppt); stopp = speichert das Video in der Galerie (Filme/Sentinel). Bei „Aufnahme starten/stoppen“, „nimm das auf“, „Werbevideo aufnehmen“. Nach dem Start nur kurz „Läuft“ sagen. Aufgenommen wird nur Sentinels eigenes Fenster (andere Apps nicht).", input_schema: obj({ aktion: { type: "string", enum: ["start", "stopp"] } }, ["aktion"]) },
       { name: "webseite_veroeffentlichen", description: "Veröffentlicht eine Webseite, die du gebaut hast, SOFORT im Internet (eigene Adresse, z. B. …/s/sup-verleih-ab12) und zeigt sie im Vollbild. html = die KOMPLETTE Seite als eine Datei (<!doctype html>…, CSS inline, handytauglich, Bilder als https-Links, keine Formulare mit Passwörtern). slug = Adresse einer früheren Seite, um sie zu ÄNDERN (gleicher Link). Niemals den Code vorlesen oder in den Chat schreiben – immer veröffentlichen und den Link nennen.", input_schema: obj({ titel: { type: "string" }, html: { type: "string" }, slug: { type: "string" } }, ["titel", "html"]) },
       { name: "webcam_vollbild", description: "Zeigt eine Webseite – vor allem eine öffentliche LIVE-WEBCAM – sofort bildschirmfüllend in der App (kein YouTube, keine Werbung von YouTube, kein Umweg). url = die direkte Seite der Kamera bzw. ihr Einbettungs-/Player-Link (nicht eine Suchergebnis- oder Übersichtsseite). Mit „Mach das aus“ oder ✕ schließen.", input_schema: obj({ url: { type: "string" } }, ["url"]) },
       { name: "youtube_abspielen", description: "Spielt ein YouTube-Video oder Lied direkt ab (NICHT für Webcams – dafür webcam_vollbild) – klein in deinem Gesicht oder mit vollbild=true bildschirmfüllend (für Webcams, Filme, Livestreams). Vorher mit der Websuche den passenden Link youtube.com/watch?v=… finden. url = dieser Link.",
@@ -3767,6 +3782,13 @@ ${zeile("Menschen", ich.menschen)}`;
             if (tgReady()) tgText("🌐 " + inp.titel + "\n" + j.url).catch(() => {});
             return ok(`${j.neu ? "Veröffentlicht" : "Aktualisiert"}: ${j.url} (slug ${j.slug}) – läuft im Vollbild${tgReady() ? ", Link ist per Telegram raus" : ""}. Sag kurz den Link, frag, was geändert werden soll, und biete an: eigene Domain später verbinden. Code NICHT vorlesen.`);
           } catch (e) { return fail(e.message); }
+        }
+        case "demo_aufnahme": {
+          if (!(NATIVE && SV && SV.demoStart)) return fail("Geht nur in der App.");
+          try {
+            if (inp.aktion === "stopp") { const r = await demoStopp(); return ok(`Gespeichert (${r.sekunden || "?"} s) in der Galerie unter Filme/Sentinel.`); }
+            await demoStart(); return ok("Aufnahme läuft. Sag nur kurz „Läuft“. Stoppen: „Aufnahme stoppen“ oder roten Punkt antippen.");
+          } catch (e) { return fail(String(e && e.message || e)); }
         }
         case "webcam_vollbild": { const u = String(inp.url || ""); if (!/^https:\/\//.test(u)) return fail("Nur https-Links."); webVollbild(u); return ok("Läuft im Vollbild (✕ oben rechts schließt). Ist die Kamera offline oder die Seite leer, sag Bescheid – dann nehme ich sofort eine andere."); }
         case "youtube_abspielen": {
