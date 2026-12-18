@@ -600,7 +600,7 @@ body.ohneText #say { display: none; }
   // ================= SPEICHER (nur auf diesem Tablet) =================
   const store = {
     get(k, d) { try { const v = localStorage.getItem("sentinel." + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
-    set(k, v) { try { localStorage.setItem("sentinel." + k, JSON.stringify(v)); } catch (e) {} },
+    set(k, v) { if (window.__sicherungLaeuft) return; try { localStorage.setItem("sentinel." + k, JSON.stringify(v)); } catch (e) {} },
   };
   const cfg = Object.assign({ key: "", model: "claude-haiku-5-5", ort: "", limit: 300, search: true, wake: true, look: true, engine: "vosk", wakeExtra: "", voskUrl: "", ear: true, eye: true, haUrl: "", haToken: "", tgToken: "", tgChat: "", akku: false, akkuMin: 15, akkuMax: 100, akkuOn: "", akkuOff: "", night: false, nightFrom: "22:30", nightTo: "06:30" }, store.get("cfg", {}));
   if (cfg.schwarm === undefined) cfg.schwarm = true; // Schwarmwissen ist von Anfang an an (abschaltbar)
@@ -5157,8 +5157,15 @@ Antworte nur mit einem JSON-Objekt mit genau diesen Feldern: {"name": "", "fakte
   function sicherungEinspielen(text) {
     let d; try { d = JSON.parse(String(text).trim()); } catch (e) { note("Das ist keine gültige Sicherung.", 5000); return; }
     if (!d || !d.sentinelSicherung || !d.daten) { note("Das ist keine Sentinel-Sicherung.", 5000); return; }
+    // Ab jetzt nichts Altes mehr speichern – sonst überschreibt ein laufender Timer die geladene Sicherung (z. B. den API-Key)
+    window.__sicherungLaeuft = true;
     for (const [k, v] of Object.entries(d.daten)) if (k.startsWith("sentinel.") && !NICHT_SICHERN.has(k)) localStorage.setItem(k, v);
-    note("Sicherung geladen – ich starte neu.", 2500); setTimeout(() => location.reload(), 1500);
+    localStorage.removeItem("sentinel.aboStand");
+    let neu = {}; try { neu = JSON.parse(d.daten["sentinel.cfg"] || "{}") || {}; } catch (e) {}
+    Object.assign(cfg, neu);
+    const mitKey = /^sk-ant-/.test(neu.key || "");
+    note(mitKey ? "🔑 Sicherung mit deinem Key geladen – alles frei. Ich starte neu …" : "Sicherung geladen (ohne API-Key) – ich starte neu …", 3000);
+    setTimeout(() => location.reload(), mitKey ? 1200 : 1800);
   }
   $("sicherungSenden").addEventListener("click", async () => {
     const json = sicherungErstellen(), name = "sentinel-sicherung-" + heute() + ".json";
