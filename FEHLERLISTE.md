@@ -91,6 +91,8 @@ Robsen schickt tagsüber alles rein, abends wird gefixt und gesammelt hochgelade
 - Neuheiten-Regel: Bei jeder neuen Funktion APP_VERSION erhöhen und in NEUHEITEN eintragen → Sentinel fragt beim nächsten Öffnen „Möchtest du meine neuen Funktionen kennenlernen?“
 
 ## Erledigt
+- 18.12. Zeigen wie Skydive: leuchtender, pulsierender Kreis + Hinweis-Blase über dem richtigen Knopf in fremden Apps (nur mit Gerätesteuerung, also nicht im Store-Build). Verschwindet, sobald getippt wurde.
+- 18.12. Bewerbungs-Coach mit Speicher + link_lesen; Bewerbungs-Design; Sicherung-laden-Fix (Key wurde überschrieben).
 - 16.12. Video-Cutter: „Schneid mein Video zusammen“ → Galerie wählen, Sentinel sieht Vorschaubilder, schneidet die besten Stellen (Media3 Transformer) → Filme/Sentinel. Fürs Update 2.5.
 - 16.12. Demo-Aufnahme: Sentinel nimmt sich selbst auf (Bild + Mikro), weil der Samsung-Rekorder das Mikro blockiert. „Aufnahme starten/stoppen“, roter Punkt, Galerie → Filme/Sentinel. Fürs Update 2.5.
 - 15.12.: Webseiten werden sofort veröffentlicht (Server /s/<name>, ab Pro bzw. eigener Key, max. 10 Seiten, keine Passwort-Formulare, Melde-Link), Vollbild + Link per Telegram

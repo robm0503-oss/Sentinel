@@ -616,6 +616,8 @@ public class SentinelVoicePlugin extends Plugin implements RecognitionListener {
                     case "wischen": ok = g.wischen(call.getString("richtung", "runter")); break;
                     case "zurueck": case "home": case "apps": case "benachrichtigungen": ok = g.global(aktion); break;
                     case "warten": break;
+                    case "zeigen": { JSObject z = new JSObject(); org.json.JSONObject e = g.zeigen(call.getInt("nr", -1), call.getString("text", ""), call.getString("hinweis", "")); z.put("ok", true); z.put("gezeigt", e.optString("gezeigt")); call.resolve(z); return; }
+                    case "zeigen_weg": g.zeigWegExtern(); call.resolve(new JSObject().put("ok", true)); return;
                     default: throw new IllegalArgumentException("unbekannte Aktion: " + aktion);
                 }
                 if (!"lesen".equals(aktion)) Thread.sleep("warten".equals(aktion) ? 2000 : 1100);
