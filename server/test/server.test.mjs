@@ -184,7 +184,7 @@ console.log("ALLE TESTS OK");
   const uidS = crypto.randomUUID();
   const r = await worker.fetch(new Request("https://x/v1/skills", { headers: { authorization: "Bearer " + uidS } }), env).then(r => r.json());
   assert.ok(r.skills.length >= 10);
-  assert.ok(r.skills.every(s => !s.frei && !s.regeln));
+  assert.ok(r.skills.every(s => s.immer || (!s.frei && !s.regeln)));
   console.log("ok skills");
 }
 

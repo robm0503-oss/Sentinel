@@ -131,6 +131,12 @@ body.ohneText #say { display: none; }
 .skill { border: 1px solid var(--line); border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 6px; background: #ffffff06; }
 .skill.an { border-color: var(--accent, #ffb040); }
 .skill.zu { opacity: .6; }
+.skillsuche { width: 100%; box-sizing: border-box; padding: 11px 14px; border-radius: 12px; border: 1px solid var(--line); background: #ffffff0d; color: inherit; font-size: 1rem; margin: 0 0 8px; }
+.skillkats { display: flex; min-height: 44px; align-items: center; gap: 6px; overflow-x: auto; padding-bottom: 8px; margin-bottom: 4px; scrollbar-width: none; }
+#skillKats button { height: auto; min-height: 34px; line-height: 1.2; width: auto; flex: 0 0 auto; border: 1px solid var(--line); background: #ffffff08; color: inherit; border-radius: 20px; padding: 6px 12px; font-size: .85rem; white-space: nowrap; }
+#skillKats button.an { background: var(--accent, #e3a13b); color: #111; border-color: transparent; font-weight: 700; }
+.skillgruppe { grid-column: 1 / -1; margin: 10px 0 2px; font-size: .8rem; letter-spacing: .08em; text-transform: uppercase; opacity: .7; }
+.skill .marke.fest { background: #2e7d3233; color: #8fd694; }
 .skill .kopf { display: flex; align-items: center; gap: 8px; }
 .skill .kopf .kic { font-size: 1.5rem; }
 .skill .kopf b { font-weight: 600; flex: 1; }
@@ -577,6 +583,8 @@ body.ohneText #say { display: none; }
   <div class="sheet">
     <div class="phead"><h2>Skill-Bibliothek</h2><button class="ghost" id="skillClose" type="button">Schließen</button></div>
     <p class="hint" id="skillHinweis" style="margin:0 0 10px"></p>
+    <input id="skillSuche" class="skillsuche" type="search" placeholder="🔎 Skill suchen – z. B. Rechnung, Reise, Video …" autocomplete="off">
+    <div id="skillKats" class="skillkats"></div>
     <div id="skillListe" class="skills"></div>
     <button class="btn" id="skillIdee" type="button" hidden>💡 Eigene Idee – erweitere Sentinel</button>
     <button class="btn" id="skillAbo" type="button" hidden>Abos ansehen</button>
@@ -2933,15 +2941,16 @@ Offene Punkte: ${fehlt.join("; ")}.`;
   function skillInfo() {
     if (!skills.length) return "";
     const aktiv = skills.filter(x => x.frei && x.regeln && skillAn(x.id));
-    const aus = skills.filter(x => x.frei && !skillAn(x.id));
-    const zu = skills.filter(x => !x.frei);
+    const aus = skills.filter(x => x.frei && !x.immer && !skillAn(x.id));
+    const zu = skills.filter(x => !x.frei && !x.immer);
     let t = "";
     if (aktiv.length) t += "SKILLS (aktiv, aus der Skill-Bibliothek):\n" + aktiv.map(x => "- " + x.regeln).join("\n") + "\n";
-    if (aus.length) t += `SKILLS (verfügbar, aber ausgeschaltet): ${aus.map(x => x.id + " = " + x.ic + " " + x.name + " (" + x.kurz + ")").join("; ")}. Fragt jemand nach etwas, das dazu passt, sag kurz, dass dafür der Skill gedacht ist, und biete an, ihn einzuschalten (skill_schalten). Sagt er ja: einschalten und direkt loslegen.\n`;
+    if (aus.length) t += `SKILLS (verfügbar, aber ausgeschaltet): ${aus.map(x => x.id + " = " + x.name).join("; ")}. Fragt jemand nach etwas, das dazu passt, sag kurz, dass dafür der Skill gedacht ist, und biete an, ihn einzuschalten (skill_schalten). Sagt er ja: einschalten und direkt loslegen.\n`;
     t += werkstattFrei ? `IDEEN-WERKSTATT: Wünscht sich jemand eine Fähigkeit, die du noch nicht hast („Ich hätte gern, dass du … kannst“), biete an, dich selbst damit zu erweitern (skill_erfinden). Beim allerersten Mal vorher kurz fragen: „Darf deine Idee geprüft und – ohne deinen Namen – für alle Sentinels freigegeben werden?“ und nur bei Ja mit zustimmung=true aufrufen. Beschreibe die Idee im Aufruf ausführlich in eigenen Worten, ohne Namen oder persönliche Daten. Dankeschön: Für je 4 Ideen, die für alle freigegeben werden, gibt es einen Monat Abo geschenkt – das darfst du erwähnen.\n` : "";
     if (zu.length) t += `SKILLS (gesperrt, höhere Abo-Stufe): ${zu.map(x => x.ic + " " + x.name + " ab " + (STUFE_NAME[x.stufe] || x.stufe)).join("; ")}. Fragt jemand nach so etwas, liefere es NICHT, sondern sag nur kurz: „Das kann mein Skill „<Name>“ – der ist ab dem <Stufe>-Abo dabei. Soll ich dir die Abos zeigen?“ Bei ja: abo_zeigen.\n`;
     return t;
   }
+  let skillKat = "Alle";
   function skillsZeigen() {
     const box = $("skillListe"); box.replaceChildren();
     const freiAnz = skills.filter(x => x.frei).length + (paketeFrei() ? Object.keys(PAKETE).length : 0);
@@ -2952,17 +2961,31 @@ Offene Punkte: ${fehlt.join("; ")}.`;
     $("skillIdee").hidden = !werkstattFrei;
     const neuSeit = Date.now() - 21 * 864e5;
     const pf = paketeFrei();
-    const alle = [...Object.entries(PAKETE).map(([k, pk]) => ({ id: "paket:" + k, paket: k, ic: pk.ic, name: pk.name, kurz: pk.kurz, bsp: pk.bsp, stufe: "plus", frei: pf })), ...skills];
+    const alleRoh = [...Object.entries(PAKETE).map(([k, pk]) => ({ id: "paket:" + k, paket: k, ic: pk.ic, name: pk.name, kurz: pk.kurz, bsp: pk.bsp, stufe: "plus", frei: pf, kat: "Pakete" })), ...skills.map(x => Object.assign({ kat: x.eigen ? "Deine Ideen" : "Weitere" }, x))];
+    // Katalog: Suche + Kategorien, innerhalb A–Z
+    const ORDNUNG = ["Pakete", "Arbeit & Karriere", "Schreiben & Dokumente", "Geld & Finanzen", "Business & Verkauf", "Kreativ & Medien", "Lernen & Wissen", "Alltag & Haushalt", "Gesundheit & Fitness", "Reisen & Freizeit", "Technik & Sicherheit", "Familie & Kinder", "Deine Ideen", "Weitere"];
+    const kats = ["Alle", "Eingeschaltet", ...[...new Set(alleRoh.map(x => x.kat))].sort((a, b) => (ORDNUNG.indexOf(a) + 99) % 99 - (ORDNUNG.indexOf(b) + 99) % 99)];
+    if (!kats.includes(skillKat)) skillKat = "Alle";
+    const kb = $("skillKats"); kb.replaceChildren();
+    for (const k of kats) { const b = el("button", k === skillKat ? "an" : "", k === "Alle" ? `Alle (${alleRoh.length})` : k); b.type = "button"; b.addEventListener("click", () => { skillKat = k; skillsZeigen(); }); kb.append(b); }
+    const q = String($("skillSuche").value || "").trim().toLowerCase();
+    const passt = x => (!q || [x.name, x.kurz, x.kat, ...(x.bsp || [])].join(" ").toLowerCase().includes(q))
+      && (skillKat === "Alle" || (skillKat === "Eingeschaltet" ? (x.immer || (x.frei && (x.paket ? paketAn(x.paket) : skillAn(x.id)))) : x.kat === skillKat));
+    const alle = alleRoh.filter(passt).sort((a, b) => (kats.indexOf(a.kat) - kats.indexOf(b.kat)) || a.name.localeCompare(b.name, "de"));
+    if (!alle.length) box.append(el("p", "hint", "Nichts gefunden – probier ein anderes Wort oder sag Sentinel einfach, was er können soll."));
+    let grp = "";
     for (const x of alle) {
+      if (skillKat === "Alle" && !q && x.kat !== grp) { grp = x.kat; box.append(el("div", "skillgruppe", grp)); }
       const istAn = x.paket ? paketAn(x.paket) : skillAn(x.id);
-      const d = el("div", "skill" + (x.frei ? (istAn ? " an" : "") : " zu"));
+      const d = el("div", "skill" + (x.immer ? " an" : x.frei ? (istAn ? " an" : "") : " zu"));
       const kopf = el("div", "kopf"); kopf.append(el("span", "kic", x.ic), el("b", "", x.name));
-      if (!x.frei) kopf.append(el("span", "marke schloss", "🔒 ab " + (STUFE_NAME[x.stufe] || x.stufe)));
+      if (x.immer) kopf.append(el("span", "marke fest", "Eingebaut ✓"));
+      else if (!x.frei) kopf.append(el("span", "marke schloss", "🔒 ab " + (STUFE_NAME[x.stufe] || x.stufe)));
       else if (x.eigen) kopf.append(el("span", "marke", x.community ? "Deine Idee ⭐" : "Deine Idee"));
       else if (x.neu && new Date(x.neu).getTime() > neuSeit) kopf.append(el("span", "marke", "Neu"));
       d.append(kopf, el("p", "", x.kurz));
       if (x.bsp && x.bsp.length) d.append(el("div", "bsp", "„" + x.bsp[0] + "“"));
-      if (x.frei) {
+      if (x.frei && !x.immer) {
         const l = el("label", "check"); const c = el("input"); c.type = "checkbox"; c.checked = istAn;
         c.addEventListener("change", () => { if (x.paket) cfg.pakete = Object.assign({}, cfg.pakete, { [x.paket]: c.checked }); else cfg.skills = Object.assign({}, cfg.skills, { [x.id]: c.checked }); saveCfg(); d.classList.toggle("an", c.checked); kachelStatus(); });
         l.append(c, " eingeschaltet"); d.append(l);
@@ -5111,6 +5134,7 @@ Antworte nur mit einem JSON-Objekt mit genau diesen Feldern: {"name": "", "fakte
     set("technik", ($("verHint") && $("verHint").textContent.replace("Sentinel ", "")) || "", true);
   }
   $("k_skills").querySelector("summary").addEventListener("click", e => { e.preventDefault(); skillsZeigen(); });
+  { let t0; $("skillSuche").addEventListener("input", () => { clearTimeout(t0); t0 = setTimeout(skillsZeigen, 150); }); }
   $("skillClose").addEventListener("click", () => { $("skillPanel").hidden = true; kachelStatus(); });
   $("skillIdee").addEventListener("click", () => { $("skillPanel").hidden = true; $("setPanel").hidden = true; const t = "Ich hab eine Idee, was du noch können sollst."; if (!busy) send(t); });
   $("skillAbo").addEventListener("click", () => { $("skillPanel").hidden = true; aboLaden(); $("aboPanel").hidden = false; });

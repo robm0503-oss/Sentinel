@@ -3,7 +3,9 @@
 // Nur Anweisungen + vorhandene Werkzeuge der App (liste, merke_dir, erinnerung_stellen, dokument_erstellen, ablage,
 // bild_erstellen, prompt_kopieren, nachricht_ans_handy, web_search …). Neue Handy-Funktionen brauchen weiter ein App-Update.
 
-export const SKILLS = [
+import { KATALOG, KAT_ALT, KATEGORIEN } from "./skills_katalog.js";
+export { KATEGORIEN };
+const BASIS = [
   {
     id: "gruender", ic: "🚀", name: "Gründer-Coach", stufe: "plus", neu: "2026-12-14",
     kurz: "Bringt deine Geschäftsidee Schritt für Schritt vom Einfall zum ersten Kunden.",
@@ -165,6 +167,7 @@ DESIGN-PFLICHT:
     regeln: `ZAHLEN-AUSWERTER: Lass dir Daten als Foto/PDF/Text geben. Lies Zahlen sorgfältig, nenne unsichere Werte ausdrücklich. Rechne nachvollziehbar (Summen, Durchschnitte, Veränderung in %), finde die 3 wichtigsten Erkenntnisse und Auffälligkeiten und gib konkrete Empfehlungen. Ausführlicher Bericht als PDF (dokument_erstellen). Sensible Daten nicht unnötig wiederholen.`,
   },
 ];
+export const SKILLS = [...BASIS.map(x => Object.assign({ kat: KAT_ALT[x.id] || "Alltag & Haushalt" }, x)), ...KATALOG];
 
 const RANG = ["probe", "basis", "plus", "pro", "business"];
 export function skillErlaubt(u, s) {
@@ -176,8 +179,9 @@ export function skillErlaubt(u, s) {
 // Liste für die App: alle Skills sichtbar (macht neugierig), Anweisungen nur für erlaubte
 export function skillListe(u, eigenerKey = false) {
   return SKILLS.map(s => {
-    const frei = eigenerKey || skillErlaubt(u, s); // mit eigenem API-Key bezahlt der Nutzer selbst → alles frei
-    const o = { id: s.id, ic: s.ic, name: s.name, kurz: s.kurz, bsp: s.bsp, stufe: s.stufe, neu: s.neu, frei };
+    const frei = !!s.immer || eigenerKey || skillErlaubt(u, s); // mit eigenem API-Key bezahlt der Nutzer selbst → alles frei
+    const o = { id: s.id, ic: s.ic, name: s.name, kat: s.kat, kurz: s.kurz, bsp: s.bsp, stufe: s.stufe, neu: s.neu, frei };
+    if (s.immer) o.immer = true;
     if (frei) o.regeln = s.regeln;
     return o;
   });
