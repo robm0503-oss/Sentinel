@@ -2429,6 +2429,147 @@ Offene Punkte: ${fehlt.join("; ")}.`;
     }
     return doc.output("blob");
   }
+  // ---- Bewerbung im Marken-Stil (dunkelblauer Kopf, Initialen-Kreis, orange Akzente) ----
+  function bewerbungPdf(JsPDF, d, art) {
+    const NAVY = [31, 58, 95], ORANGE = [227, 161, 59], TEXT = [40, 40, 40], GRAU = [110, 116, 128], LINIE = [200, 202, 208];
+    const L = 25, R = 187, B = R - L;
+    const s = t => String(t == null ? "" : t).replace(/[\u{1F000}-\u{1FFFF}\u{2600}-\u{27BF}\u{FE0F}]/gu, "").replace(/\*\*(.+?)\*\*/g, "$1").replace(/[–—]/g, "-").replace(/[„“”]/g, '"').replace(/[‚‘’]/g, "'").replace(/…/g, "...").trim();
+    const p = d.person || {};
+    const name = s(p.name) || "Name";
+    const worte = name.split(/\s+/).filter(w => /^[A-Za-zÄÖÜäöü]/.test(w));
+    const initialen = ((worte[0] || "?")[0] + (worte.length > 1 ? worte[worte.length - 1][0] : "")).toUpperCase();
+    const adresse = [s(p.strasse), s(p.plz_ort)].filter(Boolean).join(" · ");
+    const kontakt = [adresse, s(p.telefon), s(p.email)].filter(Boolean).join("   |   ");
+    const doc = new JsPDF({ unit: "mm", format: "a4" });
+    doc.setProperties({ title: art === "lebenslauf" ? "Lebenslauf " + name : "Anschreiben " + name, creator: "Sentinel" });
+    const font = (gr, stil, farbe) => { doc.setFont("helvetica", stil); doc.setFontSize(gr); doc.setTextColor(...farbe); };
+
+    function kopf() {
+      doc.setFillColor(...NAVY); doc.rect(0, 0, 210, 41.5, "F");
+      doc.setFillColor(...ORANGE); doc.rect(0, 41.5, 210, 1.6, "F");
+      doc.setFillColor(...ORANGE); doc.circle(27, 21, 11.5, "F");
+      font(17, "bold", [255, 255, 255]); doc.text(initialen, 27, 21, { align: "center", baseline: "middle" });
+      font(22, "bold", [255, 255, 255]); doc.text(name.toUpperCase(), 46, 19);
+      if (p.titel) { font(10.5, "normal", ORANGE); doc.text(s(p.titel).replace(/\s*[·|]\s*/g, "  ·  "), 46, 27); }
+      font(8, "normal", [255, 255, 255]); doc.text(kontakt, 46, 34.5);
+    }
+    let y = 0;
+    const neueSeite = () => { doc.addPage(); doc.setFillColor(...NAVY); doc.rect(0, 0, 210, 8, "F"); doc.setFillColor(...ORANGE); doc.rect(0, 8, 210, 1, "F"); y = 22; };
+    const platz = h => { if (y + h > 280) neueSeite(); };
+
+    if (art !== "lebenslauf") {
+      // ================= ANSCHREIBEN =================
+      kopf();
+      font(6.5, "normal", GRAU); doc.text([name, s(p.strasse), s(p.plz_ort)].filter(Boolean).join(" · "), L, 53);
+      doc.setDrawColor(...LINIE); doc.setLineWidth(0.25); doc.line(L, 54.5, 98, 54.5);
+      font(10, "normal", TEXT); y = 61.5;
+      for (const z of (d.empfaenger || []).map(s).filter(Boolean)) { doc.text(z, L, y); y += 5.4; }
+      const heute = new Date().toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric" });
+      const ort = (s(p.plz_ort).match(/\d{5}\s+(.+)/) || [])[1] || "";
+      font(9.5, "normal", GRAU); doc.text(s(d.ort_datum) || ((ort ? ort + ", den " : "") + heute), R, Math.max(92, y + 6), { align: "right" });
+      y = Math.max(92, y + 6) + 9;
+      font(13, "bold", NAVY);
+      const betr = doc.splitTextToSize(s(d.betreff) || "Bewerbung", B);
+      doc.text(betr, L, y); y += (betr.length - 1) * 5.6 + 4.5;
+      doc.setDrawColor(...ORANGE); doc.setLineWidth(1); doc.line(L, y, L + 17, y); y += 8;
+      font(10, "normal", TEXT);
+      doc.text(s(d.anrede) || "Sehr geehrte Damen und Herren,", L, y); y += 7;
+      for (const abs of (d.absaetze || []).map(s).filter(Boolean)) {
+        const zeilen = doc.splitTextToSize(abs, B);
+        platz(zeilen.length * 5.4);
+        doc.text(abs, L, y, { maxWidth: B, align: "justify", lineHeightFactor: 1.53 });
+        y += zeilen.length * 5.4 + 3;
+      }
+      y += 1;
+      platz(30);
+      doc.text(s(d.gruss) || "Mit freundlichen Grüßen", L, y);
+      y = Math.max(y + 20, Math.min(258, y + 22));
+      doc.setDrawColor(...LINIE); doc.setLineWidth(0.25); doc.line(L, y, L + 60, y);
+      doc.text(name, L, y + 4.5);
+      const anl = s(d.anlagen === undefined ? "Lebenslauf" : d.anlagen);
+      if (anl) { y += 14; font(7, "bold", GRAU); doc.text("ANLAGE", L, y); font(8.5, "normal", GRAU); doc.text(anl, L + 17.5, y); }
+      return doc;
+    }
+
+    // ================= LEBENSLAUF =================
+    const lv = d.lebenslauf || {};
+    kopf();
+    y = 56;
+    font(17, "bold", NAVY); doc.text("Lebenslauf", L, y); y += 3.5;
+    doc.setDrawColor(...ORANGE); doc.setLineWidth(1); doc.line(L, y, L + 17, y); y += 9;
+    const SP = 42; // Spalte für Zeitangaben
+    const ueberschrift = t => {
+      platz(16); y += 2;
+      font(10, "bold", NAVY); doc.text(s(t).toUpperCase(), L, y);
+      doc.setDrawColor(...LINIE); doc.setLineWidth(0.3); doc.line(L + doc.getTextWidth(s(t).toUpperCase()) + 3, y - 1.2, R, y - 1.2);
+      doc.setFillColor(...ORANGE); doc.rect(L, y + 1.6, 8, 0.8, "F");
+      y += 8;
+    };
+    if (lv.profil) {
+      ueberschrift("Kurzprofil");
+      font(9.5, "normal", TEXT);
+      const z = doc.splitTextToSize(s(lv.profil), B); platz(z.length * 5);
+      doc.text(s(lv.profil), L, y, { maxWidth: B, align: "justify", lineHeightFactor: 1.5 }); y += z.length * 5 + 3;
+    }
+    const pers = (lv.persoenlich || []).filter(x => x && (x.wert || x.value));
+    if (pers.length) {
+      ueberschrift("Persönliche Daten");
+      for (const x of pers) { platz(6); font(9, "normal", GRAU); doc.text(s(x.titel || x.label), L, y); font(9.5, "normal", TEXT); doc.text(doc.splitTextToSize(s(x.wert || x.value), B - SP), L + SP, y); y += 5.6; }
+      y += 2;
+    }
+    for (const ab of lv.abschnitte || []) {
+      ueberschrift(ab.titel || "");
+      for (const e of ab.eintraege || []) {
+        const titelZ = doc.splitTextToSize(s(e.titel), B - SP);
+        const punkte = (e.punkte || []).map(s).filter(Boolean);
+        platz(6 + titelZ.length * 5 + (e.ort ? 5 : 0) + Math.min(2, punkte.length) * 5);
+        font(8.5, "bold", ORANGE); doc.text(doc.splitTextToSize(s(e.zeit), SP - 4), L, y);
+        font(10, "bold", TEXT); doc.text(titelZ, L + SP, y); y += titelZ.length * 5;
+        if (e.ort) { font(9, "normal", GRAU); doc.text(doc.splitTextToSize(s(e.ort), B - SP), L + SP, y); y += 5; }
+        font(9.2, "normal", TEXT);
+        for (const pt of punkte) {
+          const z = doc.splitTextToSize(pt, B - SP - 4); platz(z.length * 4.6);
+          doc.setFillColor(...ORANGE); doc.circle(L + SP + 1, y - 1.2, 0.6, "F");
+          doc.text(z, L + SP + 4, y); y += z.length * 4.6;
+        }
+        y += 3.5;
+      }
+    }
+    for (const li of lv.listen || []) {
+      ueberschrift(li.titel || "");
+      for (const pt of (li.punkte || []).map(x => typeof x === "string" ? { wert: x } : x)) {
+        const w = doc.splitTextToSize(s(pt.wert || pt.text || ""), pt.titel ? B - SP : B - 4); platz(w.length * 5 + 1);
+        if (pt.titel) { font(9, "normal", GRAU); doc.text(s(pt.titel), L, y); font(9.5, "normal", TEXT); doc.text(w, L + SP, y); }
+        else { doc.setFillColor(...ORANGE); doc.circle(L + 1, y - 1.2, 0.6, "F"); font(9.5, "normal", TEXT); doc.text(w, L + 4, y); }
+        y += w.length * 5 + 0.6;
+      }
+      y += 2;
+    }
+    platz(22); y += 8;
+    const heute = new Date().toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric" });
+    const ort = (s(p.plz_ort).match(/\d{5}\s+(.+)/) || [])[1] || "";
+    font(9.5, "normal", TEXT); doc.text((ort ? ort + ", " : "") + heute, L, y);
+    y += 12; doc.setDrawColor(...LINIE); doc.setLineWidth(0.25); doc.line(L, y, L + 60, y); doc.text(name, L, y + 4.5);
+    return doc;
+  }
+  async function bewerbungErstellen(d) {
+    const JsPDF = await jspdfHolen();
+    const nur = d.nur || "beide", nachname = String((d.person && d.person.name) || "").trim().split(/\s+/).pop() || "Bewerbung";
+    const teile = [];
+    if (nur !== "lebenslauf") teile.push(["Anschreiben", bewerbungPdf(JsPDF, d, "anschreiben")]);
+    if (nur !== "anschreiben" && d.lebenslauf) teile.push(["Lebenslauf", bewerbungPdf(JsPDF, d, "lebenslauf")]);
+    if (!teile.length) throw new Error("Für den Lebenslauf fehlen die Angaben (lebenslauf).");
+    const erg = [];
+    for (const [art, doc] of teile) {
+      const pdf = doc.output("blob"), name = `${art}_${nachname}.pdf`.replace(/[^\wäöüÄÖÜß.-]/g, "_");
+      let ort = "", handy = false;
+      if (NATIVE && SV && SV.saveFile) { try { ort = (await SV.saveFile({ name, mime: "application/pdf", base64: await b64AusBlob(pdf) })).path; } catch (e) { elog("Speichern: " + (e.message || e)); } }
+      if (tgReady()) { try { const fd = new FormData(); fd.append("chat_id", cfg.tgChat); fd.append("caption", "📄 " + art); fd.append("document", pdf, name); handy = !!(await (await fetch(`https://api.telegram.org/bot${cfg.tgToken}/sendDocument`, { method: "POST", body: fd })).json()).ok; } catch (e) { elog("Bewerbung per Telegram: " + e.message); } }
+      dokumente = [...dokumente, { titel: art, name, ort, am: new Date().toISOString() }].slice(-50); store.set("dokumente", dokumente);
+      erg.push(`${art} (${name})${ort ? " unter " + ort : ""}${handy ? ", per Telegram geschickt" : ""}`);
+    }
+    return "Fertig im Bewerbungs-Design: " + erg.join("; ") + ". Biete Änderungen an (z. B. andere Formulierung, weitere Stelle) und Gesprächs-Training.";
+  }
   async function dokumentErstellen(titel, datei, inhalt) {
     const basis = (String(datei || titel || "Dokument").replace(/[^\wäöüÄÖÜß .-]/g, "").trim().slice(0, 60) || "Dokument").replace(/\.(docx?|html?|pdf)$/i, "");
     let pdf = null;
@@ -3497,6 +3638,19 @@ ${zeile("Menschen", ich.menschen)}`;
         input_schema: obj({ phase: { type: "string", enum: Object.keys(PHASEN) } }, ["phase"]) },
       { name: "lernen", description: "Lernspiel/Abfrage. start = mit Fach beginnen (z. B. Mathe 3. Klasse, Englisch-Vokabeln, Hauptstädte), ergebnis = eine beantwortete Aufgabe werten (richtig true/false), ende = aufhören.",
         input_schema: obj({ aktion: { type: "string", enum: ["start", "ergebnis", "ende"] }, fach: { type: "string" }, richtig: { type: "boolean" } }, ["aktion"]) },
+      { name: "bewerbung_erstellen", description: "Erstellt Anschreiben und/oder Lebenslauf als fertige PDFs im professionellen Bewerbungs-Design (dunkelblauer Kopf mit Initialen-Kreis, Name, Berufsbezeichnung und Kontaktdaten, orange Akzente, Blocksatz) – IMMER dieses Werkzeug statt dokument_erstellen für Bewerbungen und Lebensläufe. Vorher alle Angaben erfragen (eine Frage nach der anderen). Anschreiben: 4–5 Absätze, max. 1 Seite, ohne Anrede/Gruß in absaetze, keine erfundenen Fakten. Lebenslauf: antichronologisch, Zeit im Format MM/JJJJ - MM/JJJJ oder „seit MM/JJJJ“.", input_schema: obj({
+        nur: { type: "string", enum: ["beide", "anschreiben", "lebenslauf"] },
+        person: { type: "object", properties: { name: { type: "string" }, titel: { type: "string", description: "Kurz unter dem Namen, z. B. „Schlüsselträgerin · Verkäuferin im Einzelhandel“" }, strasse: { type: "string" }, plz_ort: { type: "string", description: "z. B. 16928 Pritzwalk" }, telefon: { type: "string" }, email: { type: "string" } }, required: ["name"] },
+        empfaenger: { type: "array", items: { type: "string" }, description: "Anschriftzeilen: Firma, Abteilung, z. H. Person, Straße, PLZ Ort" },
+        ort_datum: { type: "string", description: "optional, sonst „Ort, den TT.MM.JJJJ“ von heute" },
+        betreff: { type: "string" }, anrede: { type: "string" }, absaetze: { type: "array", items: { type: "string" } }, gruss: { type: "string" }, anlagen: { type: "string", description: "z. B. „Lebenslauf, Zeugnisse“; leer = keine" },
+        lebenslauf: { type: "object", properties: {
+          profil: { type: "string", description: "2–3 Sätze Kurzprofil" },
+          persoenlich: { type: "array", items: { type: "object", properties: { titel: { type: "string" }, wert: { type: "string" } } }, description: "z. B. Geburtsdatum, Familienstand, Führerschein – nur was der Nutzer angeben will" },
+          abschnitte: { type: "array", items: { type: "object", properties: { titel: { type: "string" }, eintraege: { type: "array", items: { type: "object", properties: { zeit: { type: "string" }, titel: { type: "string" }, ort: { type: "string" }, punkte: { type: "array", items: { type: "string" } } } } } } }, description: "z. B. Berufserfahrung, Ausbildung, Schulbildung, Weiterbildungen" },
+          listen: { type: "array", items: { type: "object", properties: { titel: { type: "string" }, punkte: { type: "array", items: { type: "object", properties: { titel: { type: "string" }, wert: { type: "string" } } } } } }, description: "z. B. Kenntnisse (EDV, Sprachen), Stärken, Interessen – punkte mit titel+wert oder nur wert" }
+        } }
+      }, ["person"]) },
       { name: "dokument_erstellen", description: "Erstellt ein fertiges Dokument (Lebenslauf, Bewerbung, Brief, Kündigung, Zusammenfassung, Plan, Liste …) als PDF (auf jedem Handy direkt zu öffnen), speichert es auf dem Tablet und schickt es per Telegram aufs Handy. Vorher alle nötigen Angaben erfragen (eine Frage nach der anderen). inhalt als Markdown (# Titel, ## Abschnitte, - Listen, **fett**), vollständig und sauber formuliert.",
         input_schema: obj({ titel: { type: "string" }, dateiname: { type: "string" }, inhalt: { type: "string" } }, ["titel", "inhalt"]) },
       { name: "bild_erstellen", description: "Erstellt ein Bild (Foto, Zeichnung, Logo, Einladung, Poster, Comic …) oder bearbeitet das zuletzt angehängte/erstellte Bild (bearbeiten=true, z. B. Hintergrund ändern, Person entfernen, Stil ändern, Text einfügen). beschreibung: genaue, bildhafte Beschreibung bzw. Änderungsanweisung (gern auf Englisch, Texte im Bild in Anführungszeichen). Das Bild erscheint auf dem Bildschirm und wird gespeichert.",
@@ -4223,6 +4377,7 @@ ${zeile("Menschen", ich.menschen)}`;
           }
           return ok(`Heute ${r.heute} Schritte, Ziel ${schritt.ziel} (${Math.round(r.heute / schritt.ziel * 100)} %).`);
         }
+        case "bewerbung_erstellen": status("gestaltet die Bewerbung"); try { return ok(await bewerbungErstellen(inp)); } catch (e) { return fail("Bewerbung ging nicht: " + (e.message || e)); }
         case "dokument_erstellen": status("schreibt ein Dokument"); return ok(await dokumentErstellen(String(inp.titel || "Dokument"), inp.dateiname, String(inp.inhalt || "")));
         case "navigation_starten": {
           if (!(NATIVE && SV)) return fail("Geht nur in der App.");

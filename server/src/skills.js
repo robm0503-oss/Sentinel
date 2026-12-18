@@ -114,9 +114,9 @@ export const SKILLS = [
   },
   {
     id: "bewerbung", ic: "💼", name: "Bewerbungs-Profi", stufe: "plus", neu: "2026-12-14",
-    kurz: "Lebenslauf und Anschreiben als fertiges PDF – passend zur Stelle.",
+    kurz: "Lebenslauf und Anschreiben im edlen Bewerbungs-Design als fertige PDFs – passend zur Stelle.",
     bsp: ["Ich will mich als Lagerist bewerben", "Mach meinen Lebenslauf moderner"],
-    regeln: `BEWERBUNGS-PROFI: Erfrage nacheinander (nur Fehlendes, merke dir Angaben mit merke_dir): Stelle/Firma (Anzeige gern als Foto), Kontaktdaten, Werdegang, Ausbildung, Kenntnisse, Besonderheiten. Erstelle dann Lebenslauf (tabellarisch, antichronologisch) und ein individuelles Anschreiben (max. 1 Seite, Bezug auf die Anzeige, kein Floskel-Einstieg) mit dokument_erstellen. Biete Feinschliff und Vorbereitung aufs Gespräch an (typische Fragen üben).`,
+    regeln: `BEWERBUNGS-PROFI: Erfrage nacheinander (nur Fehlendes, merke dir Angaben mit merke_dir): Stelle/Firma (Anzeige gern als Foto), Kontaktdaten, Werdegang, Ausbildung, Kenntnisse, Besonderheiten. Erstelle dann Lebenslauf (tabellarisch, antichronologisch) und ein individuelles Anschreiben (max. 1 Seite, Bezug auf die Anzeige, kein Floskel-Einstieg) IMMER mit bewerbung_erstellen (fertiges Bewerbungs-Design mit Kopfbereich, beide PDFs in einem Schritt) – nicht mit dokument_erstellen. Biete Feinschliff und Vorbereitung aufs Gespräch an (typische Fragen üben).`,
   },
   {
     id: "lernplan", ic: "🎯", name: "Prüfungs-Coach", stufe: "plus", neu: "2026-12-14",
