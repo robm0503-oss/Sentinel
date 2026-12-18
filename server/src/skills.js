@@ -122,6 +122,7 @@ export const SKILLS = [
 3) Link zur Anzeige → link_lesen, daraus Stelle, Firma, Anschrift, Ansprechpartner und Anforderungen übernehmen und speichern. Foto der Anzeige → selbst auslesen. Klappt der Link nicht: um Screenshot bitten.
 4) Werdegang darf der Nutzer locker erzählen („seit 2021 bei Netto, davor Edeka“) – du machst daraus saubere Einträge mit Zeiten und 2–3 Aufgaben-Punkten und fragst nur nach, wenn etwas Wichtiges fehlt.
 5) Wenn alles da ist: kurz zusammenfassen, dann direkt bewerbung_erstellen (beide PDFs). Anschreiben: individuell auf die Anzeige, 4–5 Absätze, keine Floskeln, nichts erfinden.
+GENAUIGKEIT: Namen, Firmen, Adressen und Daten buchstabengetreu – bei Fotos jeden Namen einmal zur Bestätigung vorlesen/buchstabieren lassen, bevor du ihn speicherst. Keine Kürzel, Abkürzungen oder Zusätze, die der Nutzer nicht genannt hat. Korrekturen sofort mit bewerbung_daten speichern und mit bewerbung_erstellen neu erzeugen – nie das Design wechseln, nie dokument_erstellen.
 6) Danach anbieten: Änderungen, eine weitere Bewerbung (Daten sind gespeichert – nur noch die neue Anzeige nötig) oder Gesprächstraining (typische Fragen einzeln üben).`,
   },
   {

@@ -3690,7 +3690,7 @@ ${zeile("Menschen", ich.menschen)}`;
         input_schema: obj({ aktion: { type: "string", enum: ["start", "ergebnis", "ende"] }, fach: { type: "string" }, richtig: { type: "boolean" } }, ["aktion"]) },
       { name: "link_lesen", description: "Öffnet einen Link und liest den Text der Seite – z. B. Stellenanzeigen (StepStone, Indeed, Arbeitsagentur, Firmen-Karriereseiten), Artikel, Rezepte, Produktseiten. Immer nutzen, wenn der Nutzer einen Link schickt oder nennt. Bei Stellenanzeigen kommen Titel, Firma, Ort und Anforderungen strukturiert mit.", input_schema: obj({ url: { type: "string" } }, ["url"]) },
       { name: "bewerbung_daten", description: "Merkt sich die Angaben für Bewerbungen dauerhaft (auch für die nächste Bewerbung) und sagt, was noch fehlt. zeigen = gespeicherte Angaben + offene Punkte; speichern = nach JEDER Antwort des Nutzers sofort die neuen Angaben ablegen (daten im selben Aufbau wie bei bewerbung_erstellen, zusätzlich stelle = {titel, firma, anforderungen, link} und eintritt); loeschen = alles weg. Listen (abschnitte, listen, empfaenger, absaetze) immer komplett mitschicken.", input_schema: obj({ aktion: { type: "string", enum: ["zeigen", "speichern", "loeschen"] }, daten: { type: "object" } }, ["aktion"]) },
-      { name: "bewerbung_erstellen", description: "Erstellt Anschreiben und/oder Lebenslauf als fertige PDFs im professionellen Bewerbungs-Design (dunkelblauer Kopf mit Initialen-Kreis, Name, Berufsbezeichnung und Kontaktdaten, orange Akzente, Blocksatz) – IMMER dieses Werkzeug statt dokument_erstellen für Bewerbungen und Lebensläufe. Vorher alle Angaben erfragen (eine Frage nach der anderen). Anschreiben: 4–5 Absätze, max. 1 Seite, ohne Anrede/Gruß in absaetze, keine erfundenen Fakten. Lebenslauf: antichronologisch, Zeit im Format MM/JJJJ - MM/JJJJ oder „seit MM/JJJJ“. Gespeicherte Angaben (bewerbung_daten) werden automatisch ergänzt – schick nur, was neu oder anders ist (Anschreiben-Text, Empfänger, Betreff).", input_schema: obj({
+      { name: "bewerbung_erstellen", description: "Erstellt Anschreiben und/oder Lebenslauf als fertige PDFs im professionellen Bewerbungs-Design (dunkelblauer Kopf mit Initialen-Kreis, Name, Berufsbezeichnung und Kontaktdaten, orange Akzente, Blocksatz) – IMMER dieses Werkzeug statt dokument_erstellen für Bewerbungen und Lebensläufe. Vorher alle Angaben erfragen (eine Frage nach der anderen). Anschreiben: 4–5 Absätze, max. 1 Seite, ohne Anrede/Gruß in absaetze, keine erfundenen Fakten. Lebenslauf: antichronologisch, Zeit im Format MM/JJJJ - MM/JJJJ oder „seit MM/JJJJ“. Gespeicherte Angaben (bewerbung_daten) werden automatisch ergänzt – schick nur, was neu oder anders ist (Anschreiben-Text, Empfänger, Betreff). GENAUIGKEIT: Namen, Firmen und Daten buchstabengetreu wie gespeichert/angegeben – nie „verbessern“. Keine Kürzel, Abkürzungen, Zusätze oder Platzhalter einbauen, die der Nutzer nicht genannt hat. Bei Korrekturen („Name falsch“, „ohne X“): zuerst bewerbung_daten speichern, dann bewerbung_erstellen mit dem kompletten Anschreiben neu – Design und alles andere bleiben gleich.", input_schema: obj({
         nur: { type: "string", enum: ["beide", "anschreiben", "lebenslauf"] },
         person: { type: "object", properties: { name: { type: "string" }, titel: { type: "string", description: "Kurz unter dem Namen, z. B. „Schlüsselträgerin · Verkäuferin im Einzelhandel“" }, strasse: { type: "string" }, plz_ort: { type: "string", description: "z. B. 16928 Pritzwalk" }, telefon: { type: "string" }, email: { type: "string" } }, required: ["name"] },
         empfaenger: { type: "array", items: { type: "string" }, description: "Anschriftzeilen: Firma, Abteilung, z. H. Person, Straße, PLZ Ort" },
@@ -4447,7 +4447,8 @@ ${zeile("Menschen", ich.menschen)}`;
           return ok((inp.aktion === "speichern" ? "Gespeichert. " : "") + "Bisher: " + JSON.stringify(bewDaten) + "\n" + (f.length ? "NOCH OFFEN (frag als Nächstes genau EINEN Punkt): " + f.join(" · ") : "ALLES DA → jetzt bewerbung_erstellen (Anschreiben-Text selbst formulieren)."));
         }
         case "bewerbung_erstellen": status("gestaltet die Bewerbung"); try { return ok(await bewerbungErstellen(inp)); } catch (e) { return fail("Bewerbung ging nicht: " + (e.message || e)); }
-        case "dokument_erstellen": status("schreibt ein Dokument"); return ok(await dokumentErstellen(String(inp.titel || "Dokument"), inp.dateiname, String(inp.inhalt || "")));
+        case "dokument_erstellen":
+          if (/bewerbung|lebenslauf|anschreiben/i.test(String(inp.titel || "") + " " + String(inp.dateiname || ""))) return fail("Bewerbungen, Anschreiben und Lebensläufe NUR mit bewerbung_erstellen (festes Bewerbungs-Design). Korrekturen erst mit bewerbung_daten speichern, dann bewerbung_erstellen erneut."); status("schreibt ein Dokument"); return ok(await dokumentErstellen(String(inp.titel || "Dokument"), inp.dateiname, String(inp.inhalt || "")));
         case "navigation_starten": {
           if (!(NATIVE && SV)) return fail("Geht nur in der App.");
           const md = { auto: "d", zu_fuss: "w", fahrrad: "b", oepnv: "r" }[inp.modus || "auto"] || "d";
@@ -4535,7 +4536,13 @@ ${zeile("Menschen", ich.menschen)}`;
   let lastSonnet = 0;
   const budgetEuro = () => (kosten.monat === monat() ? kosten.usd : 0) * 0.92; // grob in Euro
   const WEB_RE = /\b(webseite|website|homepage|landing ?page|internetseite|onlineshop|online-shop)\b/i;
+  // ARBEITS-MODUS: Bewerbungen, Dokumente, Webseiten, Videos … brauchen das stärkste Gehirn – auch für kurze Korrekturen („nee, der Name ist falsch“)
+  const ARBEIT_RE = /\b(bewerb\w*|lebenslauf|anschreiben|dokument\w*|vertrag|kündigung|kuendigung|brief|präsentation|praesentation|businessplan|angebot|rechnung|webseite|website|homepage|landing ?page)\b/i;
+  const ARBEIT_WERKZEUGE = new Set(["bewerbung_daten", "bewerbung_erstellen", "dokument_erstellen", "webseite_veroeffentlichen", "video_schneiden", "link_lesen"]);
+  let arbeitBis = 0;
   function gehirnFuer(text, img) {
+    if (ARBEIT_RE.test(text)) arbeitBis = Date.now() + 20 * 60000;
+    if (Date.now() < arbeitBis && budgetEuro() < (cfg.budget || 10)) return aboModus() ? SONNET : "claude-opus-5-5"; // eigener Key: Opus (kaum teurer als Sonnet, deutlich genauer)
     if (WEB_RE.test(text) && budgetEuro() < (cfg.budget || 10) * 0.8) return SONNET; // Design braucht das starke Gehirn
     const knapp = budgetEuro() >= (cfg.budget || 10) * 0.8;
     if (cfg.model !== "auto") return knapp ? HAIKU : cfg.model;
@@ -4610,7 +4617,7 @@ ${zeile("Menschen", ich.menschen)}`;
         if (data.content.some(c => c.type === "tool_use" && c.name === "geraet_steuern")) maxRunden = 30; // Gerätesteuerung braucht viele kleine Schritte
         const res = await Promise.all(data.content.filter(c => c.type === "tool_use").map(runTool));
         data.content.filter(c => c.type === "tool_use").forEach((c, i) => {
-          const r = res[i]; if (!r.is_error) letzteWerkzeuge.push(c.name); else schwarmFehler(c.name, r.content); elog(`Werkzeug ${c.name}: ${r.is_error ? "FEHLER " : ""}${String(r.content).slice(0, 90)}`);
+          const r = res[i]; if (ARBEIT_WERKZEUGE.has(c.name)) arbeitBis = Date.now() + 20 * 60000; if (!r.is_error) letzteWerkzeuge.push(c.name); else schwarmFehler(c.name, r.content); elog(`Werkzeug ${c.name}: ${r.is_error ? "FEHLER " : ""}${String(r.content).slice(0, 90)}`);
           ergebnisse.push(r);
         });
         work.push({ role: "user", content: res });
