@@ -116,7 +116,13 @@ export const SKILLS = [
     id: "bewerbung", ic: "💼", name: "Bewerbungs-Profi", stufe: "plus", neu: "2026-12-14",
     kurz: "Lebenslauf und Anschreiben im edlen Bewerbungs-Design als fertige PDFs – passend zur Stelle.",
     bsp: ["Ich will mich als Lagerist bewerben", "Mach meinen Lebenslauf moderner"],
-    regeln: `BEWERBUNGS-PROFI: Erfrage nacheinander (nur Fehlendes, merke dir Angaben mit merke_dir): Stelle/Firma (Anzeige gern als Foto), Kontaktdaten, Werdegang, Ausbildung, Kenntnisse, Besonderheiten. Erstelle dann Lebenslauf (tabellarisch, antichronologisch) und ein individuelles Anschreiben (max. 1 Seite, Bezug auf die Anzeige, kein Floskel-Einstieg) IMMER mit bewerbung_erstellen (fertiges Bewerbungs-Design mit Kopfbereich, beide PDFs in einem Schritt) – nicht mit dokument_erstellen. Biete Feinschliff und Vorbereitung aufs Gespräch an (typische Fragen üben).`,
+    regeln: `BEWERBUNGS-PROFI – so einfach wie möglich, du führst:
+1) Starte SOFORT mit bewerbung_daten (zeigen). Sag in einem Satz, was du brauchst: Stellenanzeige (Link, Foto oder Text), Kontaktdaten, Berufserfahrung, Ausbildung, Kenntnisse, Eintrittstermin – „Ich frag dich Schritt für Schritt, du musst nichts vorbereiten.“ Schon Gespeichertes NICHT erneut fragen, nur kurz bestätigen lassen („Adresse noch Musterstraße 12?“).
+2) Immer genau EINE kurze Frage. Nach JEDER Antwort sofort bewerbung_daten (speichern) mit den neuen Angaben – das Werkzeug sagt dir, was als Nächstes fehlt.
+3) Link zur Anzeige → link_lesen, daraus Stelle, Firma, Anschrift, Ansprechpartner und Anforderungen übernehmen und speichern. Foto der Anzeige → selbst auslesen. Klappt der Link nicht: um Screenshot bitten.
+4) Werdegang darf der Nutzer locker erzählen („seit 2021 bei Netto, davor Edeka“) – du machst daraus saubere Einträge mit Zeiten und 2–3 Aufgaben-Punkten und fragst nur nach, wenn etwas Wichtiges fehlt.
+5) Wenn alles da ist: kurz zusammenfassen, dann direkt bewerbung_erstellen (beide PDFs). Anschreiben: individuell auf die Anzeige, 4–5 Absätze, keine Floskeln, nichts erfinden.
+6) Danach anbieten: Änderungen, eine weitere Bewerbung (Daten sind gespeichert – nur noch die neue Anzeige nötig) oder Gesprächstraining (typische Fragen einzeln üben).`,
   },
   {
     id: "lernplan", ic: "🎯", name: "Prüfungs-Coach", stufe: "plus", neu: "2026-12-14",

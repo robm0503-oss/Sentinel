@@ -2552,7 +2552,57 @@ Offene Punkte: ${fehlt.join("; ")}.`;
     y += 12; doc.setDrawColor(...LINIE); doc.setLineWidth(0.25); doc.line(L, y, L + 60, y); doc.text(name, L, y + 4.5);
     return doc;
   }
+  // Gespeicherte Bewerbungsdaten (bleiben für die nächste Bewerbung erhalten)
+  let bewDaten = store.get("bewerbung", {});
+  const bewMerge = (alt, neu) => {
+    if (Array.isArray(neu)) return neu;
+    if (neu && typeof neu === "object") { const o = Object.assign({}, alt && typeof alt === "object" && !Array.isArray(alt) ? alt : {}); for (const [k, v] of Object.entries(neu)) if (v !== null && v !== undefined && v !== "") o[k] = bewMerge(o[k], v); return o; }
+    return neu;
+  };
+  function bewFehlt(d) {
+    const f = [], p = d.person || {}, lv = d.lebenslauf || {};
+    if (!d.stelle && !d.betreff) f.push("Stellenanzeige (Link, Foto oder Text) bzw. Stelle + Firma");
+    if (!p.name) f.push("Name");
+    if (!p.strasse || !p.plz_ort) f.push("Adresse");
+    if (!p.telefon && !p.email) f.push("Telefon/E-Mail");
+    if (!(d.empfaenger || []).length) f.push("Anschrift der Firma");
+    const ab = (lv.abschnitte || []).map(a => String(a.titel || "").toLowerCase());
+    if (!ab.some(t => /beruf|erfahrung|tätigkeit/.test(t))) f.push("Berufserfahrung (aktuelle + frühere Stellen)");
+    if (!ab.some(t => /ausbildung|schul|studium/.test(t))) f.push("Ausbildung/Schule");
+    if (!(lv.listen || []).length) f.push("Kenntnisse (EDV, Sprachen, Führerschein)");
+    if (!d.eintritt) f.push("Eintrittstermin");
+    return f;
+  }
+  // Webseite/Stellenanzeige lesen (direkt vom Handy – kein CORS, sieht aus wie ein normaler Browser)
+  async function linkLesen(url) {
+    if (!/^https?:\/\//i.test(url)) url = "https://" + String(url).trim();
+    const UA = "Mozilla/5.0 (Linux; Android 14; SM-S921B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36";
+    let html = "", status = 0;
+    const CH = CHttp();
+    if (CH) { const r = await CH.get({ url, headers: { "User-Agent": UA, "Accept": "text/html,application/xhtml+xml", "Accept-Language": "de-DE,de;q=0.9" }, responseType: "text" }); status = r.status; html = typeof r.data === "string" ? r.data : JSON.stringify(r.data || ""); }
+    else { const r = await fetch(url); status = r.status; html = await r.text(); }
+    if (status >= 400) throw new Error("Seite antwortet mit Fehler " + status);
+    const doc = new DOMParser().parseFromString(html, "text/html");
+    let job = "";
+    for (const sc of doc.querySelectorAll('script[type="application/ld+json"]')) {
+      try {
+        const j = JSON.parse(sc.textContent); const alle = [].concat(j["@graph"] || j);
+        for (const x of alle) if (x && /JobPosting/i.test(x["@type"])) {
+          const ort = x.jobLocation && [].concat(x.jobLocation)[0], adr = ort && ort.address || {};
+          const txt = new DOMParser().parseFromString(String(x.description || ""), "text/html").body.textContent;
+          job = `STELLENANZEIGE: ${x.title || ""}\nFirma: ${(x.hiringOrganization && x.hiringOrganization.name) || ""}\nOrt: ${[adr.streetAddress, adr.postalCode, adr.addressLocality].filter(Boolean).join(" ")}\nVeröffentlicht: ${x.datePosted || ""}\nArt: ${[].concat(x.employmentType || []).join(", ")}\n\n${txt}`;
+        }
+      } catch (e) {}
+    }
+    doc.querySelectorAll("script,style,noscript,svg,iframe,header nav,footer,form,button").forEach(e => e.remove());
+    const titel = (doc.querySelector("title") || {}).textContent || "";
+    const haupt = doc.querySelector("main, article, [role=main]") || doc.body;
+    const text = (haupt ? haupt.innerText || haupt.textContent : "").replace(/[ \t]+/g, " ").replace(/\n\s*\n+/g, "\n").trim();
+    const aus = (job ? job + "\n\n--- Seitentext ---\n" : "") + `Titel: ${titel.trim()}\n` + text;
+    return { text: aus.slice(0, 15000), kurz: !job && text.length < 400 };
+  }
   async function bewerbungErstellen(d) {
+    d = bewMerge(bewDaten, d);
     const JsPDF = await jspdfHolen();
     const nur = d.nur || "beide", nachname = String((d.person && d.person.name) || "").trim().split(/\s+/).pop() || "Bewerbung";
     const teile = [];
@@ -3638,7 +3688,9 @@ ${zeile("Menschen", ich.menschen)}`;
         input_schema: obj({ phase: { type: "string", enum: Object.keys(PHASEN) } }, ["phase"]) },
       { name: "lernen", description: "Lernspiel/Abfrage. start = mit Fach beginnen (z. B. Mathe 3. Klasse, Englisch-Vokabeln, Hauptstädte), ergebnis = eine beantwortete Aufgabe werten (richtig true/false), ende = aufhören.",
         input_schema: obj({ aktion: { type: "string", enum: ["start", "ergebnis", "ende"] }, fach: { type: "string" }, richtig: { type: "boolean" } }, ["aktion"]) },
-      { name: "bewerbung_erstellen", description: "Erstellt Anschreiben und/oder Lebenslauf als fertige PDFs im professionellen Bewerbungs-Design (dunkelblauer Kopf mit Initialen-Kreis, Name, Berufsbezeichnung und Kontaktdaten, orange Akzente, Blocksatz) – IMMER dieses Werkzeug statt dokument_erstellen für Bewerbungen und Lebensläufe. Vorher alle Angaben erfragen (eine Frage nach der anderen). Anschreiben: 4–5 Absätze, max. 1 Seite, ohne Anrede/Gruß in absaetze, keine erfundenen Fakten. Lebenslauf: antichronologisch, Zeit im Format MM/JJJJ - MM/JJJJ oder „seit MM/JJJJ“.", input_schema: obj({
+      { name: "link_lesen", description: "Öffnet einen Link und liest den Text der Seite – z. B. Stellenanzeigen (StepStone, Indeed, Arbeitsagentur, Firmen-Karriereseiten), Artikel, Rezepte, Produktseiten. Immer nutzen, wenn der Nutzer einen Link schickt oder nennt. Bei Stellenanzeigen kommen Titel, Firma, Ort und Anforderungen strukturiert mit.", input_schema: obj({ url: { type: "string" } }, ["url"]) },
+      { name: "bewerbung_daten", description: "Merkt sich die Angaben für Bewerbungen dauerhaft (auch für die nächste Bewerbung) und sagt, was noch fehlt. zeigen = gespeicherte Angaben + offene Punkte; speichern = nach JEDER Antwort des Nutzers sofort die neuen Angaben ablegen (daten im selben Aufbau wie bei bewerbung_erstellen, zusätzlich stelle = {titel, firma, anforderungen, link} und eintritt); loeschen = alles weg. Listen (abschnitte, listen, empfaenger, absaetze) immer komplett mitschicken.", input_schema: obj({ aktion: { type: "string", enum: ["zeigen", "speichern", "loeschen"] }, daten: { type: "object" } }, ["aktion"]) },
+      { name: "bewerbung_erstellen", description: "Erstellt Anschreiben und/oder Lebenslauf als fertige PDFs im professionellen Bewerbungs-Design (dunkelblauer Kopf mit Initialen-Kreis, Name, Berufsbezeichnung und Kontaktdaten, orange Akzente, Blocksatz) – IMMER dieses Werkzeug statt dokument_erstellen für Bewerbungen und Lebensläufe. Vorher alle Angaben erfragen (eine Frage nach der anderen). Anschreiben: 4–5 Absätze, max. 1 Seite, ohne Anrede/Gruß in absaetze, keine erfundenen Fakten. Lebenslauf: antichronologisch, Zeit im Format MM/JJJJ - MM/JJJJ oder „seit MM/JJJJ“. Gespeicherte Angaben (bewerbung_daten) werden automatisch ergänzt – schick nur, was neu oder anders ist (Anschreiben-Text, Empfänger, Betreff).", input_schema: obj({
         nur: { type: "string", enum: ["beide", "anschreiben", "lebenslauf"] },
         person: { type: "object", properties: { name: { type: "string" }, titel: { type: "string", description: "Kurz unter dem Namen, z. B. „Schlüsselträgerin · Verkäuferin im Einzelhandel“" }, strasse: { type: "string" }, plz_ort: { type: "string", description: "z. B. 16928 Pritzwalk" }, telefon: { type: "string" }, email: { type: "string" } }, required: ["name"] },
         empfaenger: { type: "array", items: { type: "string" }, description: "Anschriftzeilen: Firma, Abteilung, z. H. Person, Straße, PLZ Ort" },
@@ -4377,6 +4429,19 @@ ${zeile("Menschen", ich.menschen)}`;
           }
           return ok(`Heute ${r.heute} Schritte, Ziel ${schritt.ziel} (${Math.round(r.heute / schritt.ziel * 100)} %).`);
         }
+        case "link_lesen": {
+          status("liest die Seite");
+          try {
+            const r = await linkLesen(String(inp.url || ""));
+            return ok(r.kurz ? "Die Seite lädt ihren Inhalt erst im Browser nach – hier kam kaum Text an:\n" + r.text + "\n\nBitte den Nutzer, einen Screenshot oder den Anzeigentext zu schicken (oder biete an, die Seite mit webcam_vollbild zu öffnen)." : r.text);
+          } catch (e) { return fail("Seite nicht lesbar: " + (e.message || e) + ". Bitte um Screenshot oder kopierten Text."); }
+        }
+        case "bewerbung_daten": {
+          if (inp.aktion === "loeschen") { bewDaten = {}; store.set("bewerbung", bewDaten); return ok("Bewerbungsdaten gelöscht."); }
+          if (inp.aktion === "speichern" && inp.daten) { bewDaten = bewMerge(bewDaten, inp.daten); store.set("bewerbung", bewDaten); }
+          const f = bewFehlt(bewDaten);
+          return ok((inp.aktion === "speichern" ? "Gespeichert. " : "") + "Bisher: " + JSON.stringify(bewDaten) + "\n" + (f.length ? "NOCH OFFEN (frag als Nächstes genau EINEN Punkt): " + f.join(" · ") : "ALLES DA → jetzt bewerbung_erstellen (Anschreiben-Text selbst formulieren)."));
+        }
         case "bewerbung_erstellen": status("gestaltet die Bewerbung"); try { return ok(await bewerbungErstellen(inp)); } catch (e) { return fail("Bewerbung ging nicht: " + (e.message || e)); }
         case "dokument_erstellen": status("schreibt ein Dokument"); return ok(await dokumentErstellen(String(inp.titel || "Dokument"), inp.dateiname, String(inp.inhalt || "")));
         case "navigation_starten": {
@@ -4591,7 +4656,7 @@ ${zeile("Menschen", ich.menschen)}`;
   };
 
   // Werkzeuge, die nur etwas nachschauen – dafür keine Bestätigung aufs Handy
-  const NUR_LESEN = new Set(["wetter", "termine_anzeigen", "kochschritt", "kamera_bild", "ha_geraete", "wlan_scannen", "web_search",
+  const NUR_LESEN = new Set(["link_lesen", "wetter", "termine_anzeigen", "kochschritt", "kamera_bild", "ha_geraete", "wlan_scannen", "web_search",
     // die melden sich selbst oder sind nur Gesprächsbegleitung
     "lernen", "einrichtung", "anleitung_zeigen", "sentinel_teilen", "telegram_assistent", "einrichtungs_helfer", "bildschirm_text", "standard_assistent", "bildschirm_ansehen", "geraet_zeigen", "app_steuern", "einstellung_setzen", "wo_ist", "familie_verwalten", "familie_liste", "instagram", "webseite_veroeffentlichen", "gerichte_merken", "merke_dir", "ich_kenne_dich", "vergiss", "lebensphase_setzen", "stimme_anpassen",
     "dokument_erstellen", "bild_erstellen", "reise_suchen", "nachricht_ans_handy", "geburtstag_speichern", "ort_setzen", "ernaehrungsziel", "kochmodus"]);
