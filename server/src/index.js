@@ -323,12 +323,12 @@ function appSeite() {
 <title>Sentinel – dein KI-Kumpel</title><meta name="description" content="Sentinel – dein KI-Kumpel fürs Handy. Jetzt im Google Play Store.">
 <meta property="og:title" content="Sentinel – dein KI-Kumpel"><meta property="og:description" content="Jetzt im Google Play Store – 10 Fragen am Tag gratis.">
 <style>*{box-sizing:border-box}body{margin:0;min-height:100vh;background:#000;color:#fff;font-family:system-ui,-apple-system,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:32px 22px}
-.g{display:flex;gap:26px;margin-bottom:26px}.a{width:74px;height:62px;background:#8cff9e;border-radius:22px 22px 8px 8px;box-shadow:0 0 28px #8cff9e88;position:relative;overflow:hidden;animation:b 5s infinite}
+.g{display:flex;gap:26px;margin-bottom:26px}.a{width:74px;height:62px;background:#ffb43c;border-radius:22px 22px 8px 8px;box-shadow:0 0 28px #ffb43c88;position:relative;overflow:hidden;animation:b 5s infinite}
 .a:after{content:"";position:absolute;left:-10%;right:-10%;bottom:-38px;height:52px;background:#000;border-radius:50%}
-.m{width:64px;height:14px;background:#8cff9e;border-radius:50%;box-shadow:0 0 18px #8cff9e88;margin:0 auto 38px;animation:s 2.4s infinite}
+.m{width:64px;height:14px;background:#ffb43c;border-radius:50%;box-shadow:0 0 18px #ffb43c88;margin:0 auto 38px;animation:s 2.4s infinite}
 @keyframes b{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}@keyframes s{0%,100%{transform:scaleY(1)}50%{transform:scaleY(1.9)}}
-h1{font-size:44px;letter-spacing:.06em;margin:0;color:#8cff9e}p{font-size:18px;line-height:1.5;opacity:.85;max-width:420px;margin:12px 0 30px}
-a.k{display:inline-block;background:#8cff9e;color:#000;font-weight:800;font-size:19px;padding:17px 30px;border-radius:16px;text-decoration:none;box-shadow:0 8px 30px #8cff9e44}
+h1{font-size:44px;letter-spacing:.06em;margin:0;color:#ffb43c}p{font-size:18px;line-height:1.5;opacity:.85;max-width:420px;margin:12px 0 30px}
+a.k{display:inline-block;background:#ffb43c;color:#000;font-weight:800;font-size:19px;padding:17px 30px;border-radius:16px;text-decoration:none;box-shadow:0 8px 30px #ffb43c44}
 ul{list-style:none;padding:0;margin:34px 0 0;opacity:.8;font-size:15px;line-height:2}small{margin-top:28px;opacity:.5}</style></head><body>
 <div class="g"><div class="a"></div><div class="a"></div></div><div class="m"></div>
 <h1>SENTINEL</h1><p>Dein KI-Kumpel fürs Handy – er hört zu, denkt mit und packt an.<br><b>10 Fragen am Tag gratis.</b></p>
