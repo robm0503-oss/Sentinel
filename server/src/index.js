@@ -236,6 +236,7 @@ export default {
   async fetch(req, env, ctx) {
     if (req.method === "OPTIONS") return json({});
     const url = new URL(req.url);
+    if (url.pathname === "/app" || url.pathname === "/app/") return appSeite();
     if (url.pathname === "/" || url.pathname === "/v1/health") return json({ ok: true, name: "Sentinel-Server" });
     if (url.pathname === "/admin/skill") return await skillAdmin(env, url);
     if (url.pathname === "/admin/bonus") return await bonusAdmin(env, url);
@@ -312,4 +313,28 @@ async function teilenHolen(env, id) {
   if (!r || r.bis < Date.now()) return fehler(404, "not_found", "Code unbekannt oder abgelaufen");
   await env.DB.prepare("DELETE FROM teilen WHERE id = ?").bind(id).run();
   return json({ daten: r.daten });
+}
+
+// Kleine Landingpage für Instagram-Bio & Co. – öffnet direkt die Play-Store-App
+function appSeite() {
+  const play = "https://play.google.com/store/apps/details?id=de.robsen.sentinel";
+  const intent = "intent://details?id=de.robsen.sentinel#Intent;scheme=market;package=com.android.vending;S.browser_fallback_url=" + encodeURIComponent(play) + ";end";
+  const html = `<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sentinel – dein KI-Kumpel</title><meta name="description" content="Sentinel – dein KI-Kumpel fürs Handy. Jetzt im Google Play Store.">
+<meta property="og:title" content="Sentinel – dein KI-Kumpel"><meta property="og:description" content="Jetzt im Google Play Store – 10 Fragen am Tag gratis.">
+<style>*{box-sizing:border-box}body{margin:0;min-height:100vh;background:#000;color:#fff;font-family:system-ui,-apple-system,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:32px 22px}
+.g{display:flex;gap:26px;margin-bottom:26px}.a{width:74px;height:62px;background:#8cff9e;border-radius:22px 22px 8px 8px;box-shadow:0 0 28px #8cff9e88;position:relative;overflow:hidden;animation:b 5s infinite}
+.a:after{content:"";position:absolute;left:-10%;right:-10%;bottom:-38px;height:52px;background:#000;border-radius:50%}
+.m{width:64px;height:14px;background:#8cff9e;border-radius:50%;box-shadow:0 0 18px #8cff9e88;margin:0 auto 38px;animation:s 2.4s infinite}
+@keyframes b{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}@keyframes s{0%,100%{transform:scaleY(1)}50%{transform:scaleY(1.9)}}
+h1{font-size:44px;letter-spacing:.06em;margin:0;color:#8cff9e}p{font-size:18px;line-height:1.5;opacity:.85;max-width:420px;margin:12px 0 30px}
+a.k{display:inline-block;background:#8cff9e;color:#000;font-weight:800;font-size:19px;padding:17px 30px;border-radius:16px;text-decoration:none;box-shadow:0 8px 30px #8cff9e44}
+ul{list-style:none;padding:0;margin:34px 0 0;opacity:.8;font-size:15px;line-height:2}small{margin-top:28px;opacity:.5}</style></head><body>
+<div class="g"><div class="a"></div><div class="a"></div></div><div class="m"></div>
+<h1>SENTINEL</h1><p>Dein KI-Kumpel fürs Handy – er hört zu, denkt mit und packt an.<br><b>10 Fragen am Tag gratis.</b></p>
+<a class="k" id="k" href="${play}">📲 Jetzt im Play Store laden</a>
+<ul><li>✍️ Briefe, Bewerbungen &amp; Texte</li><li>🍳 Kochen Schritt für Schritt</li><li>💡 Smart Home per Stimme</li><li>🗺️ Ausflüge, Reisen &amp; Geschenkideen</li></ul>
+<small>Sentinel – dein KI-Kumpel</small>
+<script>if(/android/i.test(navigator.userAgent))document.getElementById("k").href=${JSON.stringify(intent)};</script></body></html>`;
+  return new Response(html, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "public, max-age=300" } });
 }
