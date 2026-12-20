@@ -4,6 +4,9 @@ Robsen schickt tagsüber alles rein, abends wird gefixt und gesammelt hochgelade
 
 **LEITSATZ (Robsen, 05.12.): Sentinel soll den Menschen wirklich helfen können.** Jede neue Funktion daran messen: Macht sie das Leben des Nutzers spürbar besser – ehrlich, verlässlich, ohne Tricks?
 
+## Geplant (20.12.)
+- **Musikvideo-Funktion:** Stufe 1 (gratis/Plus): Lyric-Video mit Sentinels eigenem Gesicht – Mund/Augen im Takt, Songtext animiert, auf dem Handy gerendert; Clips im Takt schneiden + Untertitel. Stufe 2 (Pro): echte Musik per Musik-KI (z. B. ElevenLabs Music, Kosten pro Song) – „Mach mir ein Musikvideo über unseren Sommerurlaub“ = Song schreiben → vertonen → Clips im Takt → Untertitel. Nur eigene Songs, keine bekannten Lieder nachbauen.
+
 ## Feste Regel (Robsen, 16.12.)
 - **Alles, was irgendwo verbunden werden muss, bekommt einen Einrichtungsassistenten wie bei Telegram:** Sentinel übernimmt so viel wie möglich selbst (Apps/Seiten direkt öffnen, Texte und URLs in die Zwischenablage, Schlüssel/Token selbst holen und erneuern), der Nutzer tippt nur noch einzelne Knöpfe. Immer nur ein Schritt auf einmal, per Stimme erklärt, und am Ende eine Bestätigung. Das gilt auch für jede neue Verbindung (z. B. WhatsApp, Messenger, Familien-Bot, Amazon Music, Home Assistant).
 
