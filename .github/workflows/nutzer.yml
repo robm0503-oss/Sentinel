@@ -1,0 +1,20 @@
+name: Nutzerzahlen abfragen
+
+on:
+  workflow_dispatch:
+
+jobs:
+  zahlen:
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Zahlen (nur Summen, keine persönlichen Daten)
+        run: |
+          npm i -g wrangler@4 >/dev/null 2>&1
+          T=$(date -u +%F); S=$(date -u -d "$T" +%s)000; W=$(date -u -d "7 days ago" +%F)
+          wrangler d1 execute sentinel --remote --json --command "SELECT (SELECT COUNT(*) FROM users) AS gesamt, (SELECT COUNT(*) FROM users WHERE created >= $S) AS neu_heute, (SELECT COUNT(*) FROM users WHERE day = '$T') AS aktiv_heute, (SELECT COUNT(*) FROM users WHERE day >= '$W') AS aktiv_7_tage, (SELECT COUNT(*) FROM users WHERE tier IN ('basis','plus','pro','business')) AS zahlend, (SELECT COUNT(*) FROM vip) AS vip" | node -e 'const r=JSON.parse(require("fs").readFileSync(0,"utf8"));console.log("ZAHLEN "+JSON.stringify(r[0].results[0]))'
