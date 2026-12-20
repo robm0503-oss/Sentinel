@@ -166,8 +166,13 @@ async function hitliste(env, tage) {
 export async function tagesbericht(env) {
   const neu = await env.DB.prepare("SELECT COUNT(*) AS c FROM wissen WHERE status = 'neu'").first();
   const hit = await hitliste(env, 7);
-  if (!neu.c && !hit.length) return;
-  const text = `🧠 Sentinel-Tagesbericht\n\nWartende Lernkarten: ${neu.c}\n\nHäufigste Fehler (7 Tage):\n${hit.map((f, i) => `${i + 1}. ${f.tag}: ${f.n}×`).join("\n") || "keine"}\n\nÜbersicht: ${env.SERVER_URL || ""}/admin?k=${env.ADMIN_KEY}\nFinanz-Cockpit: ${env.SERVER_URL || ""}/admin/cockpit?k=${env.ADMIN_KEY}`;
+  const q = sql => env.DB.prepare(sql);
+  const heuteTag = new Date().toISOString().slice(0, 10), tagStart = Date.parse(heuteTag + "T00:00:00Z");
+  const ges = await q("SELECT COUNT(*) AS n FROM users").first().catch(() => ({ n: "?" }));
+  const neuHeute = await env.DB.prepare("SELECT COUNT(*) AS n FROM users WHERE created >= ?").bind(tagStart).first().catch(() => ({ n: "?" }));
+  const aktivHeute = await env.DB.prepare("SELECT COUNT(*) AS n FROM users WHERE day = ?").bind(heuteTag).first().catch(() => ({ n: "?" }));
+  const zahlend = await q("SELECT COUNT(*) AS n FROM users WHERE tier IN ('basis','plus','pro','business')").first().catch(() => ({ n: "?" }));
+  const text = `🧠 Sentinel-Tagesbericht\n\n👥 Nutzer: ${ges.n} gesamt\n🆕 Neu heute: ${neuHeute.n}\n🔥 Aktiv heute: ${aktivHeute.n}\n💶 Zahlende Abos: ${zahlend.n}\n\nWartende Lernkarten: ${neu.c}\n\nHäufigste Fehler (7 Tage):\n${hit.map((f, i) => `${i + 1}. ${f.tag}: ${f.n}×`).join("\n") || "keine"}\n\nÜbersicht: ${env.SERVER_URL || ""}/admin?k=${env.ADMIN_KEY}\nFinanz-Cockpit: ${env.SERVER_URL || ""}/admin/cockpit?k=${env.ADMIN_KEY}`;
   await telegram(env, text);
 }
 
