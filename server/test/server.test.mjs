@@ -277,7 +277,9 @@ console.log("ALLE TESTS OK");
   const neu = crypto.randomUUID();
   const S = (b, h = {}) => worker.fetch(new Request("https://x/v1/seite", { method: "POST", headers: { authorization: "Bearer " + neu, ...h }, body: JSON.stringify(b) }), env).then(async r => ({ status: r.status, j: await r.json() }));
   let r = await S({ titel: "SUP Verleih", html: "<!doctype html><html><body><h1>Hallo</h1></body></html>" }); assert.equal(r.status, 403);
-  r = await S({ titel: "SUP Verleih Wittenberge", html: "<!doctype html><html><body><h1>Hallo</h1></body></html>" }, { "x-eigener-key": "1" }); assert.equal(r.status, 200); assert.match(r.j.slug, /^sup-verleih-wittenberge-/);
+  r = await S({ titel: "SUP Verleih", html: "<html></html>" }, { "x-eigener-key": "1" }); assert.equal(r.status, 403); // Header allein reicht nicht mehr
+  await DB.prepare("INSERT OR IGNORE INTO vip (uid, seit) VALUES (?, ?)").bind(neu, "2026-12-20").run();
+  r = await S({ titel: "SUP Verleih Wittenberge", html: "<!doctype html><html><body><h1>Hallo</h1></body></html>" }); assert.equal(r.status, 200); assert.match(r.j.slug, /^sup-verleih-wittenberge-/);
   const seite = await worker.fetch(new Request("https://x/s/" + r.j.slug), env); const t = await seite.text();
   assert.ok(t.includes("<h1>Hallo</h1>") && t.includes("Erstellt mit Sentinel")); assert.match(seite.headers.get("content-security-policy"), /form-action 'none'/);
   const r2 = await S({ titel: "SUP", slug: r.j.slug, html: "<html><body>Neu</body></html>" }, { "x-eigener-key": "1" }); assert.equal(r2.j.neu, false);
@@ -306,7 +308,7 @@ console.log("ALLE TESTS OK");
   const u3 = uid;
   const tk = (h) => worker.fetch(new Request("https://x/v1/transkript", { method: "POST", headers: Object.assign({ authorization: "Bearer " + u3 }, h || {}), body: new Uint8Array(5000) }), env3);
   let r;
-  r = await tk({ "x-eigener-key": "1" }); assert.equal(r.status, 200, await r.clone().text());
+  r = await tk(); assert.equal(r.status, 200, await r.clone().text());
   const j = await r.json(); assert.equal(j.woerter.length, 2); assert.equal(j.woerter[1].w, "Welt");
   console.log("ok transkript");
 }

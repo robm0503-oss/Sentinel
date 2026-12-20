@@ -5,7 +5,7 @@ const fehler = (s, m) => json({ error: { type: "seite", message: m } }, s);
 const MAX = 1800 * 1024; // D1-Zeile bleibt unter 2 MB – reicht für ~8 eingebettete Fotos
 
 export async function seitenApi(req, env, u, url) {
-  const darf = u.vip || ["pro", "business"].includes(u.tier) || req.headers.get("x-eigener-key") === "1";
+  const darf = u.vip || ["pro", "business"].includes(u.tier);
   if (req.method === "GET") {
     const r = (await env.DB.prepare("SELECT slug, titel, aktualisiert, aufrufe FROM seiten WHERE uid = ? ORDER BY aktualisiert DESC").bind(u.uid).all()).results || [];
     return json({ seiten: r.map(x => ({ ...x, url: `${url.origin}/s/${x.slug}` })) });

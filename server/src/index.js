@@ -342,7 +342,7 @@ ul{list-style:none;padding:0;margin:34px 0 0;opacity:.8;font-size:15px;line-heig
 
 // ---------- Untertitel: Sprache → Wörter mit Zeitstempel (Cloudflare Workers AI / Whisper) ----------
 async function transkript(req, env, u) {
-  const frei = req.headers.get("x-eigener-key") === "1" || u.vip || ["plus", "pro", "business"].includes(u.tier);
+  const frei = u.vip || ["plus", "pro", "business"].includes(u.tier);
   if (!frei) return fehler(403, "abo", "Untertitel gibt es ab Plus.");
   if (!env.AI) return fehler(503, "ki", "Spracherkennung gerade nicht verfügbar.");
   const buf = new Uint8Array(await req.arrayBuffer());
