@@ -123,7 +123,7 @@ console.log("ALLE TESTS OK");
   assert.equal((await worker.fetch(new Request("https://x/admin?k=nein"), env)).status, 403);
   // Tagesbericht
   const vorher = tgNachrichten.length; await worker.scheduled({}, env, { waitUntil: p => p }); await new Promise(r => setTimeout(r, 10));
-  assert.ok(tgNachrichten.length === vorher + 1 && tgNachrichten.at(-1).text.includes("Tagesbericht"));
+  assert.ok(tgNachrichten.slice(vorher).some(m => String(m.text).includes("Tagesbericht"))); // sonntags kommt zusätzlich das Finanz-Cockpit
   // Tageslimit 20
   const viele = Array.from({ length: 5 }, (_, i) => ({ art: "fehler", thema: "x", text: "Fehler Nummer " + i }));
   for (let i = 0; i < 4; i++) await melde(7, viele);
