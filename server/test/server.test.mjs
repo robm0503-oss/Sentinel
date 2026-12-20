@@ -300,3 +300,13 @@ console.log("ALLE TESTS OK");
   a = await worker.fetch(new Request(`https://x/ig/callback?code=abc&state=${await sig("ig-state")}`), env); assert.equal(a.status, 200, await a.clone().text());
   console.log("ok instagram-login");
 }
+
+{ // Untertitel-Transkript
+  const env3 = { ...env, AI: { run: async (m, o) => { if (m.includes("turbo")) return { text: "Hallo Welt", segments: [{ words: [{ word: " Hallo", start: 0.1, end: 0.5 }, { word: " Welt", start: 0.6, end: 1.0 }] }] }; throw new Error("x"); } } };
+  const u3 = uid;
+  const tk = (h) => worker.fetch(new Request("https://x/v1/transkript", { method: "POST", headers: Object.assign({ authorization: "Bearer " + u3 }, h || {}), body: new Uint8Array(5000) }), env3);
+  let r;
+  r = await tk({ "x-eigener-key": "1" }); assert.equal(r.status, 200, await r.clone().text());
+  const j = await r.json(); assert.equal(j.woerter.length, 2); assert.equal(j.woerter[1].w, "Welt");
+  console.log("ok transkript");
+}

@@ -91,6 +91,7 @@ Robsen schickt tagsüber alles rein, abends wird gefixt und gesammelt hochgelade
 - Neuheiten-Regel: Bei jeder neuen Funktion APP_VERSION erhöhen und in NEUHEITEN eintragen → Sentinel fragt beim nächsten Öffnen „Möchtest du meine neuen Funktionen kennenlernen?“
 
 ## Erledigt
+- 20.12. Untertitel & Looks im Video-Cutter: Ton → Cloudflare Whisper (Wörter mit Zeit), Untertitel mit hervorgehobenem Wort (Media3 Overlay), Looks Kino/Warm/Gold/Kalt/Lebendig/Schwarzweiß, Korrekturen ohne neu zu hören. Fürs nächste Update.
 - 18.12. Zeigen wie Skydive: leuchtender, pulsierender Kreis + Hinweis-Blase über dem richtigen Knopf in fremden Apps (nur mit Gerätesteuerung, also nicht im Store-Build). Verschwindet, sobald getippt wurde.
 - 18.12. Bewerbungs-Coach mit Speicher + link_lesen; Bewerbungs-Design; Sicherung-laden-Fix (Key wurde überschrieben).
 - 16.12. Video-Cutter: „Schneid mein Video zusammen“ → Galerie wählen, Sentinel sieht Vorschaubilder, schneidet die besten Stellen (Media3 Transformer) → Filme/Sentinel. Fürs Update 2.5.

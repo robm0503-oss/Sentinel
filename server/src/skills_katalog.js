@@ -18,7 +18,7 @@ export const KAT_ALT = {
 
 export const KATALOG = [
   // ---------- Fest eingebaut (immer an) ----------
-  e("video_cutter", "✂️", "Video-Cutter", "Kreativ & Medien", "Schneidet lange Videos automatisch zu Reels oder Serien – die besten Stellen, Wartezeiten raus.", ["Schneid mein Video auf 40 Sekunden"]),
+  e("video_cutter", "✂️", "Video-Cutter", "Kreativ & Medien", "Schneidet lange Videos automatisch zu Reels – beste Stellen, Wartezeiten raus – mit animierten Untertiteln und Farb-Looks.", ["Schneid mein Video auf 40 Sekunden", "Mach Untertitel in Pink und den Kino-Look drauf"]),
   e("demo_aufnahme", "🎬", "Demo-Aufnahme", "Kreativ & Medien", "Nimmt Bildschirm, deine Stimme und Sentinels Antworten als Video auf – ohne Bildschirmrekorder.", ["Aufnahme starten"]),
   e("webseite_live", "🌍", "Webseite veröffentlichen", "Business & Verkauf", "Baut eine Webseite und stellt sie sofort mit eigener Adresse online.", ["Mach mir eine Seite für meinen Verleih und stell sie online"]),
   e("link_lesen", "🔗", "Links lesen", "Lernen & Wissen", "Öffnet Links und liest Artikel, Stellenanzeigen, Rezepte oder Produktseiten für dich.", ["Lies mal diesen Link"]),

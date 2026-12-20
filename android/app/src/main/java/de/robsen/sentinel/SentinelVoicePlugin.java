@@ -720,6 +720,18 @@ public class SentinelVoicePlugin extends Plugin implements RecognitionListener {
         });
     }
 
+    @PluginMethod
+    public void videoTon(PluginCall call) {
+        String uri = call.getString("uri", ""); double von = call.getDouble("von", 0.0), bis = call.getDouble("bis", -1.0);
+        new Thread(() -> { try { call.resolve(VideoSchnitt.ton(getContext(), Uri.parse(uri), von, bis)); } catch (Exception e) { call.reject("Ton nicht lesbar: " + e.getMessage()); } }).start();
+    }
+    @PluginMethod
+    public void videoUntertitel(PluginCall call) {
+        String uri = call.getString("uri", ""); JSArray z = call.getArray("zeilen", new JSArray());
+        String look = call.getString("look", ""), farbe = call.getString("farbe", "#FFD400"), lage = call.getString("lage", "unten");
+        getActivity().runOnUiThread(() -> { try { VideoSchnitt.untertitel(getContext(), Uri.parse(uri), z, look, farbe, lage, call); } catch (Exception e) { call.reject(String.valueOf(e.getMessage())); } });
+    }
+
     @ActivityCallback
     private void ordnerErgebnis(PluginCall call, ActivityResult result) {
         if (call == null) return;

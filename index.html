@@ -2609,6 +2609,7 @@ Offene Punkte: ${fehlt.join("; ")}.`;
     const aus = (job ? job + "\n\n--- Seitentext ---\n" : "") + `Titel: ${titel.trim()}\n` + text;
     return { text: aus.slice(0, 15000), kurz: !job && text.length < 400 };
   }
+  let untertitelCache = null;
   async function bewerbungErstellen(d) {
     d = bewMerge(bewDaten, d);
     const JsPDF = await jspdfHolen();
@@ -3642,7 +3643,7 @@ ${zeile("Menschen", ich.menschen)}`;
     if (NATIVE && SV) t.push(
       { name: "app_oeffnen", description: "Öffnet eine auf dem Tablet installierte App über ihren Namen, z. B. Netflix, Spotify, Kamera, Einstellungen. zurueck=true: nach ein paar Sekunden kommst du selbst wieder in den Vordergrund (für Dinge, die im Hintergrund weiterlaufen, z. B. Spotify-Musik). zurueck=false, wenn man die App anschauen will (Netflix, Maps).",
         input_schema: obj({ app: { type: "string" }, zurueck: { type: "boolean" } }, ["app"]) },
-      { name: "video_schneiden", description: "VIDEO-CUTTER: Schneidet ein Video selbst zusammen – z. B. eine lange Bildschirmaufnahme zu einem Reel (30–45 s) oder einer Serie. Ablauf: waehlen (öffnet die Galerie, der Nutzer tippt das Video an) → ansehen (du bekommst Vorschaubilder mit Sekunden; für Details nochmal mit von/bis genauer ansehen) → schneiden (teile = Liste {von, bis} in Sekunden, in der gewünschten Reihenfolge; Wartezeiten, Ladebildschirme, Tippfehler und Login raus, die starken Momente rein; jeder Teil mind. ~1,5 s). Das neue Video landet in der Galerie (Filme/Sentinel); das Original bleibt unverändert. datei = optional eine Video-Uri (z. B. aus dem Instagram-Ordner), sonst das zuletzt gewählte. Danach kurz sagen, was drin ist und wie lang, und anbieten, Caption/Hashtags zu schreiben oder einen Teil 2 zu schneiden.", input_schema: obj({ aktion: { type: "string", enum: ["waehlen", "ansehen", "schneiden"] }, datei: { type: "string" }, von: { type: "number" }, bis: { type: "number" }, teile: { type: "array", items: { type: "object", properties: { von: { type: "number" }, bis: { type: "number" } } } } }, ["aktion"]) },
+      { name: "video_schneiden", description: "VIDEO-CUTTER: Schneidet ein Video selbst zusammen – z. B. eine lange Bildschirmaufnahme zu einem Reel (30–45 s) oder einer Serie. Ablauf: waehlen (öffnet die Galerie, der Nutzer tippt das Video an) → ansehen (du bekommst Vorschaubilder mit Sekunden; für Details nochmal mit von/bis genauer ansehen) → schneiden (teile = Liste {von, bis} in Sekunden, in der gewünschten Reihenfolge; Wartezeiten, Ladebildschirme, Tippfehler und Login raus, die starken Momente rein; jeder Teil mind. ~1,5 s). Das neue Video landet in der Galerie (Filme/Sentinel); das Original bleibt unverändert. untertitel = hört das Video ab und brennt animierte Untertitel ein (gesprochenes Wort farbig hervorgehoben, wie bei CapCut) – optional mit look (Farbfilter: kino, warm, gold, kalt, lebendig, schwarzweiss), farbe und lage; nach dem Schneiden automatisch auf das geschnittene Video. Danach kurz den erkannten Text zeigen und fragen, ob Wörter falsch sind → dann nochmal untertitel mit korrekturen (geht schnell, ohne neu zu hören). Nur einen Look ohne Untertitel: untertitel mit look und korrekturen leer ist ok. datei = optional eine Video-Uri (z. B. aus dem Instagram-Ordner), sonst das zuletzt gewählte. Danach kurz sagen, was drin ist und wie lang, und anbieten, Caption/Hashtags zu schreiben oder einen Teil 2 zu schneiden.", input_schema: obj({ aktion: { type: "string", enum: ["waehlen", "ansehen", "schneiden", "untertitel"] }, look: { type: "string", enum: ["natur", "kino", "warm", "gold", "kalt", "lebendig", "schwarzweiss"] }, farbe: { type: "string", description: "Hervorhebungsfarbe des gesprochenen Worts, z. B. #FFD400 (gelb), #FF2D78 (pink), #8CFF9E (grün)" }, lage: { type: "string", enum: ["unten", "mitte", "oben"] }, korrekturen: { type: "array", items: { type: "object", properties: { falsch: { type: "string" }, richtig: { type: "string" } } }, description: "Falsch erkannte Wörter ersetzen (ohne neu zu hören)" }, datei: { type: "string" }, von: { type: "number" }, bis: { type: "number" }, teile: { type: "array", items: { type: "object", properties: { von: { type: "number" }, bis: { type: "number" } } } } }, ["aktion"]) },
       { name: "demo_aufnahme", description: "Nimmt ein Video von dir selbst auf – dein Bildschirm, die Stimme des Nutzers und deine Stimme – z. B. für Werbe- und Skill-Videos auf Instagram. Ohne Bildschirmrekorder (der blockiert das Mikro). start = Aufnahme läuft (roter Punkt oben links, Antippen stoppt); stopp = speichert das Video in der Galerie (Filme/Sentinel). Bei „Aufnahme starten/stoppen“, „nimm das auf“, „Werbevideo aufnehmen“. Nach dem Start nur kurz „Läuft“ sagen. Aufgenommen wird nur Sentinels eigenes Fenster (andere Apps nicht).", input_schema: obj({ aktion: { type: "string", enum: ["start", "stopp"] } }, ["aktion"]) },
       { name: "webseite_veroeffentlichen", description: "Veröffentlicht eine Webseite, die du gebaut hast, SOFORT im Internet (eigene Adresse, z. B. …/s/sup-verleih-ab12) und zeigt sie im Vollbild. html = die KOMPLETTE Seite als eine Datei (<!doctype html>…, CSS inline, handytauglich, Bilder als https-Links, keine Formulare mit Passwörtern). slug = Adresse einer früheren Seite, um sie zu ÄNDERN (gleicher Link). Niemals den Code vorlesen oder in den Chat schreiben – immer veröffentlichen und den Link nennen.", input_schema: obj({ titel: { type: "string" }, html: { type: "string" }, slug: { type: "string" } }, ["titel", "html"]) },
       { name: "webcam_vollbild", description: "Zeigt eine Webseite – vor allem eine öffentliche LIVE-WEBCAM – sofort bildschirmfüllend in der App (kein YouTube, keine Werbung von YouTube, kein Umweg). url = die direkte Seite der Kamera bzw. ihr Einbettungs-/Player-Link (nicht eine Suchergebnis- oder Übersichtsseite). Mit „Mach das aus“ oder ✕ schließen.", input_schema: obj({ url: { type: "string" } }, ["url"]) },
@@ -3855,8 +3856,44 @@ ${zeile("Menschen", ich.menschen)}`;
           if (!teile.length) return err("Keine gültigen Teile (von < bis).");
           note("✂️ Schneide das Video … (kann etwas dauern)", 0);
           const x = await SV.videoSchneiden({ uri, teile });
+          cfg.schnittVideo = { uri: x.uri, name: "geschnittenes Video" }; saveCfg(); untertitelCache = null;
           note("🎬 Fertig – Galerie → Filme/Sentinel", 6000);
           return r(`Fertig: neues Video (${x.sekunden} s, ${teile.length} Teile) in der Galerie unter Filme/Sentinel. Original unverändert.`);
+        }
+        if (inp.aktion === "untertitel") {
+          let woerter = untertitelCache && untertitelCache.uri === uri ? untertitelCache.woerter : null;
+          if (!woerter) {
+            woerter = [];
+            let von = 0, dauer = 1e9;
+            while (von < dauer - 0.3 && von < 600) {
+              note(`🎧 Ich hör mir das Video an … ${Math.round(von)} s`, 0);
+              const t = await SV.videoTon({ uri, von, bis: von + 60 });
+              dauer = t.dauer || von + 60;
+              const bin = Uint8Array.from(atob(t.wav), c => c.charCodeAt(0));
+              const r = await fetch(serverUrl() + "/v1/transkript", { method: "POST", headers: { "content-type": "audio/wav", authorization: "Bearer " + uid, ...(cfg.key ? { "x-eigener-key": "1" } : {}) }, body: bin });
+              const j = await r.json();
+              if (!r.ok) throw new Error(j.message || j.error || ("Fehler " + r.status));
+              for (const w of j.woerter || []) woerter.push({ w: w.w, a: w.a + von, e: w.e + von });
+              von += 60;
+            }
+            untertitelCache = { uri, woerter };
+          }
+          let ws = woerter.map(w => ({ ...w }));
+          for (const k of inp.korrekturen || []) if (k.falsch) ws.forEach(w => { if (w.w.replace(/[.,!?]/g, "").toLowerCase() === String(k.falsch).toLowerCase()) w.w = w.w.replace(/^[^.,!?]+/, k.richtig); });
+          untertitelCache.woerter = ws;
+          // in kurze Häppchen (max. 3 Wörter) teilen, an Pausen und Satzenden
+          const zeilen = []; let akt = null;
+          for (let i = 0; i < ws.length; i++) {
+            const w = ws[i];
+            if (!akt || akt.w.length >= 3 || akt.w.map(x => x.w).join(" ").length + w.w.length > 20 || w.a - akt.e > 0.6) { akt = { a: w.a, e: w.e, w: [] }; zeilen.push(akt); }
+            akt.w.push({ w: w.w, a: w.a }); akt.e = w.e;
+            if (/[.!?]$/.test(w.w)) akt = null;
+          }
+          zeilen.forEach((z, i) => { z.e = i + 1 < zeilen.length ? Math.min(zeilen[i + 1].a, z.e + 0.5) : z.e + 0.5; });
+          note("✨ Untertitel werden eingebrannt … (kann etwas dauern)", 0);
+          const x = await SV.videoUntertitel({ uri, zeilen, look: inp.look || "", farbe: inp.farbe || "#FFD400", lage: inp.lage || "unten" });
+          note("🎬 Fertig – Galerie → Filme/Sentinel", 6000);
+          return r(`Fertig: Video mit Untertiteln${inp.look && inp.look !== "natur" ? " und Look „" + inp.look + "“" : ""} in der Galerie unter Filme/Sentinel. Erkannter Text: „${ws.map(w => w.w).join(" ").slice(0, 1500)}“`);
         }
         return err("Unbekannte Aktion.");
       } catch (e) { note("", 0); return err("FEHLER: " + (e.message || e)); }

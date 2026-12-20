@@ -263,6 +263,7 @@ export default {
       if (url.pathname === "/v1/wissen" && req.method === "POST") return await wissenMelden(req, env, uid, url.origin);
       if (url.pathname === "/v1/wissen" && req.method === "GET") return await wissenHolen(env);
       if (url.pathname === "/v1/skills" && req.method === "GET") { const u = await nutzerLaden(env, uid); const ek = url.searchParams.get("eigenerKey") === "1"; return json({ skills: [...skillListe(u, ek), ...await nutzerSkills(env, u)], stufe: u.tier, vip: !!u.vip, werkstatt: ek || u.vip || ["plus", "pro", "business"].includes(u.tier), bonus: await bonusFuer(env, uid) }); }
+      if (url.pathname === "/v1/transkript" && req.method === "POST") { const u = await nutzerLaden(env, uid); return await transkript(req, env, u); }
       if (url.pathname === "/v1/seite") { const u = await nutzerLaden(env, uid); return await seitenApi(req, env, u, url); }
       if (url.pathname.startsWith("/v1/instagram/")) return await instagramApi(req, env, uid, url);
       if (url.pathname === "/v1/familie" || url.pathname.startsWith("/v1/familie/")) return await familie(req, env, uid, url);
@@ -337,4 +338,30 @@ ul{list-style:none;padding:0;margin:34px 0 0;opacity:.8;font-size:15px;line-heig
 <small>Sentinel – dein KI-Kumpel</small>
 <script>if(/android/i.test(navigator.userAgent))document.getElementById("k").href=${JSON.stringify(intent)};</script></body></html>`;
   return new Response(html, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "public, max-age=300" } });
+}
+
+// ---------- Untertitel: Sprache → Wörter mit Zeitstempel (Cloudflare Workers AI / Whisper) ----------
+async function transkript(req, env, u) {
+  const frei = req.headers.get("x-eigener-key") === "1" || u.vip || ["plus", "pro", "business"].includes(u.tier);
+  if (!frei) return fehler(403, "abo", "Untertitel gibt es ab Plus.");
+  if (!env.AI) return fehler(503, "ki", "Spracherkennung gerade nicht verfügbar.");
+  const buf = new Uint8Array(await req.arrayBuffer());
+  if (buf.length < 1000) return fehler(400, "leer", "Kein Ton.");
+  if (buf.length > 4500000) return fehler(413, "zu_gross", "Abschnitt zu lang (max. ca. 2 Minuten).");
+  let woerter = [], text = "";
+  try {
+    let b64 = ""; for (let i = 0; i < buf.length; i += 32768) b64 += String.fromCharCode.apply(null, buf.subarray(i, i + 32768));
+    const r = await env.AI.run("@cf/openai/whisper-large-v3-turbo", { audio: btoa(b64), language: "de", vad_filter: true });
+    text = r.text || "";
+    for (const sg of r.segments || []) for (const w of sg.words || []) woerter.push({ w: String(w.word).trim(), a: +w.start, e: +w.end });
+    if (!woerter.length && Array.isArray(r.words)) woerter = r.words.map(w => ({ w: String(w.word).trim(), a: +w.start, e: +w.end }));
+  } catch (e) { woerter = []; }
+  if (!woerter.length) {
+    try {
+      const r = await env.AI.run("@cf/openai/whisper", { audio: [...buf] });
+      text = r.text || text;
+      woerter = (r.words || []).map(w => ({ w: String(w.word).trim(), a: +w.start, e: +w.end }));
+    } catch (e) { return fehler(502, "ki", "Spracherkennung fehlgeschlagen: " + e.message); }
+  }
+  return json({ text, woerter: woerter.filter(w => w.w) });
 }
