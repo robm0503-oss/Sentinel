@@ -229,6 +229,19 @@ public class SentinelVoicePlugin extends Plugin implements RecognitionListener {
             return;
         }
         if (musikLief) { musikLief = false; notifyListeners("musik", new JSObject().put("aktiv", false)); }
+        if (demo != null && Build.VERSION.SDK_INT >= 29) { // Aufnahme läuft: selbst zuhören (Erkenner käme nicht ans Mikro)
+            destroyRecognizer();
+            listening = true;
+            final DemoAufnahme d = demo;
+            d.vadStarten((wav, anfang) -> main.post(() -> {
+                if (anfang) { notifyListeners("speechStart", new JSObject()); return; }
+                listening = false;
+                notifyListeners("demoSprache", new JSObject().put("wav", android.util.Base64.encodeToString(wav, android.util.Base64.NO_WRAP)));
+                restart(250);
+            }));
+            notifyListeners("ready", new JSObject());
+            return;
+        }
         try {
             destroyRecognizer();
             recognizer = neuerErkenner();
@@ -342,6 +355,7 @@ public class SentinelVoicePlugin extends Plugin implements RecognitionListener {
 
     private void destroyRecognizer() {
         demoPipeZu();
+        if (Build.VERSION.SDK_INT >= 29 && demo != null) demo.vadStopp();
         if (recognizer != null) {
             try { recognizer.cancel(); } catch (Exception ignored) {}
             try { recognizer.destroy(); } catch (Exception ignored) {}

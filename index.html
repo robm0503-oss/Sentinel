@@ -1360,6 +1360,18 @@ body.ohneText #say { display: none; }
       elog("gehört: " + t);
       heard(t, forced);
     };
+    // Während der Demo-Aufnahme hört Sentinel selbst mit (Android-Erkenner kommt nicht ans Mikro) → Text vom Server
+    SV.addListener("demoSprache", async ev => {
+      try {
+        const bin = Uint8Array.from(atob(ev.wav), c => c.charCodeAt(0));
+        const r = await fetch(serverUrl() + "/v1/transkript", { method: "POST", headers: { "content-type": "audio/wav", authorization: "Bearer " + uid }, body: bin });
+        const j = await r.json().catch(() => ({}));
+        if (r.status === 403) { note("Zuhören während der Aufnahme gibt's ab Plus.", 5000); return; }
+        const t = String(j.text || "").trim();
+        if (t) demoFinal(t);
+      } catch (e) { elog("Aufnahme-Zuhören: " + (e.message || e)); }
+    });
+    const demoFinal = t => { lastAlive = Date.now(); nBuf += " " + t; if (!nativeAddressed && addressed(nBuf, nativeUtterStart || Date.now())) nativeAddressed = true; clearTimeout(nFlushT); nFlushT = setTimeout(nFlush, 1200); };
     SV.addListener("final", ev => {
       const t = String((ev && ev.text) || "").trim();
       lastAlive = Date.now();

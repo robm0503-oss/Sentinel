@@ -103,6 +103,7 @@ public class DemoAufnahme {
                 int n = rec.read(buf, 0, buf.length);
                 if (n <= 0) continue;
                 try { pcmOut.write(buf, 0, n); } catch (Exception ignored) {}
+                vad(buf, n);
                 if (pipeOut != null && pipeQ.size() < 100) { byte[] c = new byte[n]; System.arraycopy(buf, 0, c, 0, n); pipeQ.offer(c); }
             }
         }, "demoTon");
@@ -180,6 +181,48 @@ public class DemoAufnahme {
         }
     }
 
+    // ---- Zuhören während der Aufnahme: eigene Sprach-Erkennung per Lautstärke (VAD) ----
+    // Der Android-Erkenner bekommt das Mikro nicht, solange wir aufnehmen. Deshalb schneiden wir
+    // gesprochene Sätze selbst heraus und geben sie als WAV weiter (Text kommt dann vom Server).
+    interface SatzFertig { void satz(byte[] wav, boolean anfang); }
+    private volatile SatzFertig vadZiel;
+    private final java.io.ByteArrayOutputStream satz = new java.io.ByteArrayOutputStream();
+    private final java.util.ArrayDeque<byte[]> vorlauf = new java.util.ArrayDeque<>();
+    private double rauschen = 300; private boolean imSatz = false; private int stilleMs = 0, sprachMs = 0;
+    void vadStarten(SatzFertig z) { synchronized (satz) { satz.reset(); vorlauf.clear(); imSatz = false; stilleMs = 0; sprachMs = 0; } vadZiel = z; }
+    void vadStopp() { vadZiel = null; }
+    private void vad(byte[] buf, int n) {
+        double summe = 0; int k = n / 2;
+        for (int i = 0; i + 1 < n; i += 2) { int v = (short) ((buf[i] & 0xff) | (buf[i + 1] << 8)); summe += (double) v * v; }
+        double rms = Math.sqrt(summe / Math.max(1, k));
+        if (!imSatz) rauschen = rauschen * 0.97 + Math.min(rms, rauschen * 2) * 0.03;
+        SatzFertig z = vadZiel;
+        if (z == null) return;
+        int ms = n * 1000 / (RATE * 2);
+        boolean laut = rms > Math.max(rauschen * 3.2, 450);
+        synchronized (satz) {
+            byte[] c = java.util.Arrays.copyOf(buf, n);
+            if (!imSatz) {
+                vorlauf.addLast(c); while (vorlauf.size() > 8) vorlauf.removeFirst();
+                if (laut) { imSatz = true; sprachMs = ms; stilleMs = 0; satz.reset(); for (byte[] v : vorlauf) satz.write(v, 0, v.length); vorlauf.clear(); z.satz(null, true); }
+                return;
+            }
+            satz.write(c, 0, n);
+            if (laut) { sprachMs += ms; stilleMs = 0; } else stilleMs += ms;
+            if (stilleMs >= 900 || satz.size() > RATE * 2 * 15) {
+                imSatz = false;
+                byte[] pcm = satz.toByteArray(); satz.reset();
+                if (sprachMs >= 350) { vadZiel = null; z.satz(wav(pcm), false); }
+            }
+        }
+    }
+    static byte[] wav(byte[] daten) {
+        java.nio.ByteBuffer b = java.nio.ByteBuffer.allocate(44 + daten.length).order(java.nio.ByteOrder.LITTLE_ENDIAN);
+        b.put("RIFF".getBytes()).putInt(36 + daten.length).put("WAVEfmt ".getBytes()).putInt(16).putShort((short) 1).putShort((short) 1)
+         .putInt(RATE).putInt(RATE * 2).putShort((short) 2).putShort((short) 16).put("data".getBytes()).putInt(daten.length).put(daten);
+        return b.array();
+    }
+
     // ---- Spracherkennung mit Sentinels Mikro-Ton füttern ----
     void pipeOeffnen(ParcelFileDescriptor schreibEnde) {
         pipeSchliessen();
@@ -195,6 +238,7 @@ public class DemoAufnahme {
     /** Stoppt und speichert. Gibt die Uri des fertigen Videos zurück. */
     String stopp() throws Exception {
         aktiv = null;
+        vadZiel = null;
         laeuft = false;
         pipeSchliessen();
         if (hd != null) hd.removeCallbacksAndMessages(null);
