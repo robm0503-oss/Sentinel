@@ -1,3 +1,4 @@
+import { eigenerKeyOk } from "./eigenkey.js";
 // Sentinel-Server: verwaltet Abo-Stufen, Limits und Budget und spricht mit Claude.
 // Die App schickt ihre Anfrage hierher statt direkt zu Anthropic; der API-Key bleibt auf dem Server.
 
@@ -33,7 +34,7 @@ const RANG = ["probe", "basis", "plus", "pro", "business"];
 export const NACHSCHUB = { nachschub_10: 10 };
 
 const json = (obj, status = 200) => new Response(JSON.stringify(obj), {
-  status, headers: { "content-type": "application/json", "access-control-allow-origin": "*", "access-control-allow-headers": "authorization, content-type, x-eigener-key, x-caption, x-zeit", "access-control-allow-methods": "GET, POST, OPTIONS" },
+  status, headers: { "content-type": "application/json", "access-control-allow-origin": "*", "access-control-allow-headers": "authorization, content-type, x-eigener-key, x-key-hash, x-caption, x-zeit", "access-control-allow-methods": "GET, POST, OPTIONS" },
 });
 const fehler = (status, type, message, extra = {}) => json({ type: "error", error: { type, message }, ...extra }, status);
 const heute = () => new Date().toISOString().slice(0, 10);
@@ -342,7 +343,7 @@ ul{list-style:none;padding:0;margin:34px 0 0;opacity:.8;font-size:15px;line-heig
 
 // ---------- Untertitel: Sprache → Wörter mit Zeitstempel (Cloudflare Workers AI / Whisper) ----------
 async function transkript(req, env, u) {
-  const frei = u.vip || ["plus", "pro", "business"].includes(u.tier);
+  const frei = u.vip || ["plus", "pro", "business"].includes(u.tier) || await eigenerKeyOk(req, env);
   if (!frei) return fehler(403, "abo", "Untertitel gibt es ab Plus.");
   if (!env.AI) return fehler(503, "ki", "Spracherkennung gerade nicht verfügbar.");
   const buf = new Uint8Array(await req.arrayBuffer());
@@ -365,3 +366,4 @@ async function transkript(req, env, u) {
   }
   return json({ text, woerter: woerter.filter(w => w.w) });
 }
+

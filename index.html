@@ -1364,7 +1364,7 @@ body.ohneText #say { display: none; }
     SV.addListener("demoSprache", async ev => {
       try {
         const bin = Uint8Array.from(atob(ev.wav), c => c.charCodeAt(0));
-        const r = await fetch(serverUrl() + "/v1/transkript", { method: "POST", headers: { "content-type": "audio/wav", authorization: "Bearer " + uid }, body: bin });
+        const r = await fetch(serverUrl() + "/v1/transkript", { method: "POST", headers: { "content-type": "audio/wav", authorization: "Bearer " + uid, ...(await keyKopf()) }, body: bin });
         const j = await r.json().catch(() => ({}));
         if (r.status === 403) { note("Zuhören während der Aufnahme gibt's ab Plus.", 5000); return; }
         const t = String(j.text || "").trim();
@@ -2622,6 +2622,13 @@ Offene Punkte: ${fehlt.join("; ")}.`;
     return { text: aus.slice(0, 15000), kurz: !job && text.length < 400 };
   }
   let untertitelCache = null;
+  // Eigener Key: dem Server nur einen Fingerabdruck (SHA-256) schicken, nie den Key selbst
+  let keyHashFuer = "", keyHash = "";
+  async function keyKopf() {
+    if (!cfg.key) return {};
+    if (keyHashFuer !== cfg.key) { keyHashFuer = cfg.key; const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(cfg.key)); keyHash = [...new Uint8Array(d)].map(b => b.toString(16).padStart(2, "0")).join(""); }
+    return { "x-eigener-key": "1", "x-key-hash": keyHash };
+  }
   async function bewerbungErstellen(d) {
     d = bewMerge(bewDaten, d);
     const JsPDF = await jspdfHolen();
@@ -3882,7 +3889,7 @@ ${zeile("Menschen", ich.menschen)}`;
               const t = await SV.videoTon({ uri, von, bis: von + 60 });
               dauer = t.dauer || von + 60;
               const bin = Uint8Array.from(atob(t.wav), c => c.charCodeAt(0));
-              const r = await fetch(serverUrl() + "/v1/transkript", { method: "POST", headers: { "content-type": "audio/wav", authorization: "Bearer " + uid, ...(cfg.key ? { "x-eigener-key": "1" } : {}) }, body: bin });
+              const r = await fetch(serverUrl() + "/v1/transkript", { method: "POST", headers: { "content-type": "audio/wav", authorization: "Bearer " + uid, ...(await keyKopf()) }, body: bin });
               const j = await r.json();
               if (!r.ok) throw new Error(j.message || j.error || ("Fehler " + r.status));
               for (const w of j.woerter || []) woerter.push({ w: w.w, a: w.a + von, e: w.e + von });
@@ -4079,7 +4086,7 @@ ${zeile("Menschen", ich.menschen)}`;
             let html = String(inp.html || "");
             const klein = b => new Promise(res => { const im = new Image(); im.onload = () => { const f = Math.min(1, 1400 / Math.max(im.width, im.height)); const c = document.createElement("canvas"); c.width = Math.round(im.width * f); c.height = Math.round(im.height * f); c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); res(c.toDataURL("image/jpeg", 0.72)); }; im.onerror = () => res("data:" + b.mime + ";base64," + b.data); im.src = "data:" + b.mime + ";base64," + b.data; });
             for (let i = seitenBilder.length; i >= 1; i--) if (html.includes("{{BILD" + i + "}}")) html = html.split("{{BILD" + i + "}}").join(await klein(seitenBilder[i - 1]));
-            const r = await fetch(serverUrl() + "/v1/seite", { method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + uid, ...(cfg.key ? { "x-eigener-key": "1" } : {}) }, body: JSON.stringify({ titel: inp.titel, html, slug: inp.slug || "" }) });
+            const r = await fetch(serverUrl() + "/v1/seite", { method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + uid, ...(await keyKopf()) }, body: JSON.stringify({ titel: inp.titel, html, slug: inp.slug || "" }) });
             const j = await r.json().catch(() => ({}));
             if (!r.ok) return fail((j.error && j.error.message) || "Veröffentlichen ging nicht (" + r.status + ")");
             cfg.seiten = Object.assign({}, cfg.seiten, { [j.slug]: { titel: inp.titel, url: j.url, am: Date.now() } }); saveCfg();

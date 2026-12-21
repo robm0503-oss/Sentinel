@@ -312,3 +312,14 @@ console.log("ALLE TESTS OK");
   const j = await r.json(); assert.equal(j.woerter.length, 2); assert.equal(j.woerter[1].w, "Welt");
   console.log("ok transkript");
 }
+
+{ // Eigener Key per Fingerabdruck
+  const env4 = { ...env, ANTHROPIC_KEY: "sk-ant-test-123", AI: { run: async () => ({ text: "Hi", segments: [{ words: [{ word: "Hi", start: 0, end: 0.3 }] }] }) } };
+  const neu = crypto.randomUUID();
+  const fp = async k => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(k)))].map(b => b.toString(16).padStart(2, "0")).join("");
+  const tk = h => worker.fetch(new Request("https://x/v1/transkript", { method: "POST", headers: { authorization: "Bearer " + neu, ...h }, body: new Uint8Array(5000) }), env4);
+  assert.equal((await tk({ "x-eigener-key": "1" })).status, 403);
+  assert.equal((await tk({ "x-key-hash": await fp("falsch") })).status, 403);
+  assert.equal((await tk({ "x-key-hash": await fp("sk-ant-test-123") })).status, 200);
+  console.log("ok eigener-key");
+}

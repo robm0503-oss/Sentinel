@@ -4,8 +4,9 @@ const json = (o, s = 200) => new Response(JSON.stringify(o), { status: s, header
 const fehler = (s, m) => json({ error: { type: "seite", message: m } }, s);
 const MAX = 1800 * 1024; // D1-Zeile bleibt unter 2 MB – reicht für ~8 eingebettete Fotos
 
+import { eigenerKeyOk } from "./eigenkey.js";
 export async function seitenApi(req, env, u, url) {
-  const darf = u.vip || ["pro", "business"].includes(u.tier);
+  const darf = u.vip || ["pro", "business"].includes(u.tier) || await eigenerKeyOk(req, env);
   if (req.method === "GET") {
     const r = (await env.DB.prepare("SELECT slug, titel, aktualisiert, aufrufe FROM seiten WHERE uid = ? ORDER BY aktualisiert DESC").bind(u.uid).all()).results || [];
     return json({ seiten: r.map(x => ({ ...x, url: `${url.origin}/s/${x.slug}` })) });
