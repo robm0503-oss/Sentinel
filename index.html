@@ -289,6 +289,7 @@ body.ohneText #say { display: none; }
         <option value="welle">Stimmwelle · leuchtende Audiowelle</option>
         <option value="partikel">Partikel-Kugel · schwebende Lichtpunkte</option>
         <option value="pixel">Retro-Pixel · 8-Bit-Augen</option>
+        <option value="kulleraugen">Kulleraugen · große runde Augen</option>
       </select>
     </div>
     <div class="field">
@@ -779,6 +780,35 @@ body.ohneText #say { display: none; }
       }
       c.restore();
     },
+    kulleraugen(t, amp) {
+      // zwei große runde Augen, die blinzeln, schauen, hüpfen – wie ein kleiner Tischroboter
+      const c = ctx, muede = mood === "muede", freude = mood === "freude", sauer = mood === "sauer", denkt = mood === "nachdenken", hoert = mood === "zuhoeren";
+      const gx = gaze[0] * .5 + (denkt ? 14 * Math.sin(t / 700) : 0), gy = gaze[1] * .45 + (denkt ? -14 : 0);
+      const hupf = speaking ? -amp * 7 : Math.sin(t / 1400) * 1.5;
+      const R = (hoert ? 37 : 34) * (1 + amp * .06);
+      c.save(); c.shadowColor = eyeColor; c.shadowBlur = 22; c.fillStyle = eyeColor;
+      for (const ox of [-50, 50]) {
+        const cx = 120 + ox + gx, cy = 118 + gy + hupf;
+        if (freude) { // glückliche Bögen ^ ^
+          c.lineWidth = 14; c.lineCap = "round"; c.strokeStyle = eyeColor;
+          c.beginPath(); c.arc(cx, cy + 12, R * .8, Math.PI * 1.15, Math.PI * 1.85); c.stroke(); continue;
+        }
+        const sy = Math.max(.08, (muede ? .35 : 1) * blink);
+        c.save(); c.translate(cx, cy); c.scale(1, sy);
+        c.beginPath(); c.arc(0, 0, R, 0, Math.PI * 2); c.fill();
+        c.restore();
+        if (sy > .5) { // Glanzpunkt
+          c.save(); c.shadowBlur = 0; c.fillStyle = "rgba(255,255,255,.85)";
+          c.beginPath(); c.arc(cx - R * .32, cy - R * .38 * sy, R * .16, 0, Math.PI * 2); c.fill(); c.restore();
+        }
+        if (sauer || muede) { // Lid von oben (schräg bei sauer)
+          c.save(); c.shadowBlur = 0; c.fillStyle = "#000"; c.translate(cx, cy - R * sy);
+          if (sauer) c.rotate(ox < 0 ? .35 : -.35);
+          c.fillRect(-R * 1.4, -R * 1.2, R * 2.8, R * (sauer ? 1.55 : 1.25)); c.restore();
+        }
+      }
+      c.restore();
+    },
     pixel(t, amp) {
       const c = ctx, P = 10, gx = Math.round(gaze[0] / 8), gy = Math.round(gaze[1] / 8);
       const muede = mood === "muede", freude = mood === "freude", sauer = mood === "sauer";
@@ -808,6 +838,7 @@ body.ohneText #say { display: none; }
     welle: { pitch: 1.0, rate: 1.12 },   // klar und zügig
     partikel: { pitch: 1.12, rate: 1.0 },// hell und schwebend
     pixel: { pitch: 1.45, rate: 1.15 },  // verspielt
+    kulleraugen: { pitch: 1.3, rate: 1.08 }, // niedlich, neugierig
   };
   function stimmeFuer(g = cfg.gesicht || "roboter") {
     const st = Object.assign({ voice: "" }, STIMM_VORGABE[g] || STIMM_VORGABE.roboter, (cfg.stimmen || {})[g] || {});
@@ -820,7 +851,7 @@ body.ohneText #say { display: none; }
     aktiveStimme = v;
   }
   const stimmName = n => { const m = String(n).match(/de-de-x-(\w+)-(local|network)/i); return m ? `Stimme ${m[1].toUpperCase()} (${m[2] === "local" ? "offline" : "online, natürlicher"})` : n; };
-  const GESICHT_NAMEN = { roboter: "Roboter", holo: "Hologramm-Kern", welle: "Stimmwelle", partikel: "Partikel-Kugel", pixel: "Retro-Pixel" };
+  const GESICHT_NAMEN = { roboter: "Roboter", holo: "Hologramm-Kern", welle: "Stimmwelle", partikel: "Partikel-Kugel", pixel: "Retro-Pixel", kulleraugen: "Kulleraugen" };
 
   function frame(t) {
     const tc = hex(MOOD_COLOR[mood] || MOOD_COLOR.neutral);
@@ -2266,6 +2297,7 @@ Offene Punkte: ${fehlt.join("; ")}.`;
     welle: "Stimmwelle hier. Schnell, präzise und direkt auf den Punkt.",
     partikel: "Ich bin die Partikel-Kugel – leicht wie Sternenstaub und immer neugierig.",
     pixel: "Hey! Retro-Pixel hier – bereit für Spaß, Spiele und gute Laune!",
+    kulleraugen: "Huhu! Ich bin Kulleraugen – neugierig, verspielt und immer ganz Auge für dich!",
   };
   function gesichtWaehlen(weiter) {
     const l = $("gesichtListe"); l.replaceChildren();
@@ -3764,7 +3796,7 @@ ${zeile("Menschen", ich.menschen)}`;
       { name: "einrichtungs_helfer", description: "Hilft beim Einrichten von allem außer Telegram (Smart Home: Govee, Alexa über Voice Monkey, Home Assistant; andere Apps). aktion app_installieren (wert = Paketname, öffnet Play Store), link_oeffnen (wert = https-Link, du machst dich klein), kopieren (wert = Text in die Zwischenablage), uebernehmen (liest die Zwischenablage und speichert: ziel govee | smart_befehl (+ name) | home_assistant_token). Erst vorschlagen, auf ein „Ok“ warten, dann ausführen.", input_schema: obj({ aktion: { type: "string", enum: ["app_installieren", "link_oeffnen", "kopieren", "uebernehmen"] }, wert: { type: "string" }, ziel: { type: "string", enum: ["govee", "smart_befehl", "home_assistant_token"] }, name: { type: "string" } }, ["aktion"]) },
       { name: "anleitung_zeigen", description: "Zeigt die Bedienungsanleitung mit allem, was du kannst, auf dem Bildschirm. Nutzen bei „Was kannst du?“ oder „Wie richte ich … ein?“.", input_schema: obj({}) },
       { name: "bildschirm_uebertragen", description: "Öffnet die Android-Bildschirmübertragung (Smart View / Chromecast / Miracast), damit dein Gesicht auf einem Fernseher erscheint.", input_schema: obj({}) },
-      { name: "gesicht_waehlen", description: "Wechselt dein Aussehen (jedes Gesicht hat seine eigene passende Stimme). roboter = Augen und Mund, holo = Hologramm-Kern mit kreisenden Lichtringen, welle = leuchtende Stimmwelle, partikel = schwebende Kugel aus Lichtpunkten, pixel = Retro-8-Bit-Augen.",
+      { name: "gesicht_waehlen", description: "Wechselt dein Aussehen (jedes Gesicht hat seine eigene passende Stimme). roboter = Augen und Mund, holo = Hologramm-Kern mit kreisenden Lichtringen, welle = leuchtende Stimmwelle, partikel = schwebende Kugel aus Lichtpunkten, pixel = Retro-8-Bit-Augen, kulleraugen = zwei große runde Kulleraugen (niedlich, wie ein kleiner Tischroboter – am schönsten im Querformat).",
         input_schema: obj({ stil: { type: "string", enum: Object.keys(GESICHT_NAMEN) } }, ["stil"]) },
       { name: "stimme_anpassen", description: "Ändert Tonhöhe und/oder Tempo deiner Stimme für das aktuelle Gesicht (1 = normal; tiefer < 1 < höher, langsamer < 1 < schneller). Nur ändern, was gewünscht ist.",
         input_schema: obj({ tonhoehe: { type: "number" }, tempo: { type: "number" } }) },
