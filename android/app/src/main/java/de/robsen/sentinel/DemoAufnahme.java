@@ -137,7 +137,10 @@ public class DemoAufnahme {
         @Override public void run() {
             if (!laeuft) return;
             try {
-                PixelCopy.request(act.getWindow(), bmp, res -> {
+                // Webcam/Webseite im eigenen Vollbild-Fenster mit aufnehmen, sonst das App-Fenster
+                WebVollbild wv = WebVollbild.offen;
+                android.view.Window fenster = (wv != null && !wv.isFinishing() && wv.hasWindowFocus()) ? wv.getWindow() : act.getWindow();
+                PixelCopy.request(fenster, bmp, res -> {
                     if (!laeuft) return;
                     if (res == PixelCopy.SUCCESS) zeichne();
                 }, hd);
