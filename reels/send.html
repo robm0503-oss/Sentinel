@@ -1,0 +1,5 @@
+<!doctype html><meta charset="utf-8"><title>reel</title><body>sende…<script>
+const f=new URLSearchParams(location.search).get('f')||'ts.mp4';
+fetch(f).then(r=>r.blob()).then(b=>{const s=()=>{try{opener&&opener.postMessage({sentinelReel:b,name:f},'*')}catch(e){}};s();setInterval(s,1500);document.body.textContent='gesendet '+b.size});
+window.addEventListener('message',e=>{if(e.data==='reel-ok'){document.body.textContent='ok';setTimeout(()=>window.close(),300)}});
+</script>
