@@ -1,3 +1,4 @@
+import { sprecher } from "./sprecher.js";
 import { eigenerKeyOk } from "./eigenkey.js";
 // Sentinel-Server: verwaltet Abo-Stufen, Limits und Budget und spricht mit Claude.
 // Die App schickt ihre Anfrage hierher statt direkt zu Anthropic; der API-Key bleibt auf dem Server.
@@ -284,6 +285,7 @@ export default {
       if (url.pathname === "/v1/transkript" && req.method === "POST") { const u = await nutzerLaden(env, uid); return await transkript(req, env, u); }
       if (url.pathname === "/v1/seite") { const u = await nutzerLaden(env, uid); return await seitenApi(req, env, u, url); }
       if (url.pathname.startsWith("/v1/instagram/")) return await instagramApi(req, env, uid, url);
+      if (url.pathname === "/v1/sprecher" && req.method === "POST") return await sprecher(req, env, uid);
       if (url.pathname === "/v1/familie" || url.pathname.startsWith("/v1/familie/")) return await familie(req, env, uid, url);
       if (url.pathname === "/v1/teilen" && req.method === "POST") return await teilenAblegen(req, env);
       if (url.pathname === "/v1/teilen" && req.method === "GET") return await teilenHolen(env, url.searchParams.get("id") || "");
