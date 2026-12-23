@@ -310,8 +310,8 @@ body.ohneText #say { display: none; }
       <select id="sModel">
         <option value="auto">Automatik · Haiku für Einfaches, Sonnet für Schwieriges (empfohlen)</option>
         <option value="claude-haiku-5-5">Haiku 5.5 · schnell und günstig</option>
-        <option value="claude-sonnet-5-5">Sonnet 5.5 · natürliche Gespräche</option>
-        <option value="claude-opus-5-5">Opus 5.5 · am klügsten, deutlich teurer und langsamer</option>
+        <option value="claude-sonnet-5-6">Sonnet 5.6 · natürliche Gespräche</option>
+        <option value="claude-opus-5-6">Opus 5.6 · am klügsten, deutlich teurer und langsamer</option>
       </select>
     </div>
     <div class="field" id="sKeyFeld">
@@ -616,7 +616,8 @@ body.ohneText #say { display: none; }
   const saveCfg = () => store.set("cfg", cfg);
   // Umstieg auf v3: Sonnet als Standard-Gehirn für natürlichere Gespräche
   if (!cfg.vAuto) { cfg.model = "auto"; if (!cfg.budget) cfg.budget = 10; cfg.vAuto = true; saveCfg(); }
-  if (!cfg.v3) { if (cfg.model === "claude-haiku-5-5") cfg.model = "claude-sonnet-5-5"; cfg.v3 = true; saveCfg(); }
+  if (!cfg.v3) { if (cfg.model === "claude-haiku-5-5") cfg.model = "claude-sonnet-5-6"; cfg.v3 = true; saveCfg(); }
+  if (!cfg.v56) { if (cfg.model === "claude-sonnet-5-5") cfg.model = "claude-sonnet-5-6"; if (cfg.model === "claude-opus-5-5") cfg.model = "claude-opus-5-6"; cfg.v56 = true; saveCfg(); }
   if (typeof cfg.about !== "string") cfg.about = "";
   // v12: zurück zur Google-Erkennung – die versteht am besten. Antippen weckt die Ohren zuverlässig.
   if (!cfg.v12) { cfg.engine = "google"; cfg.ear = true; cfg.v12 = true; saveCfg(); }
@@ -3511,6 +3512,8 @@ Lies immer nur EINEN Schritt vor, kurz und klar, und melde ihn mit kochschritt. 
     "claude-haiku-5-5": { in: .10, out: .50, cr: .01, cw: .125 },
     "claude-sonnet-5-5": { in: 3, out: 15, cr: .30, cw: 3.75 },
     "claude-opus-5-5": { in: 4, out: 20, cr: .20, cw: 5 },
+    "claude-sonnet-5-6": { in: 2, out: 10, cr: .20, cw: 2.5 },
+    "claude-opus-5-6": { in: 4, out: 20, cr: .20, cw: 5 },
   };
   const monat = () => heute().slice(0, 7);
   const monatName = () => new Date().toLocaleDateString("de-DE", { month: "long" });
@@ -3519,7 +3522,7 @@ Lies immer nur EINEN Schritt vor, kurz und klar, und melde ihn mit kochschritt. 
   const kostenHeute = () => (kosten.monat === monat() && kosten.tage[heute()]) || 0;
   function countCost(u, model) {
     if (!u) return;
-    const p = PREIS[model] || PREIS["claude-sonnet-5-5"];
+    const p = PREIS[model] || PREIS["claude-sonnet-5-6"];
     const usd = ((u.input_tokens || 0) * p.in + (u.output_tokens || 0) * p.out + (u.cache_read_input_tokens || 0) * p.cr + (u.cache_creation_input_tokens || 0) * p.cw) / 1e6
       + ((u.server_tool_use && u.server_tool_use.web_search_requests) || 0) * .01;
     if (kosten.monat !== monat()) kosten = { monat: monat(), usd: 0, tage: {} };
@@ -3567,6 +3570,10 @@ Lies immer nur EINEN Schritt vor, kurz und klar, und melde ihn mit kochschritt. 
     if (aboModus()) { const d = await serverApi(body); countUsage(d.usage, (d.sentinel && d.sentinel.modell) || body.model); return d; }
     if (!cfg.key) throw new ApiError("Kein API-Key", "nokey");
     if (body.sentinel_folge) { body = { ...body }; delete body.sentinel_folge; } // nur für den Sentinel-Server
+    // 5.6 ist neu: lehnt das Konto es ab (z. B. Datenaufbewahrung), automatisch mit 5.5 weiter
+    const ALT56 = { "claude-sonnet-5-6": "claude-sonnet-5-5", "claude-opus-5-6": "claude-opus-5-5" };
+    const ohneDenken = ms => (ms || []).map(m => Array.isArray(m.content) ? { ...m, content: m.content.filter(c => c.type !== "thinking" && c.type !== "redacted_thinking") } : m).filter(m => !Array.isArray(m.content) || m.content.length);
+    if (ALT56[body.model] && Date.now() < (store.get("alt56Bis", 0) || 0)) body = { ...body, model: ALT56[body.model], messages: ohneDenken(body.messages) };
     let res;
     const ctl = new AbortController();
     const timer = setTimeout(() => ctl.abort(), 90000); // nach 90 Sekunden abbrechen statt ewig zu hängen
@@ -3586,6 +3593,10 @@ Lies immer nur EINEN Schritt vor, kurz und klar, und melde ihn mit kochschritt. 
     clearTimeout(timer);
     let data = null;
     try { data = await res.json(); } catch (e) {}
+    if (!res.ok && ALT56[body.model] && [400, 403, 404].includes(res.status)) {
+      if (/retention|data sharing|not_found|model/i.test(JSON.stringify(data || {}))) store.set("alt56Bis", Date.now() + 6 * 3600000);
+      return api({ ...body, model: ALT56[body.model], messages: ohneDenken(body.messages) });
+    }
     if (!res.ok) {
       const m = (data && data.error && data.error.message) || ("HTTP " + res.status);
       if (res.status === 401) throw new ApiError(m, "key");
@@ -4640,7 +4651,7 @@ ${zeile("Menschen", ich.menschen)}`;
   }
 
   // ---- Automatik: welches Gehirn für welche Frage ----
-  const HAIKU = "claude-haiku-5-5", SONNET = "claude-sonnet-5-5";
+  const HAIKU = "claude-haiku-5-5", SONNET = "claude-sonnet-5-6";
   // Im Abo-Modus gibt der Server Sonnet erst ab Plus (oder VIP) frei – vorher nicht nach [hoch] fragen
   const sonnetMoeglich = () => !aboModus() || !!(aboStand && (aboStand.vip || ["plus", "pro", "business"].includes(aboStand.stufe)));
   const SCHWER_RE = /\b(warum|wieso|weshalb|erklär|erklaer|wie funktioniert|was bedeutet|unterschied|vergleich|vor- und nachteil|soll ich|was meinst du|rat|tipp|hilf mir|problem|plan|planen|strategie|idee|ideen|überleg|ueberleg|analys|rechne|berechne|schreib|formulier|text für|brief|mail|rezept|kochen|backen|essensplan|nächste woche|abnehmen|ernährung|geschichte|witz|gedicht|trading|steuer|recht|vertrag|code|programm|erstell|lebenslauf|bewerbung|dokument|anschreiben|präsentation|zusammenfass|flug|reise|urlaub|hausaufgabe)\w*/i;
@@ -4653,7 +4664,7 @@ ${zeile("Menschen", ich.menschen)}`;
   let arbeitBis = 0;
   function gehirnFuer(text, img) {
     if (ARBEIT_RE.test(text)) arbeitBis = Date.now() + 20 * 60000;
-    if (Date.now() < arbeitBis && budgetEuro() < (cfg.budget || 10)) return aboModus() ? SONNET : "claude-opus-5-5"; // eigener Key: Opus (kaum teurer als Sonnet, deutlich genauer)
+    if (Date.now() < arbeitBis && budgetEuro() < (cfg.budget || 10)) return aboModus() ? SONNET : "claude-opus-5-6"; // eigener Key: Opus (kaum teurer als Sonnet, deutlich genauer)
     if (WEB_RE.test(text) && budgetEuro() < (cfg.budget || 10) * 0.8) return SONNET; // Design braucht das starke Gehirn
     const knapp = budgetEuro() >= (cfg.budget || 10) * 0.8;
     if (cfg.model !== "auto") return knapp ? HAIKU : cfg.model;

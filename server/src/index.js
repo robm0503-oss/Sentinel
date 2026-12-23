@@ -17,8 +17,15 @@ export const PREIS = {
   "claude-haiku-5-5": { in: 0.10, out: 0.50, cr: 0.01, cw: 0.125 },
   "claude-sonnet-5-5": { in: 3, out: 15, cr: 0.30, cw: 3.75 },
   "claude-opus-5-5": { in: 4, out: 20, cr: 0.20, cw: 5 },
+  "claude-sonnet-5-6": { in: 2, out: 10, cr: 0.20, cw: 2.5 },
+  "claude-opus-5-6": { in: 4, out: 20, cr: 0.20, cw: 5 },
 };
-const HAIKU = "claude-haiku-5-5", SONNET = "claude-sonnet-5-5", OPUS = "claude-opus-5-5";
+const HAIKU = "claude-haiku-5-5", SONNET = "claude-sonnet-5-6", OPUS = "claude-opus-5-6";
+// 5.6 ist neu: alte App-Versionen schicken noch 5.5-Namen; klappt 5.6 nicht (z. B. Datenaufbewahrung), Rückfall auf 5.5
+const NEU = { "claude-sonnet-5-5": SONNET, "claude-opus-5-5": OPUS };
+const ALT = { [SONNET]: "claude-sonnet-5-5", [OPUS]: "claude-opus-5-5" };
+let alt56Bis = 0;
+const ohneDenken = msgs => (msgs || []).map(m => Array.isArray(m.content) ? { ...m, content: m.content.filter(c => c.type !== "thinking" && c.type !== "redacted_thinking") } : m).filter(m => !Array.isArray(m.content) || m.content.length);
 
 // Abo-Stufen (Budget pro Monat in Euro, Anfragen pro Tag)
 export const STUFEN = {
@@ -102,6 +109,7 @@ export function stand(u) {
 // Welches Gehirn darf diese Anfrage nutzen?
 export function modellWaehlen(u, gewuenscht) {
   const st = STUFEN[u.tier] || STUFEN.probe;
+  gewuenscht = NEU[gewuenscht] || gewuenscht;
   let m = st.modelle.includes(gewuenscht) ? gewuenscht : st.modelle[Math.min(st.modelle.length - 1, gewuenscht === OPUS ? 2 : gewuenscht === SONNET ? 1 : 0)];
   const budgetUsd = st.budgetEur * USD_PRO_EUR + (u.topup_usd || 0);
   if (st.bremse && budgetUsd > 0 && u.used_usd >= budgetUsd * st.bremse) m = HAIKU; // Budget-Bremse
@@ -166,18 +174,27 @@ async function chat(req, env, uid) {
     const budgetUsd = st.budgetEur * USD_PRO_EUR + (u.topup_usd || 0);
     if (u.used_usd >= budgetUsd) { await speichern(env, u); return fehler(402, u.tier === "business" ? "nachschub_noetig" : "budget_leer", u.tier === "business" ? "Das Monatsbudget ist aufgebraucht. Ein Nachschub-Paket macht sofort weiter." : "Das Monatsbudget deiner Stufe ist aufgebraucht. Ab nächstem Monat geht's weiter – oder nimm eine höhere Stufe.", { stand: stand(u) }); }
   }
-  const model = modellWaehlen(u, body.model);
+  const gewaehlt = modellWaehlen(u, body.model);
   const tools = (body.tools || []).filter(t => st.suche || !String(t.type || "").startsWith("web_search"));
   const grossErlaubt = body.sentinel_gross && (u.vip || ["plus", "pro", "business"].includes(u.tier)); // Webseiten bauen braucht lange Antworten
   delete body.sentinel_gross;
-  const anfrage = { ...body, model, max_tokens: Math.min(Number(body.max_tokens) || 1000, grossErlaubt ? 16000 : st.maxTokens), ...(tools.length ? { tools } : { tools: undefined }) };
+  const anfrage = { ...body, model: gewaehlt, max_tokens: Math.min(Number(body.max_tokens) || 1000, grossErlaubt ? 16000 : st.maxTokens), ...(tools.length ? { tools } : { tools: undefined }) };
   if (!anfrage.tools) delete anfrage.tools;
-  const r = await fetch("https://api.anthropic.com/v1/messages", {
+  const senden = a => fetch("https://api.anthropic.com/v1/messages", {
     method: "POST",
     headers: { "content-type": "application/json", "x-api-key": env.ANTHROPIC_KEY, "anthropic-version": "2023-06-01" },
-    body: JSON.stringify(anfrage),
+    body: JSON.stringify(a),
   });
-  const data = await r.json().catch(() => null);
+  let model = gewaehlt;
+  if (ALT[model] && Date.now() < alt56Bis) { model = ALT[model]; anfrage.model = model; anfrage.messages = ohneDenken(anfrage.messages); }
+  let r = await senden(anfrage);
+  let data = await r.json().catch(() => null);
+  if (!r.ok && ALT[model] && (r.status === 400 || r.status === 403 || r.status === 404)) { // 5.6 abgelehnt → mit 5.5 nochmal
+    if (/retention|aufbewahr|data sharing|not_found|model/i.test(JSON.stringify(data || {}))) alt56Bis = Date.now() + 6 * 3600000;
+    model = ALT[model];
+    r = await senden({ ...anfrage, model, messages: ohneDenken(anfrage.messages) });
+    data = await r.json().catch(() => null);
+  }
   if (!r.ok || !data) return json(data || { type: "error", error: { type: "api_error", message: "Gehirn nicht erreichbar" } }, r.status || 502);
   const usd = kosten(data.usage, model);
   // Beim Kennenlernen ist nur das Kennenlernen gratis – fremde Themen ([extra] oder Nutz-Werkzeuge) zählen normal

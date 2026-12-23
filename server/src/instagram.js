@@ -3,6 +3,8 @@
 // (oder das Gerät ist als vertrauenswürdig markiert) → zur geplanten Zeit: Container mit öffentlicher Video-Adresse
 // anlegen, warten bis FINISHED, veröffentlichen, Video löschen, Bescheid geben. Täglich: Zahlen holen.
 const GRAPH = "https://graph.instagram.com/v25.0";
+const FBGRAPH = "https://graph.facebook.com/v25.0"; // Systemnutzer-Schlüssel (EAA…) aus der Unified-Login-Einrichtung
+const graphFuer = t => String(t || "").startsWith("EAA") ? FBGRAPH : GRAPH;
 const STUECK = 900 * 1024;           // D1-Zeilen bleiben unter 1 MB
 const MAX_BYTES = 60 * 1024 * 1024;  // 60 MB reichen für Reels bis ~1 Minute
 
@@ -104,6 +106,19 @@ export async function igAdmin(req, env, url) {
         return Response.redirect(url.toString(), 303);
       }
       const token = String(f.get("token") || "").trim(); // Notweg: Token direkt
+      if (token.startsWith("EAA")) { // Systemnutzer-Schlüssel (läuft nie ab)
+        let igid = String(f.get("ig_id") || "").trim();
+        if (!igid) {
+          const a = await fetch(`${FBGRAPH}/me/accounts?fields=instagram_business_account&access_token=${encodeURIComponent(token)}`).then(x => x.json()).catch(() => null);
+          const t = a && (a.data || []).find(x => x.instagram_business_account);
+          igid = t ? t.instagram_business_account.id : "";
+        }
+        const me = igid ? await fetch(`${FBGRAPH}/${igid}?fields=id,username&access_token=${encodeURIComponent(token)}`).then(x => x.json()).catch(() => null) : null;
+        if (!me || !me.id) return seite("❌ Schlüssel passt nicht", `<p>${esc(me && me.error && me.error.message || "Instagram-Konto-ID nicht gefunden – bitte die Konto-ID mit eintragen.")}</p><p><a style="color:#ffb040" href="">Nochmal</a></p>`, 400);
+        await env.DB.prepare("INSERT INTO ig_konto (id, token, ig_id, username, ablauf) VALUES (1, ?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET token = excluded.token, ig_id = excluded.ig_id, username = excluded.username, ablauf = excluded.ablauf").bind(token, String(me.id), me.username || "", Date.now() + 3650 * 86400000).run();
+        await tg(env, `✅ Instagram verbunden: @${me.username}. Sentinel kann jetzt posten.`);
+        return seite("✅ Verbunden", `<p>Sentinel postet jetzt für <b>@${esc(me.username)}</b>.</p>`);
+      }
       const r = await fetch(`${GRAPH}/me?fields=user_id,username&access_token=${encodeURIComponent(token)}`).then(x => x.json()).catch(() => null);
       if (!r || !r.user_id) return seite("❌ Schlüssel passt nicht", `<p>${esc(r && r.error && r.error.message || "Keine Antwort von Instagram.")}</p><p><a style="color:#ffb040" href="">Nochmal</a></p>`, 400);
       await kontoSpeichern(env, token, r);
@@ -130,7 +145,7 @@ ${k ? `<p style="${stil}">✅ Zurzeit verbunden: <b>@${esc(k.username)}</b> – 
 <button style="${BTN}">Speichern</button></form>${app ? "<p>✅ Gespeichert.</p>" : ""}</div>
 <div style="${stil};${app ? "" : "opacity:.4"}"><b>3. Verbinden</b> – ein Tipp, bei Instagram anmelden, „Zulassen“:
 <p>${app ? `<a href="${auth}" style="${BTN};display:inline-block;text-decoration:none">📸 Mit Instagram verbinden</a>` : "(erst Schritt 2)"}</p></div>
-<details style="${stil}"><summary>Notweg: Token direkt einfügen</summary><form method="post"><textarea name="token" rows="4" style="width:100%;background:#111;color:#eee;border:1px solid #333;border-radius:8px;padding:8px" placeholder="IGAA…"></textarea><button style="${BTN}">Verbinden</button></form></details>`);
+<details style="${stil}" open><summary>Schlüssel direkt einfügen (Meta-App-Dashboard → „Token generieren“)</summary><form method="post"><textarea name="token" rows="4" style="width:100%;background:#111;color:#eee;border:1px solid #333;border-radius:8px;padding:8px" placeholder="EAA… oder IGAA…"></textarea><input name="ig_id" inputmode="numeric" placeholder="Instagram-Konto-ID (nur falls verlangt)" style="width:100%;margin:6px 0;background:#111;color:#eee;border:1px solid #333;border-radius:8px;padding:10px"><button style="${BTN}">Verbinden</button></form></details>`);
   }
   if (url.pathname === "/admin/instagram-post") {
     const id = Number(url.searchParams.get("id")), a = url.searchParams.get("a");
@@ -151,30 +166,30 @@ export async function igTakt(env, basis, taeglich) {
   const k = await konto(env); if (!k || !k.token) return;
   const jetzt = Date.now();
   // Schlüssel rechtzeitig verlängern
-  if (k.ablauf && k.ablauf - jetzt < 10 * 86400000) {
+  if (!String(k.token).startsWith("EAA") && k.ablauf && k.ablauf - jetzt < 10 * 86400000) {
     const t = await fetch(`https://graph.instagram.com/refresh_access_token?grant_type=ig_refresh_token&access_token=${encodeURIComponent(k.token)}`).then(x => x.json()).catch(() => null);
     if (t && t.access_token) await env.DB.prepare("UPDATE ig_konto SET token = ?, ablauf = ? WHERE id = 1").bind(t.access_token, jetzt + (t.expires_in || 5184000) * 1000 - 5 * 86400000).run();
     else await tg(env, "⚠️ Instagram-Schlüssel läuft bald ab und ließ sich nicht verlängern – bitte neu verbinden (zu Sentinel: „Verbinde Instagram“).");
   }
-  const tok = encodeURIComponent(k.token);
+  const tok = encodeURIComponent(k.token), G = graphFuer(k.token);
   // 1) fällige Beiträge (15 Min. vorher) als Container anlegen
   const faellig = (await env.DB.prepare("SELECT * FROM ig_posts WHERE status = 'geplant' AND zeit <= ? ORDER BY zeit LIMIT 3").bind(jetzt + 15 * 60000).all()).results || [];
   for (const x of faellig) {
     const v = `${basis}/ig/video/${x.id}?k=${await signatur(env, "igv:" + x.id)}`;
-    const r = await fetch(`${GRAPH}/${k.ig_id}/media?access_token=${tok}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ media_type: "REELS", video_url: v, caption: x.caption, share_to_feed: true }) }).then(y => y.json()).catch(e => ({ error: { message: e.message } }));
+    const r = await fetch(`${G}/${k.ig_id}/media?access_token=${tok}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ media_type: "REELS", video_url: v, caption: x.caption, share_to_feed: true }) }).then(y => y.json()).catch(e => ({ error: { message: e.message } }));
     if (r && r.id) await env.DB.prepare("UPDATE ig_posts SET status = 'verarbeitung', container = ? WHERE id = ?").bind(r.id, x.id).run();
     else await igFehler(env, x, r && r.error && r.error.message);
   }
   // 2) fertige Container zur geplanten Zeit veröffentlichen
   const inArbeit = (await env.DB.prepare("SELECT * FROM ig_posts WHERE status = 'verarbeitung' LIMIT 5").all()).results || [];
   for (const x of inArbeit) {
-    const s = await fetch(`${GRAPH}/${x.container}?fields=status_code&access_token=${tok}`).then(y => y.json()).catch(() => null);
+    const s = await fetch(`${G}/${x.container}?fields=status_code&access_token=${tok}`).then(y => y.json()).catch(() => null);
     const code = s && s.status_code;
     if (code === "ERROR" || code === "EXPIRED") { await igFehler(env, x, "Instagram meldet " + code + " beim Verarbeiten des Videos"); continue; }
     if (code !== "FINISHED" || x.zeit > jetzt) continue;
-    const r = await fetch(`${GRAPH}/${k.ig_id}/media_publish?access_token=${tok}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ creation_id: x.container }) }).then(y => y.json()).catch(e => ({ error: { message: e.message } }));
+    const r = await fetch(`${G}/${k.ig_id}/media_publish?access_token=${tok}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ creation_id: x.container }) }).then(y => y.json()).catch(e => ({ error: { message: e.message } }));
     if (!r || !r.id) { await igFehler(env, x, r && r.error && r.error.message); continue; }
-    const m = await fetch(`${GRAPH}/${r.id}?fields=permalink&access_token=${tok}`).then(y => y.json()).catch(() => ({}));
+    const m = await fetch(`${G}/${r.id}?fields=permalink&access_token=${tok}`).then(y => y.json()).catch(() => ({}));
     await env.DB.prepare("UPDATE ig_posts SET status = 'gepostet', media_id = ?, permalink = ? WHERE id = ?").bind(r.id, m.permalink || "", x.id).run();
     await env.DB.prepare("DELETE FROM ig_video WHERE post_id = ?").bind(x.id).run();
     await tg(env, `✅ Auf Instagram gepostet${m.permalink ? "\n" + m.permalink : ""}`);
@@ -184,7 +199,7 @@ export async function igTakt(env, basis, taeglich) {
     const posts = (await env.DB.prepare("SELECT * FROM ig_posts WHERE status = 'gepostet' AND zeit > ? ORDER BY zeit DESC").bind(jetzt - 14 * 86400000).all()).results || [];
     const zeilen = [];
     for (const x of posts) {
-      const r = await fetch(`${GRAPH}/${x.media_id}/insights?metric=views,reach,likes,comments,shares,saved&access_token=${tok}`).then(y => y.json()).catch(() => null);
+      const r = await fetch(`${G}/${x.media_id}/insights?metric=views,reach,likes,comments,shares,saved&access_token=${tok}`).then(y => y.json()).catch(() => null);
       if (!r || !r.data) continue;
       const z = Object.fromEntries(r.data.map(d => [d.name, (d.values && d.values[0] && d.values[0].value) ?? d.total_value?.value ?? 0]));
       await env.DB.prepare("UPDATE ig_posts SET zahlen = ? WHERE id = ?").bind(JSON.stringify(z), x.id).run();

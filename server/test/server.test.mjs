@@ -31,6 +31,7 @@ globalThis.fetch = async (url, opt) => {
     return new Response(JSON.stringify({ content: [{ type: "text", text: JSON.stringify(antw) }], usage: { input_tokens: 10, output_tokens: 10 } }), { status: 200 });
   }
   gesendet.push(b);
+  if (JSON.stringify(b.messages).includes("RUECKFALL-TEST") && b.model.endsWith("5-6")) return new Response(JSON.stringify({ type: "error", error: { type: "invalid_request_error", message: "This model requires 30-day data retention" } }), { status: 400 });
   if (JSON.stringify(b.messages).includes("EXTRA-TEST")) return new Response(JSON.stringify({ content: [{ type: "text", text: "[extra] Hello means Hallo." }], stop_reason: "end_turn", usage: { input_tokens: 100, output_tokens: 10 } }), { status: 200 });
   if (JSON.stringify(b.messages).includes("NAME-TEST")) return new Response(JSON.stringify({ content: [{ type: "tool_use", id: "t2", name: "ich_kenne_dich", input: {} }], stop_reason: "tool_use", usage: { input_tokens: 100, output_tokens: 10 } }), { status: 200 });
   if (JSON.stringify(b.messages).includes("BILD-TEST")) return new Response(JSON.stringify({ content: [{ type: "tool_use", id: "t1", name: "bild_erstellen", input: {} }], stop_reason: "tool_use", usage: { input_tokens: 100, output_tokens: 10 } }), { status: 200 });
@@ -50,7 +51,10 @@ console.log("Probe:", r.j.sentinel);
 rc = { entitlements: { plus: { expires_date: "2099-01-01T00:00:00Z" } } };
 sql.exec("UPDATE users SET tier_checked = 0");
 r = await call("/v1/messages", msg);
-assert.equal(gesendet.at(-1).model, "claude-sonnet-5-5"); console.log("Plus:", r.j.sentinel);
+assert.equal(gesendet.at(-1).model, "claude-sonnet-5-6"); console.log("Plus:", r.j.sentinel);
+r = await call("/v1/messages", { ...msg, messages: [{ role: "user", content: "RUECKFALL-TEST" }, { role: "assistant", content: [{ type: "thinking", thinking: "x", signature: "s" }, { type: "text", text: "a" }] }, { role: "user", content: "weiter" }] });
+assert.equal(r.status, 200); assert.equal(gesendet.at(-1).model, "claude-sonnet-5-5"); assert.ok(!JSON.stringify(gesendet.at(-1).messages).includes("thinking")); assert.equal(r.j.sentinel.modell, "claude-sonnet-5-5");
+console.log("Rückfall 5.6 → 5.5 ok");
 for (let i = 0; i < 12 && r.status === 200; i++) r = await call("/v1/messages", msg);
 console.log("Plus nach vielen Anfragen:", r.status, r.j.error?.type || r.j.sentinel, "letztes Modell:", gesendet.at(-1).model);
 
