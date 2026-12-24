@@ -628,6 +628,10 @@ body.ohneText #say { display: none; }
   const SV = NATIVE ? ((window.Capacitor.registerPlugin && window.Capacitor.registerPlugin("SentinelVoice")) ||
                        (window.Capacitor.Plugins && window.Capacitor.Plugins.SentinelVoice) || null) : null;
   if (NATIVE) cfg.engine = "native";
+  // Windows-Desktop-App: eigene Ohren (Vosk) mit Weckwort, Coworker-Modus und PC-Werkzeuge
+  const DESKTOP = !NATIVE && !!window.sentinelDesktop;
+  const PC = DESKTOP ? window.sentinelDesktop : null;
+  if (DESKTOP) { cfg.engine = "vosk"; document.documentElement.classList.add("desktop"); }
   const ttsWait = {};
 
   // ================= GESICHT =================
@@ -957,6 +961,10 @@ body.ohneText #say { display: none; }
     // und die nächsten 15 Sekunden ohne "Sentinel" zuhören.
     if (earsSleeping) { earsSleeping = false; elog("Nachts angetippt – ich höre"); }
     if (NATIVE && cfg.ear && !busy && !speaking) { followUntil = Date.now() + followMs(); nativeEarsOn(true); setMood("zuhoeren"); }
+    if (DESKTOP && !busy && !speaking) {
+      cfg.ear = true; earUI(); followUntil = Date.now() + followMs();
+      if (!vosk.ready) voskStart(); setMood("zuhoeren"); status("hört zu");
+    }
     if (cfg.engine === "google" && SR && !busy && !speaking) {
       cfg.ear = true; earUI(); followUntil = Date.now() + followMs();
       hardReset("Antippen"); earStart(); setMood("zuhoeren"); status("hört zu");
@@ -3628,7 +3636,7 @@ Du bist ehrlich: Wenn du etwas nicht weißt oder nicht kannst, sagst du es. Du g
 Beginne JEDE Antwort mit genau einem Stimmungs-Tag für deine Augen: ${TAGS.map(t => "[" + t + "]").join(" ")}. Danach direkt der Text, den du sagst.
 
 So funktionierst du selbst (erkläre es ${wer}, wenn er fragt, kurz und konkret):
-- ${NATIVE ? "Du läufst als Android-App und hörst dauerhaft zu, ohne dass man dich antippen muss." : "Du läufst im Browser. Dort musst du ab und zu angetippt werden, damit du zuhörst."}
+- ${DESKTOP ? "Du läufst als Desktop-App auf dem Windows-PC deines Gegenübers und arbeitest als Kollege neben ihm. Wenn er in einem anderen Programm arbeitet, sitzt dein Gesicht klein rechts oben und du hörst auf „Sentinel“ (oder Strg+Umschalt+Leertaste). Mit pc_bildschirm schaust du dir an, woran er gerade arbeitet; mit pc_text_einfuegen schreibst du Text direkt an seine Cursor-Stelle; mit pc_steuern bedienst du den PC – aber nur, wenn er es ausdrücklich will und die PC-Steuerung in den Einstellungen erlaubt ist. Beim Steuern: ein Schritt nach dem anderen, kurz sagen was du tust, niemals Passwörter, Bank- oder Kartendaten eingeben, nichts kaufen, nichts endgültig löschen oder abschicken ohne sein ausdrückliches Ok. Antworte im Coworker-Modus besonders kurz." : NATIVE ? "Du läufst als Android-App und hörst dauerhaft zu, ohne dass man dich antippen muss." : "Du läufst im Browser. Dort musst du ab und zu angetippt werden, damit du zuhörst."}
 - Angesprochen wirst du, wenn jemand "Sentinel" sagt, wenn dich jemand beim Reden anschaut (Kamera an) oder wenn ihr gerade im Gespräch seid (bis 15 Sekunden nach deiner Antwort).
 - Wenn du müde aussiehst (Augen halb zu, blau), schläfst du nicht wirklich, du hörst trotzdem zu. "Sentinel" sagen oder dich anschauen weckt dich.
 - Augenfarben: Bernstein normal, Eisblau hört zu, Lila denkt nach, Grün freut sich, Gelb skeptisch, Rot sauer, Dunkelblau müde.
@@ -3847,6 +3855,12 @@ ${zeile("Menschen", ich.menschen)}`;
       { name: "schritte", description: "Schrittzähler (Handy-Sensor). heute = Schritte heute, woche = letzte 7 Tage, ziel = Tagesziel setzen.",
         input_schema: obj({ aktion: { type: "string", enum: ["heute", "woche", "ziel"] }, ziel: { type: "integer" } }, ["aktion"]) },
     );
+    if (DESKTOP) t.push(
+      { name: "pc_bildschirm", description: "Macht ein Bildschirmfoto vom PC deines Gegenübers und schaut es an: woran er arbeitet, Fehlermeldungen, Texte, Tabellen, Code. Nutzen bei „schau mal“, „was siehst du“, „hilf mir hier“, „was steht da“.", input_schema: obj({}) },
+      { name: "pc_text_einfuegen", description: "Fügt fertigen Text direkt an der Cursor-Stelle im Programm ein, in dem dein Gegenüber gerade arbeitet (E-Mail, Word, Formular, Chat …). Nur fertigen, sauberen Text ohne Erklärungen.", input_schema: obj({ text: { type: "string" } }, ["text"]) },
+      { name: "pc_steuern", description: "Bedient den PC wie ein Mensch – nur auf ausdrücklichen Wunsch. aktion: bildschirm (neues Foto; x/y beziehen sich immer auf das letzte Foto), klicken, doppelklicken, rechtsklicken (x, y), tippen (text), taste (z. B. enter, tab, esc, strg+s, strg+c, alt+tab, win), scrollen (richtung hoch/runter, menge 1–10), programm_oeffnen (name, z. B. notepad, excel, winword, chrome, explorer oder eine https-Adresse), datei_speichern (name + inhalt, landet in Dokumente\\Sentinel). Nach jeder Aktion kommt ein neues Bildschirmfoto zurück.",
+        input_schema: obj({ aktion: { type: "string", enum: ["bildschirm", "klicken", "doppelklicken", "rechtsklicken", "tippen", "taste", "scrollen", "programm_oeffnen", "datei_speichern"] }, x: { type: "integer" }, y: { type: "integer" }, text: { type: "string" }, richtung: { type: "string", enum: ["hoch", "runter"] }, menge: { type: "integer" }, name: { type: "string" }, inhalt: { type: "string" } }, ["aktion"]) },
+    );
     const sc = smartCommands();
     if (sc.length) t.push({ name: "smart_home", description: "Führt einen Smart-Home-Befehl aus, z. B. Licht an. Nur die angegebenen Befehle sind möglich.",
       input_schema: obj({ befehl: { type: "string", enum: sc.map(c => c.name) } }, ["befehl"]) });
@@ -3870,6 +3884,15 @@ ${zeile("Menschen", ich.menschen)}`;
   let appCache = null, lastScan = [];
   async function runTool(b) {
     if (stoppSeit > sendStart && sendStart) return { type: "tool_result", tool_use_id: b.id, content: "Abgebrochen – dein Gegenüber hat dich unterbrochen. Nichts mehr tun, nur ganz kurz antworten.", is_error: true };
+    if (DESKTOP && /^pc_/.test(b.name)) {
+      try {
+        const r = await PC.werkzeug(b.name, b.input || {});
+        const content = [];
+        if (r.bild) content.push({ type: "image", source: { type: "base64", media_type: "image/jpeg", data: r.bild } });
+        content.push({ type: "text", text: r.text || "erledigt" });
+        return { type: "tool_result", tool_use_id: b.id, content, ...(r.fehler ? { is_error: true } : {}) };
+      } catch (e) { return { type: "tool_result", tool_use_id: b.id, content: "Ging nicht: " + (e && e.message || e), is_error: true }; }
+    }
     if (b.name === "kamera_ansehen") {
       const l = kameraListe(), q = String((b.input || {}).name || "").toLowerCase();
       const k = l.find(x => x.name.toLowerCase() === q) || l.find(x => x.name.toLowerCase().includes(q) || q.includes(x.name.toLowerCase())) || (l.length === 1 ? l[0] : null);
@@ -5728,7 +5751,7 @@ Antworte nur mit einem JSON-Objekt mit genau diesen Feldern: {"name": "", "fakte
     if (cfg.engine === "vosk") voskPrepareCtx();
     earUI();
     if (!cfg.zwecke) zweckeZeigen(true); else begruessen(true);
-    try { await document.documentElement.requestFullscreen(); } catch (e) {}
+    if (!DESKTOP) try { await document.documentElement.requestFullscreen(); } catch (e) {}
     if (cfg.engine === "vosk" && cfg.ear) voskStart();
     if (NATIVE && cfg.ear) nativeEarsOn();
     if (cfg.eye) await camStart();

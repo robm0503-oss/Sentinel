@@ -1,0 +1,44 @@
+name: Desktop-App bauen (Windows)
+
+on:
+  push:
+    branches: [main]
+    paths: ["desktop/**", "www/**", ".github/workflows/desktop.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Sentinel-Seite in die Desktop-App kopieren
+        shell: bash
+        run: |
+          mkdir -p desktop/app
+          cp www/* desktop/app/
+      - name: Abhängigkeiten installieren
+        working-directory: desktop
+        run: npm install --no-audit --no-fund
+      - name: Windows-Installer bauen
+        working-directory: desktop
+        shell: bash
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+        run: |
+          npm version "1.0.${{ github.run_number }}" --no-git-tag-version --allow-same-version
+          npx electron-builder --win nsis --x64 --publish never
+          ls -la dist
+      - name: Als Download veröffentlichen
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: desktop-latest
+          name: Sentinel Desktop für Windows (neueste Version)
+          body: "Sentinel als Coworker am PC. Sentinel-Desktop-Setup.exe herunterladen und starten. Windows fragt beim ersten Mal evtl. nach: „Weitere Informationen“ → „Trotzdem ausführen“."
+          files: desktop/dist/Sentinel-Desktop-Setup.exe
+          make_latest: false

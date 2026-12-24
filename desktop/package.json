@@ -1,0 +1,48 @@
+{
+  "name": "sentinel-desktop",
+  "productName": "Sentinel",
+  "version": "1.0.0",
+  "description": "Sentinel – dein KI-Kumpel als Coworker am PC",
+  "author": "Blackkeytion",
+  "main": "main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win nsis --x64 --publish never"
+  },
+  "devDependencies": {
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "de.robsen.sentinel.desktop",
+    "productName": "Sentinel",
+    "files": [
+      "main.js",
+      "preload.js",
+      "pc.ps1",
+      "desktop.js",
+      "desktop.css",
+      "app/**/*",
+      "build/icon.png"
+    ],
+    "directories": {
+      "output": "dist"
+    },
+    "win": {
+      "target": "nsis",
+      "icon": "build/icon.png"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "shortcutName": "Sentinel",
+      "createDesktopShortcut": true,
+      "runAfterFinish": true,
+      "artifactName": "Sentinel-Desktop-Setup.${ext}"
+    },
+    "asarUnpack": [
+      "pc.ps1"
+    ]
+  }
+}
