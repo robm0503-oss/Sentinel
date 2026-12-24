@@ -19,3 +19,24 @@ html.sd-mini.sd-steuert #sdMini{border:2px solid #ff4a3d;box-shadow:inset 0 0 18
 #sdMini .knoepfe{position:absolute;top:4px;right:4px;z-index:2147483003;display:flex;gap:2px;opacity:0;transition:opacity .2s;-webkit-app-region:no-drag}
 #sdMini:hover .knoepfe{opacity:1}
 #sdMini .knoepfe button{background:rgba(30,30,30,.85);border:1px solid #444;color:#ffb547;border-radius:6px;width:28px;height:26px;cursor:pointer;font-size:13px}
+
+/* Eigener Browser rechts */
+#sdBrowser{display:none}
+html.sd-browser:not(.sd-mini) #sdBrowser{display:flex;flex-direction:column;position:fixed;top:34px;right:0;bottom:0;width:var(--sdbw,58vw);z-index:2147482990;background:#111;border-left:1px solid rgba(255,181,71,.35)}
+html.sd-browser:not(.sd-mini) .app{margin-right:var(--sdbw,58vw)}
+html.sd-browser:not(.sd-mini) body{overflow:hidden}
+#sdBrowser .griff{position:absolute;left:-4px;top:0;bottom:0;width:8px;cursor:col-resize;z-index:2}
+#sdBrowser .leiste{display:flex;gap:4px;align-items:center;padding:6px 8px;background:#161616}
+#sdBrowser .leiste button{background:#222;border:1px solid #333;color:#ddd;border-radius:6px;height:28px;min-width:30px;cursor:pointer}
+#sdBrowser .leiste button:disabled{opacity:.35;cursor:default}
+#sdBrowser .adr{flex:1;height:28px;border-radius:14px;border:1px solid #333;background:#0b0b0b;color:#eee;padding:0 12px;font:13px system-ui,sans-serif;outline:none}
+#sdBrowser .adr:focus{border-color:#ffb547}
+#sdBrowser .tabs{display:flex;gap:2px;padding:0 6px;background:#161616;overflow-x:auto;min-height:30px;align-items:flex-end}
+#sdBrowser .tab{display:flex;align-items:center;gap:4px;max-width:200px;padding:4px 6px 5px 10px;background:#1f1f1f;border-radius:8px 8px 0 0;color:#aaa;font:12px system-ui,sans-serif;cursor:pointer}
+#sdBrowser .tab.an{background:#2a2a2a;color:#fff;box-shadow:inset 0 2px 0 #ffb547}
+#sdBrowser .tab span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#sdBrowser .tab button{background:none;border:0;color:#888;cursor:pointer;font-size:11px}
+#sdBrowser .ansicht{flex:1;background:#fff}
+#sdBar .sdBr.an{color:#7fdcff}
+html.desktop .panel{top:34px}
+html.sd-browser:not(.sd-mini) .panel{right:var(--sdbw,58vw)}

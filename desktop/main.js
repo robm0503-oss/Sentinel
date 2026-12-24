@@ -1,7 +1,7 @@
 // Sentinel Desktop – die Sentinel-App als Coworker am Windows-PC.
 // Großes Fenster zum Reden und Arbeiten; sobald man in einem anderen Programm arbeitet,
 // wird Sentinel klein und sitzt rechts oben im Eck (immer im Vordergrund).
-const { app, BrowserWindow, protocol, net, ipcMain, globalShortcut, screen, desktopCapturer, clipboard, shell, session } = require("electron");
+const { app, BrowserWindow, WebContentsView, protocol, net, ipcMain, globalShortcut, screen, desktopCapturer, clipboard, shell, session, dialog } = require("electron");
 const path = require("path");
 const fs = require("fs");
 const os = require("os");
@@ -46,7 +46,7 @@ function erstellen() {
   win.on("closed", () => { win = null; });
 }
 
-function zustand() { if (win) win.webContents.send("zustand", { mini, auto: einst.auto, steuern: einst.steuern }); }
+function zustand() { if (win) win.webContents.send("zustand", { mini, auto: einst.auto, steuern: einst.steuern, browser: B.offen }); }
 
 function klein() {
   if (!win || mini) return;
@@ -57,6 +57,7 @@ function klein() {
   win.setFocusable(false);            // Klicks auf das Gesicht stehlen dem Arbeitsprogramm nicht den Fokus
   win.setAlwaysOnTop(true, "floating");
   win.setSkipTaskbar(false);
+  bAnzeigen();
   win.setBounds({ x: wa.x + wa.width - MINI.w - 16, y: wa.y + 16, width: MINI.w, height: MINI.h }, true);
   zustand();
 }
@@ -68,7 +69,7 @@ function gross() {
   win.setFocusable(true);
   if (war && grossBounds) win.setBounds(grossBounds, true);
   win.show(); win.focus();
-  zustand();
+  zustand(); bAnzeigen();
 }
 
 // ---------- PC-Hände (PowerShell) ----------
@@ -146,6 +147,7 @@ async function einfuegen(text) {
 
 let stopp = 0;
 async function werkzeug(name, e) {
+  if (name === "pc_browser") return browserWerkzeug(e);
   // Für alles, was den Bildschirm betrifft: Sentinel geht in den Coworker-Modus, damit man die Arbeit sieht
   if (!mini) { klein(); win.blur(); await warte(500); }
   const foto = async (text) => { await warte(450); const f = await bildschirmfoto(); return { bild: f.data, text: text + ` Neues Bildschirmfoto (${f.w}×${f.h}).` }; };
@@ -184,6 +186,152 @@ async function werkzeug(name, e) {
 }
 function zustandSteuert(an) { if (win) win.webContents.send("steuert", an); }
 
+// ---------- Eigener Browser rechts in der App ----------
+const B = { tabs: [], aktiv: -1, offen: false, rect: null, gezeigt: null };
+const bAkt = () => B.tabs[B.aktiv] || null;
+function bMelden() {
+  if (!win) return;
+  win.webContents.send("browser", { offen: B.offen, aktiv: B.aktiv, tabs: B.tabs.map(v => ({ titel: v.webContents.getTitle() || "Neuer Tab", url: v.webContents.getURL(), laedt: v.webContents.isLoading() })),
+    zurueck: !!(bAkt() && bAkt().webContents.navigationHistory.canGoBack()), vor: !!(bAkt() && bAkt().webContents.navigationHistory.canGoForward()) });
+}
+function bAnzeigen() {
+  if (!win) return;
+  const v = B.offen && !mini && B.rect ? bAkt() : null;
+  if (B.gezeigt && B.gezeigt !== v) { try { win.contentView.removeChildView(B.gezeigt); } catch (e) {} B.gezeigt = null; }
+  if (v) { if (B.gezeigt !== v) { win.contentView.addChildView(v); B.gezeigt = v; } v.setBounds(B.rect); }
+}
+function zuUrl(t) {
+  t = String(t || "").trim();
+  if (!t) return "https://www.google.de";
+  if (/^(https?:\/\/|data:|about:)/i.test(t)) return t;
+  if (/^[\w-]+(\.[\w-]+)+(\/\S*)?$/.test(t)) return "https://" + t;
+  return "https://www.google.de/search?q=" + encodeURIComponent(t);
+}
+function bNeu(url) {
+  const v = new WebContentsView({ webPreferences: { partition: "persist:sentinel-browser", contextIsolation: true, sandbox: true } });
+  v.setBackgroundColor("#ffffff");
+  const wc = v.webContents;
+  wc.setWindowOpenHandler(({ url }) => { bNeu(url); return { action: "deny" }; });
+  ["did-navigate", "did-navigate-in-page", "page-title-updated", "did-start-loading", "did-stop-loading"].forEach(ev => wc.on(ev, bMelden));
+  B.tabs.push(v); B.aktiv = B.tabs.length - 1; B.offen = true;
+  wc.loadURL(zuUrl(url)).catch(() => {});
+  bAnzeigen(); bMelden(); zustand();
+  return v;
+}
+function bTab(i) { if (B.tabs[i]) { B.aktiv = i; bAnzeigen(); bMelden(); } }
+function bTabZu(i) {
+  const v = B.tabs[i]; if (!v) return;
+  if (B.gezeigt === v) { try { win.contentView.removeChildView(v); } catch (e) {} B.gezeigt = null; }
+  B.tabs.splice(i, 1); try { v.webContents.close(); } catch (e) {}
+  B.aktiv = Math.min(B.aktiv, B.tabs.length - 1);
+  if (!B.tabs.length) B.offen = false;
+  bAnzeigen(); bMelden(); zustand();
+}
+function bOeffnen(an) { B.offen = an; if (an && !B.tabs.length) bNeu("https://www.google.de"); bAnzeigen(); bMelden(); zustand(); }
+const bLaden = v => new Promise(r => { const wc = v.webContents; if (!wc.isLoading()) return setTimeout(r, 400); const t = setTimeout(r, 12000); wc.once("did-stop-loading", () => { clearTimeout(t); setTimeout(r, 500); }); });
+
+const LESEN = `(() => {
+  const sel = 'a[href],button,input:not([type=hidden]),textarea,select,summary,[role=button],[role=link],[role=tab],[role=menuitem],[role=checkbox],[role=radio],[role=option],[role=switch],[contenteditable=""],[contenteditable=true],[onclick]';
+  document.querySelectorAll('[data-sd-nr]').forEach(e => e.removeAttribute('data-sd-nr'));
+  const sicht = e => { const r = e.getBoundingClientRect(), s = getComputedStyle(e); return r.width > 1 && r.height > 1 && s.visibility !== 'hidden' && s.display !== 'none' && s.opacity !== '0'; };
+  const out = []; let n = 0;
+  for (const e of document.querySelectorAll(sel)) {
+    if (n >= 250) break; if (!sicht(e)) continue;
+    n++; e.setAttribute('data-sd-nr', n);
+    const tag = e.tagName.toLowerCase(), typ = tag === 'input' ? (e.type || 'text') : (e.getAttribute('role') || tag);
+    let l = (e.getAttribute('aria-label') || (tag === 'input' || tag === 'textarea' ? '' : e.innerText) || e.getAttribute('placeholder') || e.title || e.name || e.getAttribute('alt') || (e.querySelector && e.querySelector('img[alt]') && e.querySelector('img[alt]').alt) || '').replace(/\\s+/g, ' ').trim().slice(0, 90);
+    if ((tag === 'input' || tag === 'textarea') && e.type !== 'password' && e.value) l += ' = „' + String(e.value).slice(0, 60) + '“';
+    if (tag === 'select') l += ' = „' + (e.options[e.selectedIndex] ? e.options[e.selectedIndex].text : '') + '“';
+    if (e.type === 'checkbox' || e.type === 'radio') l += e.checked ? ' [an]' : ' [aus]';
+    const r = e.getBoundingClientRect();
+    out.push(n + ' [' + typ + '] ' + (l || '(ohne Text)') + (r.bottom < 0 || r.top > innerHeight ? ' (scrollen)' : ''));
+  }
+  const text = (document.body ? document.body.innerText : '').replace(/[ \\t]+/g, ' ').replace(/\\n\\s*\\n+/g, '\\n').trim();
+  return { titel: document.title, url: location.href, text: text.slice(0, 5000), mehrText: text.length > 5000, elemente: out.join('\\n'), y: Math.round(scrollY), hoehe: document.documentElement.scrollHeight, fenster: innerHeight };
+})()`;
+async function bLesen(v, kurz) {
+  const r = await v.webContents.executeJavaScript(LESEN, true);
+  const pos = r.hoehe > r.fenster ? ` · gescrollt ${Math.round(100 * r.y / Math.max(1, r.hoehe - r.fenster))} %` : "";
+  return `Seite: ${r.titel}\nAdresse: ${r.url}${pos}\n\nTEXT${r.mehrText ? " (gekürzt)" : ""}:\n${kurz ? r.text.slice(0, 2500) : r.text}\n\nBEDIENELEMENTE:\n${r.elemente || "(keine)"}`;
+}
+async function bElement(v, nr) {
+  const r = await v.webContents.executeJavaScript(`(() => { const e = document.querySelector('[data-sd-nr="${Number(nr)}"]'); if (!e) return null;
+    e.scrollIntoView({ block: 'center', inline: 'center' }); const b = e.getBoundingClientRect();
+    return { x: Math.round(b.left + b.width / 2), y: Math.round(b.top + b.height / 2), tag: e.tagName.toLowerCase(), typ: e.type || '', text: ((e.innerText || e.value || e.getAttribute('aria-label') || e.title || '') + ' ' + (e.form && e.form.action || '') + ' ' + (e.href || '')).slice(0, 300) }; })()`, true);
+  if (!r) throw new Error("Element " + nr + " gibt es nicht (mehr). Erst neu lesen.");
+  return r;
+}
+const HEIKEL = /kauf|bezahl|zahlungspflichtig|bestell|checkout|kasse|pay\b|buy|order|purchase|abschließen|absenden|senden|abschicken|posten|veröffentlich|publish|teilen|share|löschen|delete|entfernen|remove|kündig|abonnier|subscribe|bestätig|confirm|submit/i;
+async function bFragen(was) {
+  if (!win) return false;
+  const r = await dialog.showMessageBox(win, { type: "question", buttons: ["Ja, mach", "Nein"], defaultId: 1, cancelId: 1, title: "Sentinel fragt",
+    message: "Darf Sentinel das im Browser tun?", detail: was });
+  return r.response === 0;
+}
+function bTaste(wc, key) {
+  const k = { enter: "Return", eingabe: "Return", tab: "Tab", esc: "Escape", escape: "Escape", leer: "Space", space: "Space", runter: "Down", hoch: "Up", links: "Left", rechts: "Right", bildrunter: "PageDown", pagedown: "PageDown", bildhoch: "PageUp", pageup: "PageUp", pos1: "Home", ende: "End", backspace: "Backspace", entf: "Delete" }[String(key).toLowerCase()] || key;
+  wc.sendInputEvent({ type: "keyDown", keyCode: k }); if (k === "Return") wc.sendInputEvent({ type: "char", keyCode: "\r" }); wc.sendInputEvent({ type: "keyUp", keyCode: k });
+}
+async function browserWerkzeug(e) {
+  const a = e.aktion;
+  if (mini) gross();
+  if (a === "schliessen") { bOeffnen(false); return { text: "Browser geschlossen." }; }
+  if (a === "oeffnen") {
+    if (e.neuer_tab || !bAkt()) bNeu(e.url); else { B.offen = true; bAkt().webContents.loadURL(zuUrl(e.url)).catch(() => {}); bAnzeigen(); zustand(); }
+    await bLaden(bAkt()); return { text: await bLesen(bAkt(), true) };
+  }
+  if (!B.offen || !bAkt()) { if (B.tabs.length) bOeffnen(true); else return { text: "Der Browser ist zu. Erst mit aktion oeffnen eine Seite öffnen.", fehler: true }; }
+  const v = bAkt(), wc = v.webContents;
+  if (a === "tabs") return { text: B.tabs.map((t, i) => `${i + 1}${i === B.aktiv ? " (aktiv)" : ""}: ${t.webContents.getTitle()} – ${t.webContents.getURL()}`).join("\n") };
+  if (a === "tab_wechseln") { bTab(Number(e.nr) - 1); return { text: await bLesen(bAkt(), true) }; }
+  if (a === "tab_schliessen") { bTabZu(e.nr ? Number(e.nr) - 1 : B.aktiv); return { text: B.tabs.length ? "Tab zu. Aktiv: " + bAkt().webContents.getTitle() : "Letzter Tab zu, Browser geschlossen." }; }
+  if (a === "lesen") return { text: await bLesen(v, false) };
+  if (a === "foto") { let img = await wc.capturePage(); if (img.getSize().width > 1280) img = img.resize({ width: 1280 }); return { bild: img.toJPEG(75).toString("base64"), text: "Bild der Seite " + wc.getURL() }; }
+  if (a === "zurueck") { if (wc.navigationHistory.canGoBack()) wc.navigationHistory.goBack(); }
+  else if (a === "vor") { if (wc.navigationHistory.canGoForward()) wc.navigationHistory.goForward(); }
+  else if (a === "neu_laden") wc.reload();
+  else if (a === "scrollen") { const m = Math.max(1, Math.min(10, Number(e.menge) || 1)); await wc.executeJavaScript(`scrollBy(0, ${e.richtung === "hoch" ? -1 : 1} * innerHeight * .85 * ${m})`); }
+  else if (a === "taste") bTaste(wc, e.text || e.wert || "");
+  else if (a === "klicken") {
+    const el = await bElement(v, e.nr);
+    if (HEIKEL.test(el.text) && !(await bFragen(`Klick auf: „${el.text.trim().slice(0, 140)}“\nSeite: ${wc.getURL()}`))) return { text: "Dein Gegenüber hat Nein gesagt – nicht geklickt.", fehler: true };
+    await warte(150);
+    wc.sendInputEvent({ type: "mouseMove", x: el.x, y: el.y });
+    wc.sendInputEvent({ type: "mouseDown", x: el.x, y: el.y, button: "left", clickCount: 1 });
+    wc.sendInputEvent({ type: "mouseUp", x: el.x, y: el.y, button: "left", clickCount: 1 });
+  }
+  else if (a === "schreiben") {
+    const el = await bElement(v, e.nr);
+    if (el.typ === "password") return { text: "In Passwortfelder schreibe ich nie. Das macht dein Gegenüber selbst.", fehler: true };
+    await wc.executeJavaScript(`(() => { const e = document.querySelector('[data-sd-nr="${Number(e.nr)}"]'); e.focus(); if (e.select) e.select(); else { const r = document.createRange(); r.selectNodeContents(e); const s = getSelection(); s.removeAllRanges(); s.addRange(r); } })()`);
+    wc.insertText(String(e.text || ""));
+    if (e.enter) { await warte(120); bTaste(wc, "enter"); }
+  }
+  else if (a === "auswaehlen") {
+    const ok = await wc.executeJavaScript(`(() => { const e = document.querySelector('[data-sd-nr="${Number(e.nr)}"]'); if (!e || !e.options) return false; const w = ${JSON.stringify(String(e.wert || "").toLowerCase())};
+      const o = [...e.options].find(o => o.text.toLowerCase().trim() === w || o.value.toLowerCase() === w) || [...e.options].find(o => o.text.toLowerCase().includes(w)); if (!o) return false;
+      e.value = o.value; e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })); return true; })()`);
+    if (!ok) return { text: "Diese Auswahl gibt es nicht.", fehler: true };
+  }
+  else return { text: "Unbekannte Aktion", fehler: true };
+  await warte(300); await bLaden(bAkt());
+  return { text: await bLesen(bAkt(), true) };
+}
+ipcMain.on("browserRect", (ev, r) => { B.rect = r ? { x: Math.round(r.x), y: Math.round(r.y), width: Math.max(1, Math.round(r.width)), height: Math.max(1, Math.round(r.height)) } : null; bAnzeigen(); });
+ipcMain.on("browserBefehl", (ev, c, w) => {
+  const v = bAkt();
+  if (c === "auf") bOeffnen(true);
+  else if (c === "zu") bOeffnen(false);
+  else if (c === "neu") bNeu(w || "https://www.google.de");
+  else if (c === "tab") bTab(Number(w));
+  else if (c === "tabZu") bTabZu(Number(w));
+  else if (!v) return;
+  else if (c === "url") v.webContents.loadURL(zuUrl(w)).catch(() => {});
+  else if (c === "zurueck" && v.webContents.navigationHistory.canGoBack()) v.webContents.navigationHistory.goBack();
+  else if (c === "vor" && v.webContents.navigationHistory.canGoForward()) v.webContents.navigationHistory.goForward();
+  else if (c === "neuLaden") v.webContents.reload();
+});
+
 // ---------- Verbindung zur Seite ----------
 ipcMain.handle("werkzeug", (ev, name, e) => werkzeug(name, e || {}).catch(err => ({ text: "Ging nicht: " + err.message, fehler: true })));
 ipcMain.on("fenster", (ev, was) => {
@@ -218,16 +366,3 @@ app.whenReady().then(() => {
 });
 app.on("will-quit", () => { globalShortcut.unregisterAll(); if (ps) try { ps.kill(); } catch (e) {} });
 app.on("window-all-closed", () => app.quit());
-
-// Selbsttest (nur beim Bauen/Prüfen): SD_TEST=ordner → Fotos von groß und Coworker-Modus
-if (process.env.SD_TEST) app.whenReady().then(async () => {
-  const o = process.env.SD_TEST; await warte(4000);
-  fs.writeFileSync(path.join(o, "gross.png"), (await win.webContents.capturePage()).toPNG());
-  klein(); await warte(1500);
-  fs.writeFileSync(path.join(o, "klein.png"), (await win.webContents.capturePage()).toPNG());
-  fs.writeFileSync(path.join(o, "info.json"), JSON.stringify({ bounds: win.getBounds(), mini, faceParent: await win.webContents.executeJavaScript("document.getElementById('face').parentNode.id") }));
-  try { const r = await werkzeug("pc_bildschirm", {}); fs.writeFileSync(path.join(o, "foto.jpg"), Buffer.from(r.bild, "base64")); fs.writeFileSync(path.join(o, "foto.txt"), r.text); } catch (e) { fs.writeFileSync(path.join(o, "foto.txt"), "FEHLER " + e.message); }
-  gross(); await warte(1000);
-  fs.writeFileSync(path.join(o, "wieder.png"), (await win.webContents.capturePage()).toPNG());
-  app.quit();
-});
