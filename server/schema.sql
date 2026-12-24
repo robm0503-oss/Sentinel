@@ -53,3 +53,7 @@ CREATE TABLE IF NOT EXISTS seiten (slug TEXT PRIMARY KEY, uid TEXT NOT NULL, tit
 CREATE INDEX IF NOT EXISTS seiten_uid ON seiten (uid);
 
 CREATE TABLE IF NOT EXISTS ig_app (id INTEGER PRIMARY KEY, app_id TEXT, app_secret TEXT);
+-- Gemeinsames Gehirn: Gedächtnis, Projekte und Chats für alle Geräte eines Sentinels
+CREATE TABLE IF NOT EXISTS gehirn_gedaechtnis (uid TEXT PRIMARY KEY, daten TEXT NOT NULL, stand INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS gehirn_projekt (uid TEXT NOT NULL, id TEXT NOT NULL, name TEXT NOT NULL, notizen TEXT, stand INTEGER NOT NULL, geloescht INTEGER DEFAULT 0, PRIMARY KEY (uid, id));
+CREATE TABLE IF NOT EXISTS gehirn_chat (uid TEXT NOT NULL, id TEXT NOT NULL, titel TEXT, projekt TEXT, geraet TEXT, zuletzt TEXT, verlauf TEXT, stand INTEGER NOT NULL, geloescht INTEGER DEFAULT 0, PRIMARY KEY (uid, id));

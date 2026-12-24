@@ -3418,7 +3418,8 @@ Lies immer nur EINEN Schritt vor, kurz und klar, und melde ihn mit kochschritt. 
     return o;
   }
   let ich = sauber(store.get("ich", null));
-  const saveIch = () => store.set("ich", ich);
+  var ghBereit = false;
+  const saveIch = () => { store.set("ich", ich); ghIchGeaendert(); };
 
   // ================= ALLTAG: Timer, Erinnerungen, Listen =================
   const uhr = ms => new Date(ms).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
@@ -3666,7 +3667,7 @@ ${schwarmInfo()}${paketInfo()}${skillInfo()}${v80Regeln()}Kommentiere nie frühe
 Nutze die Werkzeuge selbstständig, wenn sie passen, und bestätige danach kurz, was du getan hast. Erwähne die Werkzeugnamen nicht.
 ${ich.name ? "" : "Du kennst dein Gegenüber noch nicht. Stell dich kurz vor und frag nach dem Namen. Sobald du ihn weißt, nutze ich_kenne_dich."}
 Wenn ${wer} dir etwas Dauerhaftes erzählt oder dich bittet, dir etwas zu merken, nutze merke_dir. Sag nie, dass du dir etwas gemerkt hast, ohne das Werkzeug wirklich benutzt zu haben.
-Jetzt: ${jetzt} (für Werkzeuge: ${isoJetzt})\nDein aktuelles Gesicht: ${GESICHT_NAMEN[cfg.gesicht || "roboter"]}.\n${dekoInfo()}\n${geburtstagInfo()}\nDeine API-Kosten (geschätzt): heute ${dollar(kostenHeute())}, im ${monatName()} ${dollar(kosten.monat === monat() ? kosten.usd : 0)}.${wach.on ? "\nDer WACHHUND ist gerade an" + (wach.alerts ? ` (${wach.alerts} Bewegungsmeldungen)` : "") + ". Wenn " + wer + " sagt, dass er wieder da ist, schalte ihn aus." : ""}${nightActive ? "\nEs ist Nachtmodus: antworte besonders kurz und ruhig." : ""}${zweckeInfo()}${cfg.keineGeraeteVorschlaege ? "\nDer Nutzer möchte KEINE Vorschläge, neue Geräte zu kaufen – biete das nie an." : ""}${phaseInfo()}${lernInfo()}${kochInfo()}${einrichtungInfo()}${v80Info()}${dokumente.length ? "\nErstellte Dokumente: " + dokumente.slice(-6).map(d => d.titel).join(", ") : ""}${essenInfo()}${akkuInfo()}${cfg.govee ? "\nDeine Lampen (Werkzeug licht): " + (store.get("goveeNamen", []).join(", ") || "werden noch geladen") : ""}${cfg.ort ? "\nOrt: " + cfg.ort : ""}
+Jetzt: ${jetzt} (für Werkzeuge: ${isoJetzt})\nDein aktuelles Gesicht: ${GESICHT_NAMEN[cfg.gesicht || "roboter"]}.\n${dekoInfo()}\n${geburtstagInfo()}\nDeine API-Kosten (geschätzt): heute ${dollar(kostenHeute())}, im ${monatName()} ${dollar(kosten.monat === monat() ? kosten.usd : 0)}.${wach.on ? "\nDer WACHHUND ist gerade an" + (wach.alerts ? ` (${wach.alerts} Bewegungsmeldungen)` : "") + ". Wenn " + wer + " sagt, dass er wieder da ist, schalte ihn aus." : ""}${nightActive ? "\nEs ist Nachtmodus: antworte besonders kurz und ruhig." : ""}${zweckeInfo()}${cfg.keineGeraeteVorschlaege ? "\nDer Nutzer möchte KEINE Vorschläge, neue Geräte zu kaufen – biete das nie an." : ""}${phaseInfo()}${lernInfo()}${kochInfo()}${einrichtungInfo()}${v80Info()}${gehirnInfo()}${dokumente.length ? "\nErstellte Dokumente: " + dokumente.slice(-6).map(d => d.titel).join(", ") : ""}${essenInfo()}${akkuInfo()}${cfg.govee ? "\nDeine Lampen (Werkzeug licht): " + (store.get("goveeNamen", []).join(", ") || "werden noch geladen") : ""}${cfg.ort ? "\nOrt: " + cfg.ort : ""}
 Offene Timer und Erinnerungen: ${termText}
 Listen: ${listenText}
 ${zeile("Was du über " + wer + " weißt", ich.fakten)}
@@ -3855,6 +3856,8 @@ ${zeile("Menschen", ich.menschen)}`;
       { name: "schritte", description: "Schrittzähler (Handy-Sensor). heute = Schritte heute, woche = letzte 7 Tage, ziel = Tagesziel setzen.",
         input_schema: obj({ aktion: { type: "string", enum: ["heute", "woche", "ziel"] }, ziel: { type: "integer" } }, ["aktion"]) },
     );
+    t.push({ name: "gehirn", description: "Dein gemeinsames Gehirn über alle Geräte (Handy, Tablet, PC): chats = alle Chats auflisten, chat_lesen (id) = Verlauf eines anderen Chats lesen, chat_wechseln (id) = in einen anderen Chat wechseln und dort weitermachen, neuer_chat (titel, projekt), chat_umbenennen (titel), chat_zuordnen (projekt), projekte = alle Projekte, projekt_anlegen (name, notiz), projekt_notiz (projekt, notiz) = Stand, Entscheidung oder nächsten Schritt im Projekt festhalten. Halte bei Projekten wichtige Entscheidungen und Zwischenstände mit projekt_notiz fest, damit du auf jedem Gerät weiterarbeiten kannst.",
+      input_schema: obj({ aktion: { type: "string", enum: ["chats", "chat_lesen", "chat_wechseln", "neuer_chat", "chat_umbenennen", "chat_zuordnen", "projekte", "projekt_anlegen", "projekt_notiz"] }, id: { type: "string" }, titel: { type: "string" }, projekt: { type: "string" }, name: { type: "string" }, notiz: { type: "string" } }, ["aktion"]) });
     if (DESKTOP) t.push(
       { name: "pc_bildschirm", description: "Macht ein Bildschirmfoto vom PC deines Gegenübers und schaut es an: woran er arbeitet, Fehlermeldungen, Texte, Tabellen, Code. Nutzen bei „schau mal“, „was siehst du“, „hilf mir hier“, „was steht da“.", input_schema: obj({}) },
       { name: "pc_text_einfuegen", description: "Fügt fertigen Text direkt an der Cursor-Stelle im Programm ein, in dem dein Gegenüber gerade arbeitet (E-Mail, Word, Formular, Chat …). Nur fertigen, sauberen Text ohne Erklärungen.", input_schema: obj({ text: { type: "string" } }, ["text"]) },
@@ -3886,6 +3889,10 @@ ${zeile("Menschen", ich.menschen)}`;
   let appCache = null, lastScan = [];
   async function runTool(b) {
     if (stoppSeit > sendStart && sendStart) return { type: "tool_result", tool_use_id: b.id, content: "Abgebrochen – dein Gegenüber hat dich unterbrochen. Nichts mehr tun, nur ganz kurz antworten.", is_error: true };
+    if (b.name === "gehirn") {
+      try { return { type: "tool_result", tool_use_id: b.id, content: await gehirnWerkzeug(b.input || {}) }; }
+      catch (e) { return { type: "tool_result", tool_use_id: b.id, content: "Das Gehirn ist gerade nicht erreichbar: " + (e && e.message || e), is_error: true }; }
+    }
     if (DESKTOP && /^pc_/.test(b.name)) {
       try {
         const r = await PC.werkzeug(b.name, b.input || {});
@@ -4852,6 +4859,7 @@ ${zeile("Menschen", ich.menschen)}`;
       const said = clean || "Erledigt.";
       if (einr.aktiv && !tg) { einr.antworten = (einr.antworten || 0) + 1; saveEinr(); }
     history.push({ role: "user", content: (tg ? "(per Telegram) " : "") + text + mitAnhang }, { role: "assistant", content: said + (sah ? ` [sah: ${sah}]` : "") + (letzteWerkzeuge.length ? ` [ausgeführt: ${[...new Set(letzteWerkzeuge)].join(", ")}]` : "") });
+    ghChatGeaendert(text, said);
       while (history.length > 40) history.splice(0, 2);
       logTurn("assistant", said + (sah ? ` (gesehen: ${sah})` : ""));
       busy = false; sendBtn.disabled = false;
@@ -4927,6 +4935,109 @@ Antworte nur mit einem JSON-Objekt mit genau diesen Feldern: {"name": "", "fakte
   }
   // Ein Gespräch ist vorbei nach 3 Minuten Ruhe
   setInterval(() => { if (sessionLog.length && !busy && !speaking && Date.now() - lastTalk > 180000) reflect(); }, 20000);
+
+  // ================= GEMEINSAMES GEHIRN: ein Sentinel auf Handy, Tablet und PC =================
+  // Gedächtnis, Projekte und Chats liegen zusätzlich auf dem Sentinel-Server. Jedes Gerät gleicht
+  // regelmäßig ab; wer den neueren Stand hat, gewinnt. So weiß Sentinel überall, was in den anderen Chats läuft.
+  const GERAET = DESKTOP ? "pc" : NATIVE ? (Math.min(screen.width, screen.height) >= 600 ? "tablet" : "handy") : "browser";
+  const gh = Object.assign({ seit: 0, ichStand: 0, chats: {}, projekte: {} }, store.get("gehirn", {}));
+  if (!cfg.chatId) { cfg.chatId = GERAET + "-" + Math.random().toString(36).slice(2, 8); saveCfg(); }
+  let chatTitel = store.get("chatTitel", ""), chatProjekt = store.get("chatProjekt", "");
+  const ghSpeichern = () => store.set("gehirn", gh);
+  ghBereit = true;
+  const ghSlug = t => String(t || "").toLowerCase().replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "projekt";
+  const ghProjektName = id => (gh.projekte[id] && gh.projekte[id].name) || id;
+  async function ghFetch(pfad, body) {
+    const r = await fetch(serverUrl() + "/v1/gehirn" + pfad, { method: body ? "POST" : "GET", headers: { "content-type": "application/json", authorization: "Bearer " + uid }, body: body ? JSON.stringify(body) : undefined });
+    if (!r.ok) throw new Error("Gehirn " + r.status);
+    return r.json();
+  }
+  const ghMerge = (a, b) => { const o = sauber({ ...b, name: b.name || a.name, gespraeche: Math.max(a.gespraeche || 0, b.gespraeche || 0), geburtstag: b.geburtstag || a.geburtstag });
+    for (const [k, , max] of LISTEN) o[k] = [...new Set([...(a[k] || []), ...(b[k] || [])])].slice(-max); return o; };
+  let ghIchTimer = null, ghChatTimer = null, ghLaeuft = false;
+  function ghIchGeaendert() {
+    if (!ghBereit) return;
+    gh.ichStand = Date.now(); ghSpeichern();
+    clearTimeout(ghIchTimer); ghIchTimer = setTimeout(() => ghFetch("/gedaechtnis", { daten: ich, stand: gh.ichStand }).catch(() => {}), 3000);
+  }
+  async function ghHolen() {
+    if (ghLaeuft) return; ghLaeuft = true;
+    try {
+      const j = await ghFetch("?seit=" + (gh.seit || 0));
+      for (const pr of j.projekte) gh.projekte[pr.id] = pr;
+      for (const c of j.chats) gh.chats[c.id] = { ...(gh.chats[c.id] || {}), ...c };
+      const g = j.gedaechtnis;
+      if (g && !gh.ichStand) { ich = ghMerge(g.daten || {}, ich); store.set("ich", ich); gh.ichStand = Date.now(); ghFetch("/gedaechtnis", { daten: ich, stand: gh.ichStand }).catch(() => {}); }
+      else if (g && g.stand > gh.ichStand) { ich = sauber(g.daten); store.set("ich", ich); gh.ichStand = g.stand; }
+      else if (!g || g.stand < gh.ichStand) { if (!gh.ichStand) gh.ichStand = Date.now(); ghFetch("/gedaechtnis", { daten: ich, stand: gh.ichStand }).catch(() => {}); }
+      gh.seit = j.jetzt - 10000; ghSpeichern();
+      // Läuft dieser Chat auch auf einem anderen Gerät weiter? Dann den neuesten Verlauf holen.
+      const mein = gh.chats[cfg.chatId];
+      if (mein && mein.geraet !== GERAET && mein.stand > (gh.meinStand || 0) && !busy) await ghChatLaden(cfg.chatId);
+    } catch (e) {} finally { ghLaeuft = false; }
+  }
+  async function ghChatLaden(id) {
+    const c = await ghFetch("/chat?id=" + encodeURIComponent(id));
+    history = (c.verlauf || []).filter(m => m && (m.role === "user" || m.role === "assistant") && typeof m.content === "string");
+    chatTitel = c.titel || ""; chatProjekt = c.projekt || ""; gh.meinStand = c.stand;
+    store.set("chatTitel", chatTitel); store.set("chatProjekt", chatProjekt); ghSpeichern();
+    return c;
+  }
+  function ghChatSenden() {
+    clearTimeout(ghChatTimer);
+    ghChatTimer = setTimeout(() => {
+      const stand = Date.now(), c = gh.chats[cfg.chatId] || {};
+      const daten = { id: cfg.chatId, titel: chatTitel, projekt: chatProjekt, geraet: GERAET, zuletzt: c.zuletzt || "", stand,
+        verlauf: history.slice(-40).map(m => ({ role: m.role, content: String(typeof m.content === "string" ? m.content : "").slice(0, 3000) })) };
+      gh.chats[cfg.chatId] = { ...c, ...daten, verlauf: undefined }; gh.meinStand = stand; ghSpeichern();
+      ghFetch("/chat", daten).catch(() => {});
+    }, 1500);
+  }
+  function ghChatGeaendert(text, said) {
+    if (!chatTitel) { chatTitel = String(text).replace(/\s+/g, " ").trim().slice(0, 50); store.set("chatTitel", chatTitel); }
+    const c = gh.chats[cfg.chatId] = gh.chats[cfg.chatId] || { id: cfg.chatId };
+    c.zuletzt = (ich.name || "Mensch") + ": " + String(text).slice(0, 150) + " → Sentinel: " + String(said).slice(0, 200);
+    ghChatSenden();
+  }
+  const ghVor = ms => { const m = Math.round((Date.now() - ms) / 60000); return m < 2 ? "gerade eben" : m < 60 ? `vor ${m} Min.` : m < 1440 ? `vor ${Math.round(m / 60)} Std.` : `vor ${Math.round(m / 1440)} Tagen`; };
+  const GERAET_NAME = { pc: "PC", tablet: "Tablet", handy: "Handy", browser: "Browser" };
+  function gehirnInfo() {
+    const pr = Object.values(gh.projekte).filter(x => !x.geloescht);
+    const andere = Object.values(gh.chats).filter(c => !c.geloescht && c.id !== cfg.chatId && c.stand).sort((a, b) => b.stand - a.stand).slice(0, 8);
+    let t = `\nGEMEINSAMES GEHIRN: Du bist auf Handy, Tablet und PC derselbe Sentinel mit demselben Gedächtnis. Du läufst gerade auf: ${GERAET_NAME[GERAET]}. Dieser Chat: „${chatTitel || "neu"}“${chatProjekt ? " im Projekt " + ghProjektName(chatProjekt) : ""}. Mit dem Werkzeug gehirn siehst und wechselst du Chats und pflegst Projekte.`;
+    if (pr.length) t += "\nPROJEKTE: " + pr.map(x => x.name + (x.notizen ? " – " + String(x.notizen).slice(-160).replace(/\s+/g, " ") : "")).join(" | ");
+    if (andere.length) t += "\nANDERE CHATS:\n" + andere.map(c => `- [${c.id}] „${c.titel || "ohne Titel"}“${c.projekt ? " (Projekt " + ghProjektName(c.projekt) + ")" : ""}, ${GERAET_NAME[c.geraet] || c.geraet}, ${ghVor(c.stand)}: ${c.zuletzt || ""}`).join("\n");
+    return t;
+  }
+  async function gehirnWerkzeug(inp) {
+    const a = inp.aktion;
+    await ghHolen();
+    const aktive = () => Object.values(gh.chats).filter(c => !c.geloescht && c.stand).sort((x, y) => y.stand - x.stand);
+    if (a === "chats") return aktive().slice(0, 20).map(c => `[${c.id}]${c.id === cfg.chatId ? " (dieser)" : ""} „${c.titel || "ohne Titel"}“${c.projekt ? ", Projekt " + ghProjektName(c.projekt) : ""}, ${GERAET_NAME[c.geraet] || c.geraet}, ${ghVor(c.stand)}`).join("\n") || "Noch keine Chats.";
+    if (a === "projekte") return Object.values(gh.projekte).filter(x => !x.geloescht).map(x => `${x.name} [${x.id}]: ${x.notizen || "(keine Notizen)"}`).join("\n") || "Noch keine Projekte.";
+    if (a === "chat_lesen") { const c = await ghFetch("/chat?id=" + encodeURIComponent(inp.id || "")); return `„${c.titel}“ (${GERAET_NAME[c.geraet] || c.geraet}, ${ghVor(c.stand)}):\n` + (c.verlauf || []).slice(-30).map(m => (m.role === "user" ? (ich.name || "Mensch") : "Sentinel") + ": " + String(m.content).slice(0, 600)).join("\n"); }
+    if (a === "chat_wechseln") { const c = await ghChatLaden(inp.id || ""); cfg.chatId = c.id; saveCfg(); return `Gewechselt zu „${c.titel}“. Bisheriger Verlauf ist geladen (${history.length / 2 | 0} Runden).`; }
+    if (a === "neuer_chat") {
+      cfg.chatId = GERAET + "-" + Math.random().toString(36).slice(2, 8); saveCfg();
+      history = []; chatTitel = String(inp.titel || "").slice(0, 60); chatProjekt = inp.projekt ? ghSlug(inp.projekt) : "";
+      store.set("chatTitel", chatTitel); store.set("chatProjekt", chatProjekt); ghChatSenden();
+      return `Neuer Chat „${chatTitel || "ohne Titel"}“${chatProjekt ? " im Projekt " + ghProjektName(chatProjekt) : ""} gestartet.`;
+    }
+    if (a === "chat_umbenennen") { chatTitel = String(inp.titel || "").slice(0, 60); store.set("chatTitel", chatTitel); ghChatSenden(); return "Umbenannt in „" + chatTitel + "“."; }
+    if (a === "chat_zuordnen") { chatProjekt = ghSlug(inp.projekt); store.set("chatProjekt", chatProjekt); ghChatSenden(); return "Dieser Chat gehört jetzt zum Projekt " + ghProjektName(chatProjekt) + "."; }
+    if (a === "projekt_anlegen" || a === "projekt_notiz") {
+      const id = ghSlug(inp.projekt || inp.name), alt = gh.projekte[id] || { id, name: inp.name || inp.projekt, notizen: "" };
+      const notizen = a === "projekt_notiz" ? (alt.notizen ? alt.notizen + "\n" : "") + "- " + String(inp.notiz || "").trim() : (inp.notiz || alt.notizen || "");
+      const pr = { id, name: String(inp.name || alt.name || id).slice(0, 80), notizen: String(notizen).slice(-20000), stand: Date.now() };
+      gh.projekte[id] = pr; ghSpeichern(); await ghFetch("/projekt", pr);
+      if (a === "projekt_anlegen" && !chatProjekt && inp.diesem_chat !== false) { chatProjekt = id; store.set("chatProjekt", id); ghChatSenden(); }
+      return a === "projekt_anlegen" ? `Projekt „${pr.name}“ angelegt.` : `Notiz im Projekt „${pr.name}“ gespeichert.`;
+    }
+    return "Unbekannte Aktion";
+  }
+  setTimeout(async () => { await ghHolen(); if (!history.length && gh.chats[cfg.chatId]) ghChatLaden(cfg.chatId).catch(() => {}); }, 2500);
+  setInterval(ghHolen, DESKTOP ? 20000 : 45000);
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") ghHolen(); });
 
   // ================= GEDÄCHTNIS-ANSICHT =================
   const pBody = $("pBody"), pReset = $("pReset");

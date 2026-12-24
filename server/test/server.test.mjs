@@ -327,3 +327,22 @@ console.log("ALLE TESTS OK");
   assert.equal((await tk({ "x-key-hash": await fp("sk-ant-test-123") })).status, 200);
   console.log("ok eigener-key");
 }
+
+// Gemeinsames Gehirn: Gedächtnis, Projekte, Chats zwischen Geräten
+{
+  let g = await call("/v1/gehirn");
+  assert.equal(g.status, 200); assert.equal(g.j.gedaechtnis, null);
+  await call("/v1/gehirn/gedaechtnis", { daten: { name: "Robsen", fakten: ["SUP an der Elbe"] }, stand: 1000 });
+  let alt = await call("/v1/gehirn/gedaechtnis", { daten: { name: "Alt" }, stand: 500 });
+  assert.equal(alt.j.aelter, true);
+  await call("/v1/gehirn/projekt", { id: "merch", name: "Merch", notizen: "Fourthwall-Shop", stand: 1100 });
+  await call("/v1/gehirn/chat", { id: "pc-1", titel: "Hoodies anlegen", projekt: "merch", geraet: "pc", zuletzt: "Robsen: leg die Hoodies an", verlauf: [{ role: "user", content: "leg die Hoodies an" }], stand: 1200 });
+  await call("/v1/gehirn/chat", { id: "pc-1", titel: "ALT", verlauf: [], stand: 1150 });
+  g = await call("/v1/gehirn");
+  assert.equal(g.j.gedaechtnis.daten.name, "Robsen"); assert.equal(g.j.projekte[0].name, "Merch"); assert.equal(g.j.chats[0].titel, "Hoodies anlegen"); assert.ok(!("verlauf" in g.j.chats[0]));
+  const c = await call("/v1/gehirn/chat?id=pc-1");
+  assert.equal(c.j.verlauf[0].content, "leg die Hoodies an");
+  g = await call("/v1/gehirn?seit=1150");
+  assert.equal(g.j.chats.length, 1); assert.equal(g.j.projekte.length, 0);
+  console.log("Gehirn ok");
+}
