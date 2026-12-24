@@ -4942,7 +4942,8 @@ Antworte nur mit einem JSON-Objekt mit genau diesen Feldern: {"name": "", "fakte
   // regelmäßig ab; wer den neueren Stand hat, gewinnt. So weiß Sentinel überall, was in den anderen Chats läuft.
   const GERAET = DESKTOP ? "pc" : NATIVE ? (Math.min(screen.width, screen.height) >= 600 ? "tablet" : "handy") : "browser";
   const gh = Object.assign({ seit: 0, ichStand: 0, chats: {}, projekte: {} }, store.get("gehirn", {}));
-  if (!cfg.chatId) { cfg.chatId = GERAET + "-" + Math.random().toString(36).slice(2, 8); saveCfg(); }
+  // Eigener Chat pro Gerät (auch nach „Sentinel übernehmen“, das die Einstellungen eines anderen Geräts mitbringt)
+  if (!cfg.chatId || !cfg.chatId.startsWith(GERAET + "-")) { cfg.chatId = GERAET + "-" + Math.random().toString(36).slice(2, 8); saveCfg(); store.set("chatTitel", ""); store.set("chatProjekt", ""); }
   let chatTitel = store.get("chatTitel", ""), chatProjekt = store.get("chatProjekt", "");
   const ghSpeichern = () => store.set("gehirn", gh);
   ghBereit = true;
