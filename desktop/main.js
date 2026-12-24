@@ -23,7 +23,7 @@ const einstSpeichern = () => { try { fs.writeFileSync(einstDatei(), JSON.stringi
 // ---------- Fenster ----------
 function erstellen() {
   win = new BrowserWindow({
-    width: 1100, height: 760, minWidth: 220, minHeight: 260, frame: false, backgroundColor: "#000000",
+    width: 1100, height: 760, minWidth: 220, minHeight: 260, frame: false, backgroundColor: "#01050a",
     title: "Sentinel", icon: path.join(__dirname, "build", "icon.png"), show: false,
     webPreferences: { preload: path.join(__dirname, "preload.js"), contextIsolation: true, nodeIntegration: false, backgroundThrottling: false },
   });
@@ -31,6 +31,7 @@ function erstellen() {
   win.once("ready-to-show", () => win.show());
   win.webContents.on("dom-ready", () => {
     win.webContents.insertCSS(fs.readFileSync(path.join(__dirname, "desktop.css"), "utf8"));
+    win.webContents.insertCSS(fs.readFileSync(path.join(__dirname, "hud.css"), "utf8"));
     win.webContents.executeJavaScript(fs.readFileSync(path.join(__dirname, "desktop.js"), "utf8")).catch(() => {});
     zustand();
   });

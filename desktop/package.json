@@ -24,7 +24,8 @@
       "desktop.js",
       "desktop.css",
       "app/**/*",
-      "build/icon.png"
+      "build/icon.png",
+      "hud.css"
     ],
     "directories": {
       "output": "dist"
