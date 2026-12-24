@@ -53,5 +53,32 @@ export async function gehirn(req, env, uid, url) {
       .bind(uid, id, kurz(body.titel, 80), kurz(body.projekt, 80), kurz(body.geraet, 20), kurz(body.zuletzt, 400), verlauf, stand, body.geloescht ? 1 : 0).run();
     return json({ ok: true, stand });
   }
+  // ---- Aufträge: Handy/Tablet schicken Arbeit an den PC ----
+  if (teil === "auftrag" && req.method === "POST") {
+    const text = kurz(body.text, 4000).trim(); if (!text) return json({ error: "Kein Auftrag" }, 400);
+    const offen = await db.prepare("SELECT COUNT(*) n FROM gehirn_auftrag WHERE uid = ? AND status IN ('offen','laeuft')").bind(uid).first();
+    if (offen && offen.n >= 20) return json({ error: "Zu viele offene Aufträge" }, 429);
+    const jetzt = Date.now();
+    const r = await db.prepare("INSERT INTO gehirn_auftrag (uid, ziel, chat, projekt, text, von, status, erstellt, aktualisiert) VALUES (?, 'pc', ?, ?, ?, ?, 'offen', ?, ?)")
+      .bind(uid, kurz(body.chat, 40), kurz(body.projekt, 80), text, kurz(body.von, 20), jetzt, jetzt).run();
+    return json({ ok: true, id: r.meta.last_row_id });
+  }
+  if (teil === "auftraege" && req.method === "GET") {
+    const jetzt = Date.now(), geraet = url.searchParams.get("geraet") || "";
+    if (geraet === "pc") await db.prepare("INSERT INTO gehirn_geraet (uid, geraet, zuletzt) VALUES (?, 'pc', ?) ON CONFLICT(uid, geraet) DO UPDATE SET zuletzt = excluded.zuletzt").bind(uid, jetzt).run();
+    const nurOffen = url.searchParams.get("offen") === "1";
+    const l = await db.prepare(`SELECT id, chat, projekt, text, von, status, fortschritt, ergebnis, erstellt, aktualisiert FROM gehirn_auftrag WHERE uid = ? ${nurOffen ? "AND status = 'offen'" : ""} ORDER BY id DESC LIMIT 20`).bind(uid).all();
+    const pc = await db.prepare("SELECT zuletzt FROM gehirn_geraet WHERE uid = ? AND geraet = 'pc'").bind(uid).first();
+    return json({ jetzt, pc: pc ? pc.zuletzt : 0, auftraege: (l.results || []).reverse() });
+  }
+  if (teil === "auftrag/status" && req.method === "POST") {
+    const id = Number(body.id) || 0, st = String(body.status || "");
+    if (!["laeuft", "fertig", "fehler", "abgebrochen", "wartet"].includes(st)) return json({ error: "Ungültiger Status" }, 400);
+    // Übernehmen geht nur, solange er noch offen ist (damit nicht zwei PCs denselben Auftrag machen)
+    const bed = st === "laeuft" && body.uebernehmen ? " AND status = 'offen'" : "";
+    const r = await db.prepare(`UPDATE gehirn_auftrag SET status = ?, fortschritt = COALESCE(?, fortschritt), ergebnis = COALESCE(?, ergebnis), aktualisiert = ? WHERE uid = ? AND id = ?${bed}`)
+      .bind(st, body.fortschritt == null ? null : kurz(body.fortschritt, 400), body.ergebnis == null ? null : kurz(body.ergebnis, 4000), Date.now(), uid, id).run();
+    return json({ ok: (r.meta && r.meta.changes) > 0 });
+  }
   return json({ error: "Unbekannt" }, 404);
 }

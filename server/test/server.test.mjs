@@ -344,5 +344,15 @@ console.log("ALLE TESTS OK");
   assert.equal(c.j.verlauf[0].content, "leg die Hoodies an");
   g = await call("/v1/gehirn?seit=1150");
   assert.equal(g.j.chats.length, 1); assert.equal(g.j.projekte.length, 0);
+  let a = await call("/v1/gehirn/auftrag", { text: "Leg am PC die Hoodies an", projekt: "merch", von: "handy" });
+  assert.ok(a.j.id);
+  let l = await call("/v1/gehirn/auftraege?offen=1&geraet=pc");
+  assert.equal(l.j.auftraege.length, 1); assert.ok(l.j.pc > 0);
+  let u1 = await call("/v1/gehirn/auftrag/status", { id: a.j.id, status: "laeuft", uebernehmen: true });
+  let u2 = await call("/v1/gehirn/auftrag/status", { id: a.j.id, status: "laeuft", uebernehmen: true });
+  assert.equal(u1.j.ok, true); assert.equal(u2.j.ok, false);
+  await call("/v1/gehirn/auftrag/status", { id: a.j.id, status: "fertig", ergebnis: "3 Hoodies angelegt" });
+  l = await call("/v1/gehirn/auftraege");
+  assert.equal(l.j.auftraege[0].status, "fertig"); assert.equal(l.j.auftraege[0].ergebnis, "3 Hoodies angelegt");
   console.log("Gehirn ok");
 }

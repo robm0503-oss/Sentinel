@@ -57,3 +57,6 @@ CREATE TABLE IF NOT EXISTS ig_app (id INTEGER PRIMARY KEY, app_id TEXT, app_secr
 CREATE TABLE IF NOT EXISTS gehirn_gedaechtnis (uid TEXT PRIMARY KEY, daten TEXT NOT NULL, stand INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS gehirn_projekt (uid TEXT NOT NULL, id TEXT NOT NULL, name TEXT NOT NULL, notizen TEXT, stand INTEGER NOT NULL, geloescht INTEGER DEFAULT 0, PRIMARY KEY (uid, id));
 CREATE TABLE IF NOT EXISTS gehirn_chat (uid TEXT NOT NULL, id TEXT NOT NULL, titel TEXT, projekt TEXT, geraet TEXT, zuletzt TEXT, verlauf TEXT, stand INTEGER NOT NULL, geloescht INTEGER DEFAULT 0, PRIMARY KEY (uid, id));
+CREATE TABLE IF NOT EXISTS gehirn_auftrag (id INTEGER PRIMARY KEY AUTOINCREMENT, uid TEXT NOT NULL, ziel TEXT NOT NULL DEFAULT 'pc', chat TEXT, projekt TEXT, text TEXT NOT NULL, von TEXT, status TEXT NOT NULL DEFAULT 'offen', fortschritt TEXT, ergebnis TEXT, erstellt INTEGER NOT NULL, aktualisiert INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS gehirn_auftrag_uid ON gehirn_auftrag (uid, status);
+CREATE TABLE IF NOT EXISTS gehirn_geraet (uid TEXT NOT NULL, geraet TEXT NOT NULL, zuletzt INTEGER NOT NULL, PRIMARY KEY (uid, geraet));

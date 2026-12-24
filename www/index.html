@@ -3418,7 +3418,7 @@ Lies immer nur EINEN Schritt vor, kurz und klar, und melde ihn mit kochschritt. 
     return o;
   }
   let ich = sauber(store.get("ich", null));
-  var ghBereit = false;
+  var ghBereit = false, letzteAntwort = "";
   const saveIch = () => { store.set("ich", ich); ghIchGeaendert(); };
 
   // ================= ALLTAG: Timer, Erinnerungen, Listen =================
@@ -3856,8 +3856,8 @@ ${zeile("Menschen", ich.menschen)}`;
       { name: "schritte", description: "Schrittzähler (Handy-Sensor). heute = Schritte heute, woche = letzte 7 Tage, ziel = Tagesziel setzen.",
         input_schema: obj({ aktion: { type: "string", enum: ["heute", "woche", "ziel"] }, ziel: { type: "integer" } }, ["aktion"]) },
     );
-    t.push({ name: "gehirn", description: "Dein gemeinsames Gehirn über alle Geräte (Handy, Tablet, PC): chats = alle Chats auflisten, chat_lesen (id) = Verlauf eines anderen Chats lesen, chat_wechseln (id) = in einen anderen Chat wechseln und dort weitermachen, neuer_chat (titel, projekt), chat_umbenennen (titel), chat_zuordnen (projekt), projekte = alle Projekte, projekt_anlegen (name, notiz), projekt_notiz (projekt, notiz) = Stand, Entscheidung oder nächsten Schritt im Projekt festhalten. Halte bei Projekten wichtige Entscheidungen und Zwischenstände mit projekt_notiz fest, damit du auf jedem Gerät weiterarbeiten kannst.",
-      input_schema: obj({ aktion: { type: "string", enum: ["chats", "chat_lesen", "chat_wechseln", "neuer_chat", "chat_umbenennen", "chat_zuordnen", "projekte", "projekt_anlegen", "projekt_notiz"] }, id: { type: "string" }, titel: { type: "string" }, projekt: { type: "string" }, name: { type: "string" }, notiz: { type: "string" } }, ["aktion"]) });
+    t.push({ name: "gehirn", description: "Dein gemeinsames Gehirn über alle Geräte (Handy, Tablet, PC): chats = alle Chats auflisten, chat_lesen (id) = Verlauf eines anderen Chats lesen, chat_wechseln (id) = in einen anderen Chat wechseln und dort weitermachen, neuer_chat (titel, projekt), chat_umbenennen (titel), chat_zuordnen (projekt), projekte = alle Projekte, projekt_anlegen (name, notiz), projekt_notiz (projekt, notiz) = Stand, Entscheidung oder nächsten Schritt im Projekt festhalten." + (DESKTOP ? "" : " pc_auftrag (text, projekt und/oder id eines Chats) = Arbeit an dich selbst am PC schicken – der PC arbeitet sie mit Browser und PC-Werkzeugen ab, auch wenn dein Gegenüber nicht davor sitzt (ist der PC aus, wartet der Auftrag); auftraege = Stand aller Aufträge.") + " Halte bei Projekten wichtige Entscheidungen und Zwischenstände mit projekt_notiz fest, damit du auf jedem Gerät weiterarbeiten kannst.",
+      input_schema: obj({ aktion: { type: "string", enum: ["chats", "chat_lesen", "chat_wechseln", "neuer_chat", "chat_umbenennen", "chat_zuordnen", "projekte", "projekt_anlegen", "projekt_notiz", ...(DESKTOP ? [] : ["pc_auftrag", "auftraege"])] }, id: { type: "string" }, titel: { type: "string" }, projekt: { type: "string" }, name: { type: "string" }, notiz: { type: "string" }, text: { type: "string", description: "pc_auftrag: genaue Arbeitsanweisung für dich selbst am PC, mit allem Wissen aus diesem Gespräch (der PC-Sentinel kennt nur Gedächtnis, Projekte und Chats)" } }, ["aktion"]) });
     if (DESKTOP) t.push(
       { name: "pc_bildschirm", description: "Macht ein Bildschirmfoto vom PC deines Gegenübers und schaut es an: woran er arbeitet, Fehlermeldungen, Texte, Tabellen, Code. Nutzen bei „schau mal“, „was siehst du“, „hilf mir hier“, „was steht da“.", input_schema: obj({}) },
       { name: "pc_text_einfuegen", description: "Fügt fertigen Text direkt an der Cursor-Stelle im Programm ein, in dem dein Gegenüber gerade arbeitet (E-Mail, Word, Formular, Chat …). Nur fertigen, sauberen Text ohne Erklärungen.", input_schema: obj({ text: { type: "string" } }, ["text"]) },
@@ -4857,6 +4857,7 @@ ${zeile("Menschen", ich.menschen)}`;
       elog(`Antwortzeit: ${((Date.now() - t0Antwort) / 1000).toFixed(1)} s` + (letzteWerkzeuge.length ? ` (mit ${letzteWerkzeuge.join(", ")})` : ""));
       const { tag, clean, sah } = parse(answer || "");
       const said = clean || "Erledigt.";
+      letzteAntwort = said;
       if (einr.aktiv && !tg) { einr.antworten = (einr.antworten || 0) + 1; saveEinr(); }
     history.push({ role: "user", content: (tg ? "(per Telegram) " : "") + text + mitAnhang }, { role: "assistant", content: said + (sah ? ` [sah: ${sah}]` : "") + (letzteWerkzeuge.length ? ` [ausgeführt: ${[...new Set(letzteWerkzeuge)].join(", ")}]` : "") });
     ghChatGeaendert(text, said);
@@ -4970,7 +4971,17 @@ Antworte nur mit einem JSON-Objekt mit genau diesen Feldern: {"name": "", "fakte
       if (g && !gh.ichStand) { ich = ghMerge(g.daten || {}, ich); store.set("ich", ich); gh.ichStand = Date.now(); ghFetch("/gedaechtnis", { daten: ich, stand: gh.ichStand }).catch(() => {}); }
       else if (g && g.stand > gh.ichStand) { ich = sauber(g.daten); store.set("ich", ich); gh.ichStand = g.stand; }
       else if (!g || g.stand < gh.ichStand) { if (!gh.ichStand) gh.ichStand = Date.now(); ghFetch("/gedaechtnis", { daten: ich, stand: gh.ichStand }).catch(() => {}); }
-      gh.seit = j.jetzt - 10000; ghSpeichern();
+      gh.seit = j.jetzt - 10000;
+      try {
+        const a = await ghFetch("/auftraege" + (DESKTOP ? "?geraet=pc" : ""));
+        gh.pc = a.pc;
+        if (!DESKTOP) for (const x of a.auftraege) {
+          const alt = (gh.auftraege || []).find(y => y.id === x.id);
+          if (alt && alt.status !== x.status && (x.status === "fertig" || x.status === "fehler")) note((x.status === "fertig" ? "✅ PC fertig: " : "⚠️ PC: ") + String(x.ergebnis || x.text).slice(0, 160), 9000);
+        }
+        gh.auftraege = a.auftraege;
+      } catch (e) {}
+      ghSpeichern();
       // Läuft dieser Chat auch auf einem anderen Gerät weiter? Dann den neuesten Verlauf holen.
       const mein = gh.chats[cfg.chatId];
       if (mein && mein.geraet !== GERAET && mein.stand > (gh.meinStand || 0) && !busy) await ghChatLaden(cfg.chatId);
@@ -5006,6 +5017,9 @@ Antworte nur mit einem JSON-Objekt mit genau diesen Feldern: {"name": "", "fakte
     const andere = Object.values(gh.chats).filter(c => !c.geloescht && c.id !== cfg.chatId && c.stand).sort((a, b) => b.stand - a.stand).slice(0, 8);
     let t = `\nGEMEINSAMES GEHIRN: Du bist auf Handy, Tablet und PC derselbe Sentinel mit demselben Gedächtnis. Du läufst gerade auf: ${GERAET_NAME[GERAET]}. Dieser Chat: „${chatTitel || "neu"}“${chatProjekt ? " im Projekt " + ghProjektName(chatProjekt) : ""}. Mit dem Werkzeug gehirn siehst und wechselst du Chats und pflegst Projekte.`;
     if (pr.length) t += "\nPROJEKTE: " + pr.map(x => x.name + (x.notizen ? " – " + String(x.notizen).slice(-160).replace(/\s+/g, " ") : "")).join(" | ");
+    if (!DESKTOP) t += "\nPC: " + (gh.pc && Date.now() - gh.pc < 90000 ? "an (Sentinel Desktop läuft – du kannst mit gehirn pc_auftrag Arbeit dorthin schicken)" : gh.pc ? "aus (zuletzt " + ghVor(gh.pc) + "; Aufträge warten, bis er wieder an ist)" : "noch nie verbunden");
+    const auf = (gh.auftraege || []).filter(x => Date.now() - x.aktualisiert < 86400000).slice(-5);
+    if (auf.length) t += "\nAUFTRÄGE AN DEN PC:\n" + auf.map(x => `- #${x.id} ${x.status}${x.fortschritt ? " (" + x.fortschritt + ")" : ""}: „${String(x.text).slice(0, 80)}“${x.ergebnis ? " → " + String(x.ergebnis).slice(0, 160) : ""}`).join("\n");
     if (andere.length) t += "\nANDERE CHATS:\n" + andere.map(c => `- [${c.id}] „${c.titel || "ohne Titel"}“${c.projekt ? " (Projekt " + ghProjektName(c.projekt) + ")" : ""}, ${GERAET_NAME[c.geraet] || c.geraet}, ${ghVor(c.stand)}: ${c.zuletzt || ""}`).join("\n");
     return t;
   }
@@ -5023,6 +5037,15 @@ Antworte nur mit einem JSON-Objekt mit genau diesen Feldern: {"name": "", "fakte
       store.set("chatTitel", chatTitel); store.set("chatProjekt", chatProjekt); ghChatSenden();
       return `Neuer Chat „${chatTitel || "ohne Titel"}“${chatProjekt ? " im Projekt " + ghProjektName(chatProjekt) : ""} gestartet.`;
     }
+    if (a === "pc_auftrag") {
+      const j = await ghFetch("/auftrag", { text: inp.text || inp.notiz || "", chat: inp.id || "", projekt: inp.projekt ? ghSlug(inp.projekt) : chatProjekt, von: GERAET });
+      const an = gh.pc && Date.now() - gh.pc < 90000;
+      return `Auftrag #${j.id} ist beim PC ${an ? "angekommen – er legt gleich los" : "hinterlegt – der PC ist gerade aus und startet, sobald Sentinel Desktop wieder läuft"}. Sag kurz Bescheid; du meldest dich, wenn er fertig ist.`;
+    }
+    if (a === "auftraege") {
+      const l = await ghFetch("/auftraege"); gh.pc = l.pc; gh.auftraege = l.auftraege; ghSpeichern();
+      return (l.pc && Date.now() - l.pc < 90000 ? "PC ist an.\n" : "PC ist aus.\n") + (l.auftraege.map(x => `#${x.id} ${x.status}${x.fortschritt ? " (" + x.fortschritt + ")" : ""}: ${x.text.slice(0, 100)}${x.ergebnis ? " → " + x.ergebnis : ""}`).join("\n") || "Keine Aufträge.");
+    }
     if (a === "chat_umbenennen") { chatTitel = String(inp.titel || "").slice(0, 60); store.set("chatTitel", chatTitel); ghChatSenden(); return "Umbenannt in „" + chatTitel + "“."; }
     if (a === "chat_zuordnen") { chatProjekt = ghSlug(inp.projekt); store.set("chatProjekt", chatProjekt); ghChatSenden(); return "Dieser Chat gehört jetzt zum Projekt " + ghProjektName(chatProjekt) + "."; }
     if (a === "projekt_anlegen" || a === "projekt_notiz") {
@@ -5035,6 +5058,30 @@ Antworte nur mit einem JSON-Objekt mit genau diesen Feldern: {"name": "", "fakte
     }
     return "Unbekannte Aktion";
   }
+  // PC: Aufträge von Handy/Tablet abarbeiten – einer nach dem anderen
+  let auftragLaeuft = false;
+  async function auftragsSchleife() {
+    if (!DESKTOP || auftragLaeuft || busy || speaking) return;
+    let l; try { l = await ghFetch("/auftraege?offen=1&geraet=pc"); } catch (e) { return; }
+    gh.pc = l.pc;
+    const x = (l.auftraege || []).find(y => y.status === "offen"); if (!x) return;
+    auftragLaeuft = true;
+    const status2 = (st, extra) => ghFetch("/auftrag/status", { id: x.id, status: st, ...extra }).catch(() => ({}));
+    try {
+      const ok = await status2("laeuft", { uebernehmen: true, fortschritt: "PC hat übernommen" });
+      if (!ok.ok) return;
+      // passenden Chat suchen: angegebener Chat, sonst neuester Chat im Projekt, sonst neuer Chat
+      const ziel = x.chat && gh.chats[x.chat] ? x.chat : Object.values(gh.chats).filter(c => x.projekt && c.projekt === x.projekt && !c.geloescht).sort((a, b) => b.stand - a.stand).map(c => c.id)[0];
+      if (ziel && ziel !== cfg.chatId) { await ghChatLaden(ziel).catch(() => {}); cfg.chatId = ziel; saveCfg(); }
+      else if (!ziel) { cfg.chatId = "pc-" + Math.random().toString(36).slice(2, 8); saveCfg(); history = []; chatTitel = "Auftrag: " + x.text.slice(0, 40); chatProjekt = x.projekt || ""; store.set("chatTitel", chatTitel); store.set("chatProjekt", chatProjekt); }
+      note("📲 Auftrag vom " + (GERAET_NAME[x.von] || "Handy") + ": " + x.text.slice(0, 120), 8000);
+      letzteAntwort = "";
+      await send(`(Auftrag #${x.id}, geschickt von deinem ${GERAET_NAME[x.von] || "Handy"} – dein Gegenüber sitzt vermutlich nicht am PC. Arbeite ihn selbstständig ab, nutze Browser und PC-Werkzeuge, halte Zwischenstände mit gehirn projekt_notiz fest und fasse am Ende kurz zusammen, was erledigt ist und was noch offen ist. Alles, was eine Bestätigung braucht – Kaufen, Bezahlen, Absenden, Posten, Löschen, Anmelden –, NICHT selbst machen, sondern vorbereiten und als offen melden.) ${x.text}`, "auftrag");
+      await status2("fertig", { ergebnis: letzteAntwort || "Erledigt.", fortschritt: "fertig" });
+    } catch (e) { await status2("fehler", { ergebnis: "Fehler: " + (e && e.message || e) }); }
+    finally { auftragLaeuft = false; }
+  }
+  if (DESKTOP) setInterval(auftragsSchleife, 15000);
   setTimeout(async () => { await ghHolen(); if (!history.length && gh.chats[cfg.chatId]) ghChatLaden(cfg.chatId).catch(() => {}); }, 2500);
   setInterval(ghHolen, DESKTOP ? 20000 : 45000);
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") ghHolen(); });
