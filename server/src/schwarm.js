@@ -173,7 +173,7 @@ export async function tagesbericht(env) {
   const aktivHeute = await env.DB.prepare("SELECT COUNT(*) AS n FROM users WHERE day = ?").bind(heuteTag).first().catch(() => ({ n: "?" }));
   const START = Date.parse("2026-12-19T00:00:00Z"); // Livegang im Play Store
   const seitStart = await env.DB.prepare("SELECT COUNT(*) AS n FROM users WHERE created >= ? AND uid NOT IN (SELECT uid FROM vip)").bind(START).first().catch(() => ({ n: "?" }));
-  const zahlend = await q("SELECT COUNT(*) AS n FROM users WHERE tier IN ('basis','plus','pro','business')").first().catch(() => ({ n: "?" }));
+  const zahlend = await q("SELECT COUNT(*) AS n FROM users WHERE tier IN ('basis','plus','pro','business') AND uid NOT IN (SELECT uid FROM vip) AND tier_checked > ?").bind(Date.now() - 3 * 86400000).first().catch(() => ({ n: "?" }));
   const text = `🧠 Sentinel-Tagesbericht\n\n🚀 Neue Nutzer seit Store-Start (19.12.): ${seitStart.n}\n👥 Alle Geräte (inkl. Tests): ${ges.n}\n🆕 Neu heute: ${neuHeute.n}\n🔥 Aktiv heute: ${aktivHeute.n}\n💶 Zahlende Abos: ${zahlend.n}\n\nWartende Lernkarten: ${neu.c}\n\nHäufigste Fehler (7 Tage):\n${hit.map((f, i) => `${i + 1}. ${f.tag}: ${f.n}×`).join("\n") || "keine"}\n\nÜbersicht: ${env.SERVER_URL || ""}/admin?k=${env.ADMIN_KEY}\nFinanz-Cockpit: ${env.SERVER_URL || ""}/admin/cockpit?k=${env.ADMIN_KEY}`;
   await telegram(env, text);
 }
