@@ -1418,7 +1418,7 @@ body.ohneText #say { display: none; }
       if (!t) { elog("Ohren: Satz zu Ende, aber leer"); return; }
       nBuf += " " + t;
       if (!nativeAddressed && addressed(nBuf, nativeUtterStart || Date.now())) nativeAddressed = true;
-      clearTimeout(nFlushT); nFlushT = setTimeout(nFlush, cfg.pausen ? 3000 : 2000); // kurz warten – vielleicht redet er nach einer Pause weiter
+      clearTimeout(nFlushT); nFlushT = setTimeout(nFlush, cfg.pausen ? 3000 : (nativeAddressed ? 1000 : 2000)); // kurz warten – vielleicht redet er nach einer Pause weiter
     });
     SV.addListener("speechStart", () => { if (nBuf) { clearTimeout(nFlushT); nFlushT = setTimeout(nFlush, 6000); } });
     SV.addListener("ready", () => { if (!nativeReadyOnce) { nativeReadyOnce = true; elog("Ohren bereit – ich höre"); } lastAlive = Date.now(); lastReady = Date.now(); });
@@ -1438,12 +1438,53 @@ body.ohneText #say { display: none; }
     SV.addListener("musik", ev => { musikLaeuft = !!(ev && ev.aktiv); lastReady = Date.now(); elog(musikLaeuft ? "Musik läuft – Ohren machen Pause (antippen zum Reden)" : "Musik aus – ich höre wieder zu"); if (!busy && !speaking) status(musikLaeuft ? "Musik läuft" : "hört zu"); });
     SV.addListener("erkenner", ev => elog(ev && ev.art === "geraet" ? "Ohren: Erkennung direkt auf dem Gerät (ohne Piepton)" : "Ohren: Google-Erkennung" + (ev && ev.grund ? " – Geräte-Erkennung ging nicht (" + ev.grund + ")" : "")));
     SV.addListener("ttsDone", ev => { const f = ttsWait[ev && ev.id]; if (f) { delete ttsWait[ev.id]; f(); } });
+    // Weckwort-Ohren (wie Echo Dot): offline aufs Weckwort hören, ohne Piepton; danach hört die normale Erkennung den Satz
+    SV.addListener("weckwort", ev => {
+      lastAlive = Date.now(); elog("Weckwort erkannt" + (ev && ev.text ? " („" + ev.text + "“)" : ""));
+      if (busy || speaking) return;
+      wake(); nativeAddressed = true; nativeUtterStart = Date.now();
+      followUntil = Math.max(followUntil, Date.now() + 8000);
+      setMood("zuhoeren"); status("hört zu");
+      weckTon();
+    });
+    let ohrenMeldung = 0;
+    SV.addListener("ohrenLaden", ev => {
+      const p = ev ? ev.prozent : 0;
+      if (p >= 100) { elog("Weckwort-Ohren bereit – ich höre auf „Sentinel“ wie ein Echo Dot"); note("", 1); return; }
+      if (p < 0) { elog("Weckwort-Ohren konnten nicht laden (" + (ev && ev.status || "") + ") – ich höre wie bisher zu"); return; }
+      if (p === 0 || p - ohrenMeldung >= 10) { ohrenMeldung = p; elog("lade Weckwort-Ohren … " + p + " %"); if (p === 0) note("Ich lade einmalig meine Weckwort-Ohren (ca. 45 MB) …", 6000); }
+    });
+    // Gespräch offen (nach einer Antwort, Kochmodus, Dolmetscher, ohne Weckwort …) → Android hört ohne Weckwort weiter zu
+    let offenVorher = null, offenSync = 0;
+    setInterval(() => {
+      if (!cfg.ear) return;
+      let offen = false;
+      try { offen = oneShot || !cfg.wake || koch.on || dolm.on || lookingAtMe() || Date.now() < followUntil; } catch (e) { offen = !cfg.wake || Date.now() < followUntil; }
+      if (offen !== offenVorher || (offen && Date.now() - offenSync > 3000)) {
+        offenVorher = offen; offenSync = Date.now();
+        SV.nachfrage({ ms: offen ? Math.max(followUntil - Date.now(), 4000) : 0 }).catch(() => {});
+      }
+    }, 1000);
+  }
+  // kurzer, leiser Zwei-Ton wie beim Echo Dot, wenn „Sentinel“ erkannt wurde
+  let weckCtx = null;
+  function weckTon() {
+    try {
+      weckCtx = weckCtx || new (window.AudioContext || window.webkitAudioContext)();
+      const t0 = weckCtx.currentTime;
+      [[660, 0], [990, 0.09]].forEach(([f, d]) => {
+        const o = weckCtx.createOscillator(), g = weckCtx.createGain();
+        o.type = "sine"; o.frequency.value = f;
+        g.gain.setValueAtTime(0.0001, t0 + d); g.gain.exponentialRampToValueAtTime(0.18, t0 + d + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t0 + d + 0.16);
+        o.connect(g); g.connect(weckCtx.destination); o.start(t0 + d); o.stop(t0 + d + 0.18);
+      });
+    } catch (e) {}
   }
   function nativeEarsOn(trotzMusik) {
     if (trotzMusik) radioDuck(12000);
     if (!SV) { elog("Ohren-Modul fehlt"); return; }
     lastAlive = Date.now();
-    SV.start({ muteBeep: cfg.muteBeep !== false, trotzMusik: !!trotzMusik })
+    SV.start({ muteBeep: cfg.muteBeep !== false, trotzMusik: !!trotzMusik, weckwort: !!cfg.wake, wakeRegex: WAKE.source })
       .then(() => { elog("Ohren an (Android)"); if (!busy && !speaking) status("hört zu"); })
       .catch(() => { elog("Mikrofon nicht erlaubt"); note("Bitte erlaube Sentinel das Mikrofon in den Android-Einstellungen."); });
   }

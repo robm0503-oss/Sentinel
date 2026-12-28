@@ -96,6 +96,10 @@ public class SentinelVoicePlugin extends Plugin implements RecognitionListener {
     private boolean paused = false;      // App im Hintergrund (z. B. YouTube offen) -> nicht zuhören, nichts stummschalten
     private boolean muteBeep = true;
     private boolean beepMuted = false;
+    // Weckwort-Modus wie beim Echo Dot: Vosk hört offline aufs Weckwort, die Google-Erkennung nur danach
+    private WeckwortOhren ohren;
+    private boolean weckModus = false;
+    private long kommandoBis = 0;          // bis wann die normale Erkennung zuhört (nach dem Weckwort / im Gespräch)
     private AudioManager audio;
 
     private TextToSpeech tts;
@@ -106,6 +110,22 @@ public class SentinelVoicePlugin extends Plugin implements RecognitionListener {
     @Override
     public void load() {
         audio = (AudioManager) getContext().getSystemService(android.content.Context.AUDIO_SERVICE);
+        ohren = new WeckwortOhren(getContext(), new WeckwortOhren.Rueckmeldung() {
+            @Override public void weckwort(String text) {
+                kommandoBis = System.currentTimeMillis() + 8000;
+                listening = false;
+                notifyListeners("weckwort", new JSObject().put("text", text));
+                restart(120);
+            }
+            @Override public void laden(int prozent, String status) {
+                notifyListeners("ohrenLaden", new JSObject().put("prozent", prozent).put("status", status));
+                if (prozent >= 100 && wanted && !speaking && System.currentTimeMillis() > kommandoBis) { destroyRecognizer(); restart(200); }
+            }
+            @Override public void fehler(String grund) {
+                notifyListeners("error", new JSObject().put("code", -2).put("message", "Weckwort-Ohren: " + grund));
+                listening = false; restart(1500);
+            }
+        });
         tts = new TextToSpeech(getContext(), status -> {
             if (status == TextToSpeech.SUCCESS) {
                 tts.setLanguage(Locale.GERMANY);
@@ -158,6 +178,10 @@ public class SentinelVoicePlugin extends Plugin implements RecognitionListener {
     public void start(PluginCall call) {
         muteBeep = call.getBoolean("muteBeep", true);
         if (call.getBoolean("trotzMusik", false)) trotzMusikBis = System.currentTimeMillis() + 15000;
+        weckModus = call.getBoolean("weckwort", false);
+        String muster = call.getString("wakeRegex");
+        if (muster != null && !muster.isEmpty()) ohren.setMuster(muster); else ohren.setMuster("");
+        if (weckModus) ohren.vorbereiten();
         if (getPermissionState("mic") != PermissionState.GRANTED) {
             requestPermissionForAlias("mic", call, "micCallback");
             return;
@@ -184,8 +208,22 @@ public class SentinelVoicePlugin extends Plugin implements RecognitionListener {
         main.post(() -> {
             main.removeCallbacks(listenRunnable);
             destroyRecognizer();
+            if (ohren != null) ohren.stopp();
             listening = false;
             unmuteBeep();
+        });
+        call.resolve();
+    }
+
+    // Gespräch läuft (nach einer Antwort, Kochmodus, Dolmetscher …): so lange hört die normale Erkennung ohne Weckwort zu
+    @PluginMethod
+    public void nachfrage(PluginCall call) {
+        long ms = call.getLong("ms", 0L);
+        main.post(() -> {
+            long bis = ms > 0 ? System.currentTimeMillis() + ms : 0;
+            boolean warWeck = ohren != null && ohren.laeuft();
+            kommandoBis = bis;
+            if (warWeck && bis > 0 && wanted && !speaking) { ohren.stopp(); listening = false; restart(100); }
         });
         call.resolve();
     }
@@ -221,7 +259,9 @@ public class SentinelVoicePlugin extends Plugin implements RecognitionListener {
         if (!wanted || speaking || listening || paused) return;
         // Läuft Musik oder ein Video in einer anderen App, nicht zuhören: Das Zuhören würde die Musik
         // jedes Mal anhalten bzw. stumm schalten. Alle 3 Sekunden nachsehen, ob sie vorbei ist.
-        boolean musik = audio != null && audio.isMusicActive() && System.currentTimeMillis() > trotzMusikBis;
+        boolean weckBereit = weckModus && ohren != null && ohren.bereit() && System.currentTimeMillis() > kommandoBis;
+        // Die Weckwort-Ohren stören laufende Musik nicht (wie beim Echo Dot) – nur die Google-Erkennung würde sie anhalten
+        boolean musik = !weckBereit && audio != null && audio.isMusicActive() && System.currentTimeMillis() > trotzMusikBis;
         if (musik) {
             if (beepMuted) unmuteBeep();
             if (!musikLief) { musikLief = true; notifyListeners("musik", new JSObject().put("aktiv", true)); }
@@ -242,6 +282,12 @@ public class SentinelVoicePlugin extends Plugin implements RecognitionListener {
             notifyListeners("ready", new JSObject());
             return;
         }
+        if (weckModus && ohren != null && ohren.bereit() && System.currentTimeMillis() > kommandoBis) {
+            destroyRecognizer();
+            unmuteBeep();                       // die Weckwort-Ohren piepen nicht – Ton bleibt normal an
+            if (ohren.start()) { listening = true; notifyListeners("ready", new JSObject().put("weckwort", true)); return; }
+        }
+        if (ohren != null) ohren.stopp();
         try {
             destroyRecognizer();
             recognizer = neuerErkenner();
@@ -486,6 +532,7 @@ public class SentinelVoicePlugin extends Plugin implements RecognitionListener {
             speaking = true;
             main.removeCallbacks(listenRunnable);
             destroyRecognizer();                            // beim Sprechen nicht zuhören
+            if (ohren != null) ohren.stopp();
             listening = false;
             unmuteBeep();                                   // Ton an, sonst hört man ihn nicht
             try {
@@ -1262,6 +1309,7 @@ public class SentinelVoicePlugin extends Plugin implements RecognitionListener {
         paused = true;
         main.removeCallbacks(listenRunnable);
         destroyRecognizer();
+        if (ohren != null) ohren.stopp();
         listening = false;
         unmuteBeep();
     }
@@ -1272,6 +1320,7 @@ public class SentinelVoicePlugin extends Plugin implements RecognitionListener {
         wanted = false;
         unmuteBeep();
         destroyRecognizer();
+        if (ohren != null) ohren.stopp();
         if (tts != null) tts.shutdown();
     }
 }
