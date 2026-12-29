@@ -5,6 +5,7 @@ Robsen schickt tagsüber alles rein, abends wird gefixt und gesammelt hochgelade
 **LEITSATZ (Robsen, 05.12.): Sentinel soll den Menschen wirklich helfen können.** Jede neue Funktion daran messen: Macht sie das Leben des Nutzers spürbar besser – ehrlich, verlässlich, ohne Tricks?
 
 ## Geplant (20.12.)
+- Plus-Testwoche (29.12.): 7 Tage gratis oder erster Monat 1,99 € (zwei Play-Angebote am Plus-Abo), Testwoche mit Sonnet und 2-€-Kostendeckel, Sentinel zeigt jeden Tag von selbst eine Plus-Fähigkeit, Update-Begrüßung „über Nacht etwas Neues gelernt“, Gratis-Nutzer bekommen alle 4 Tage einen Hinweis aufs Angebot.
 - **Musikvideo-Funktion:** Stufe 1 (gratis/Plus): Lyric-Video mit Sentinels eigenem Gesicht – Mund/Augen im Takt, Songtext animiert, auf dem Handy gerendert; Clips im Takt schneiden + Untertitel. Stufe 2 (Pro): echte Musik per Musik-KI (z. B. ElevenLabs Music, Kosten pro Song) – „Mach mir ein Musikvideo über unseren Sommerurlaub“ = Song schreiben → vertonen → Clips im Takt → Untertitel. Nur eigene Songs, keine bekannten Lieder nachbauen.
 
 ## Feste Regel (Robsen, 16.12.)

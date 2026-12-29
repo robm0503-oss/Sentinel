@@ -3084,8 +3084,12 @@ Offene Punkte: ${fehlt.join("; ")}.`;
   // ================= v80: NEUHEITEN NACH UPDATES =================
   // Jedes Mal, wenn neue Funktionen dazukommen: APP_VERSION erhöhen und hier eintragen.
   // Beim nächsten Öffnen fragt Sentinel, ob man die Neuheiten kennenlernen will.
-  const APP_VERSION = 86;
+  const APP_VERSION = 87;
   const NEUHEITEN = {
+    87: [
+      ["🎁", "Plus gratis testen", "Neu bei meinen Abo-Stufen: Du kannst Plus jetzt 7 Tage kostenlos testen – oder den ersten Monat für nur 1,99 € nehmen. Mit Plus kann ich live im Internet nachschauen, denke mit dem schlaueren Gehirn und habe alle Fähigkeiten-Pakete dabei.", "Zeig mir das Plus-Angebot"],
+      ["🗺️", "Deine Plus-Tour", "In der Testwoche zeige ich dir jeden Tag von selbst etwas, das ich kann – damit du alles ausprobieren kannst.", "Was kannst du mit Plus?"],
+    ],
     85: [
       ["🧩", "Skill-Bibliothek", "Neue Fähigkeiten zum Einschalten – Gründer-Coach, Spar-Coach, Recherche-Profi, Essensplaner, Steuer-Hilfe, Bauplan, Gewohnheits-Coach und mehr. Es kommen laufend neue dazu.", "Zeig mir die Skill-Bibliothek"],
       ["💡", "Ideen-Werkstatt", "Wünsch dir einfach, was ich noch können soll – ich baue mir den Skill selbst und kann es sofort.", "Ich hätte gern, dass du mir beim Angeln hilfst"],
@@ -3357,7 +3361,7 @@ NEUE FÄHIGKEITEN:
 `;
   }
   const laengenInfo = () => { if (!aboModus() || cfg.key || (aboStand && aboStand.vip)) return ""; const st = (aboStand && aboStand.stufe) || "probe"; const w = { probe: 900, basis: 1400, plus: 2000, pro: 2000, business: 3000 }[st] || 900; return `\nLÄNGE: Deine gesamte Antwort (inkl. Werkzeug-Inhalte wie Dokumente) darf höchstens etwa ${w} Wörter haben. Größere Pläne/Dokumente kompakt halten oder in Teilen liefern.`; };
-  const v80Info = () => laengenInfo() + (steuerung.verfuegbar ? `\nGerätesteuerung: ${steuerung.aktiv ? "eingeschaltet" : "noch nicht eingeschaltet"}.` : "") + fitInfo() + mhdInfo() + dolmInfo() + neuInfo() + (radioEl ? `\nRADIO läuft: ${radioName}.` : "") + (cfg.briefing ? `\nMorgen-Briefing ist täglich um ${cfg.briefing} eingestellt.` : "");
+  const v80Info = () => laengenInfo() + (steuerung.verfuegbar ? `\nGerätesteuerung: ${steuerung.aktiv ? "eingeschaltet" : "noch nicht eingeschaltet"}.` : "") + fitInfo() + mhdInfo() + dolmInfo() + neuInfo() + angebotInfo() + (radioEl ? `\nRADIO läuft: ${radioName}.` : "") + (cfg.briefing ? `\nMorgen-Briefing ist täglich um ${cfg.briefing} eingestellt.` : "");
 
   // ================= REISEN =================
   function reiseLink(inp) {
@@ -5128,13 +5132,21 @@ Antworte nur mit einem JSON-Objekt mit genau diesen Feldern: {"name": "", "fakte
     const l = $("aboListe"); l.replaceChildren();
     for (const [id, name, preis, text] of STUFEN_INFO) {
       const g = el("div", "grp"); g.append(el("h3", null, `${name} · ${(pakete[id] && pakete[id].product && pakete[id].product.priceString) || preis} im Monat${a.stufe === id ? " · aktiv ✓" : ""}`)); g.append(el("p", null, text));
-      if (a.stufe !== id) { const b = el("button", "btn", "Wählen"); b.type = "button"; b.onclick = () => kaufen(pakete[id], name); g.append(b); }
+      if (a.stufe !== id) {
+        // Plus: zwei Einstiegs-Angebote aus Google Play (7 Tage gratis / erster Monat 1,99 €), falls eingerichtet
+        const opts = (id === "plus" && pakete[id] && pakete[id].product && pakete[id].product.subscriptionOptions) || [];
+        const gratis = opts.find(o => o.freePhase), intro = opts.find(o => o.introPhase && !o.freePhase);
+        if (gratis) { const b = el("button", "btn", "7 Tage gratis testen"); b.type = "button"; b.onclick = () => kaufen(pakete[id], name, gratis); g.append(b); }
+        if (intro) { const b = el("button", "btn", `Erster Monat ${(intro.introPhase.price && intro.introPhase.price.formatted) || "1,99 €"}`); b.type = "button"; b.onclick = () => kaufen(pakete[id], name, intro); g.append(b); }
+        if (gratis || intro) g.append(el("p", null, "Danach 9,99 € im Monat. Jederzeit im Google Play Store kündbar."));
+        else { const b = el("button", "btn", "Wählen"); b.type = "button"; b.onclick = () => kaufen(pakete[id], name); g.append(b); }
+      }
       l.append(g);
     }
   }
-  async function kaufen(paket, name) {
+  async function kaufen(paket, name, option) {
     if (!paket) { note("Abos sind erst in der Google-Play-Version verfügbar.", 5000); return; }
-    try { await RC().purchasePackage({ aPackage: paket }); note("Danke! " + name + " ist aktiv.", 4000); setTimeout(aboLaden, 1500); setTimeout(aboLaden, 8000); }
+    try { if (option) await RC().purchaseSubscriptionOption({ subscriptionOption: option }); else await RC().purchasePackage({ aPackage: paket }); note("Danke! " + name + " ist aktiv.", 4000); setTimeout(aboLaden, 1500); setTimeout(aboLaden, 8000); }
     catch (e) { if (!/cancel/i.test(String(e && (e.code || e.message)))) note("Kauf ging nicht: " + (e.message || e), 6000); }
   }
   async function nachschubKaufen() {
@@ -5843,6 +5855,41 @@ Antworte nur mit einem JSON-Objekt mit genau diesen Feldern: {"name": "", "fakte
   });
 
   // ================= START =================
+  // ================= v87: PLUS-TESTWOCHE – Sentinel zeigt jeden Tag von selbst, was er kann =================
+  const TOUR = [
+    ["live", "Heute ist Tag 1 deiner Plus-Testwoche! Ab jetzt kann ich live im Internet nachschauen. Frag mich doch mal, was heute in deiner Stadt los ist, oder nach den neuesten Nachrichten."],
+    ["gehirn", "Tag 2 deiner Testwoche: Mit Plus denke ich mit meinem schlaueren Gehirn. Gib mir mal was Kniffliges – einen Brief, einen Plan oder eine Frage, an der du schon länger knabberst."],
+    ["pakete", "Tag 3: Heute zeige ich dir meine Fähigkeiten-Pakete – Ernährungsplan, Preisvergleich, Reiseplanung, Kündigungen schreiben und mehr. Sag einfach, was davon du brauchst."],
+    ["skills", "Tag 4: Schau mal in meine Skill-Bibliothek – Spar-Coach, Gründer-Coach, Recherche-Profi und mehr. Und wenn dir was fehlt, wünsch es dir, dann baue ich mir den Skill selbst."],
+    ["bilder", "Tag 5: Ich kann für dich Bilder malen und bearbeiten. Sag zum Beispiel: Mal mir ein Bild von einem Hund am Strand."],
+    ["ende", "Tag 6 deiner Testwoche – morgen endet sie. Wenn du nichts tust, läuft Plus danach ganz normal weiter. Kündigen kannst du jederzeit im Google Play Store unter Abos. Gibt es noch etwas, das du unbedingt ausprobieren willst?"],
+    ["letzter", "Letzter Testtag! Danke, dass du mich ausprobiert hast. Was hat dir am besten gefallen? Lass uns das heute noch mal richtig nutzen."],
+  ];
+  function tourHeute() {
+    const a = aboStand || {};
+    const heuteK = new Date().toDateString();
+    if (a.phase === "trial" && a.tour_tag >= 1 && a.tour_tag <= 7) {
+      if (cfg.tourGesagt === heuteK) return "";
+      cfg.tourGesagt = heuteK; saveCfg();
+      return TOUR[a.tour_tag - 1][1];
+    }
+    // Gratis-Nutzer: höchstens alle 4 Tage einmal freundlich auf das Testangebot hinweisen
+    if (a.stufe === "probe" && !a.vip && !cfg.key && NATIVE && aboMoeglich()) {
+      const letzt = cfg.angebotGesagt || 0;
+      if (Date.now() - letzt < 4 * 86400000) return "";
+      cfg.angebotGesagt = Date.now(); saveCfg();
+      return "Übrigens: Mein Plus-Abo kannst du gerade 7 Tage gratis testen – oder den ersten Monat für 1,99 € nehmen. Dann kann ich live im Internet nachschauen und habe alle meine Pakete dabei. Soll ich dir das Angebot zeigen?";
+    }
+    return "";
+  }
+  const angebotInfo = () => {
+    const a = aboStand || {};
+    if (cfg.key || a.vip) return "";
+    if (a.phase === "trial") return `\nPLUS-TESTWOCHE: Dein Gegenüber testet gerade Plus (Tag ${a.tour_tag || 1} von 7). Zeig aktiv, was du kannst: biete passend zum Gespräch ab und zu eine Plus-Fähigkeit an (Live-Suche, schlaues Gehirn, Pakete, Skills, Bilder) – kurz, freundlich, nicht aufdringlich. Fragt jemand nach Kündigen: im Google Play Store unter „Abos“, jederzeit möglich.`;
+    if (a.phase === "intro") return "\nEINSTIEGSPREIS: Dein Gegenüber hat Plus im ersten Monat für 1,99 €, danach 9,99 € im Monat.";
+    if (a.stufe === "probe") return "\nANGEBOT: Plus (9,99 € im Monat) kann man gerade 7 Tage kostenlos testen – danach läuft es weiter, wenn man nicht kündigt – oder den ersten Monat für 1,99 € nehmen. Wenn jemand an eine Grenze stößt (Tageslimit, Live-Suche, gesperrtes Paket), erwähne das kurz und biete abo_zeigen an.";
+    return "";
+  };
   function begruessen(spoken, nachAuswahl) {
     const h = new Date().getHours();
     const gruss = h < 5 ? "Guten Abend" : h < 11 ? "Guten Morgen" : h < 18 ? "Hallo" : "Guten Abend";
@@ -5853,13 +5900,15 @@ Antworte nur mit einem JSON-Objekt mit genau diesen Feldern: {"name": "", "fakte
     const gesehen = cfg.gesehenVersion || (ich.name ? APP_VERSION - 1 : APP_VERSION);
     const neuL = ich.name && !einr.aktiv ? neuheitenSeit(gesehen) : [];
     if (neuL.length) { neuAngebot = { seit: gesehen, am: Date.now() }; cfg.gesehenVersion = APP_VERSION; saveCfg(); }
-    const t = neuL.length ? `${gruss}, ${ich.name}! Es gab ein Update – ich habe ${neuL.length} neue Fähigkeiten gelernt. Möchtest du meine neuen Funktionen kennenlernen?`
+    const tour = ich.name && !einr.aktiv && !neuL.length ? tourHeute() : "";
+    const t = neuL.length ? `${gruss}, ${ich.name}! Gute Nachrichten: Es gab ein Update, ich habe über Nacht ${neuL.length === 1 ? "etwas Neues" : neuL.length + " neue Sachen"} gelernt${neuL.some(x => x[1] === "Plus gratis testen") ? " – und es gibt Neuigkeiten zu meinen Abo-Stufen" : ""}. Möchtest du hören, was neu ist?`
+      : tour ? `${gruss}, ${ich.name}! ${tour}`
       : ich.name ? (einr.aktiv ? `${gruss}, ${ich.name}. Wollen wir mit dem Kennenlernen weitermachen?` : `${gruss}, ${ich.name}. Alle Systeme sind bereit.`)
       : `${gruss}! Ich bin Sentinel – ab jetzt dein persönlicher KI-Kumpel. Erst mal kurz: Wer bist du? Wie soll ich dich nennen?`;
     lastGreet = Date.now();
     show(""); setMood(ich.name ? "freude" : "ueberrascht");
-    if (neuL.length && !spoken) show(t);
-    if (spoken || neuL.length) speak(t, "neutral").then(() => { if (einr.aktiv || neuL.length) followUntil = Date.now() + followMs(); }); else setTimeout(() => { if (!busy && !speaking) setMood("neutral"); }, 2000);
+    if ((neuL.length || tour) && !spoken) show(t);
+    if (spoken || neuL.length || tour) speak(t, "neutral").then(() => { if (einr.aktiv || neuL.length || tour) followUntil = Date.now() + followMs(); }); else setTimeout(() => { if (!busy && !speaking) setMood("neutral"); }, 2000);
     status(cfg.ear ? "hört zu" : "bereit");
   }
   function kannText() {

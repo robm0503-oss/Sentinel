@@ -38,6 +38,9 @@ export const STUFEN = {
   business: { name: "Business", budgetEur: 25, proTag: null, bilderTag: 150, modelle: [HAIKU, SONNET, OPUS],         suche: true,  maxTokens: 6000, bremse: 0.95 },
 };
 const EINRICHTUNG_GRATIS = 40;
+// Testphase (7 Tage gratis über Google Play): Plus-Funktionen, schlaues Gehirn bevorzugt, aber höchstens 2 € KI-Kosten pro Testnutzer
+const TEST_BUDGET_EUR = 2;
+export const budgetEurVon = u => { const st = STUFEN[u.tier] || STUFEN.probe; return u.phase === "trial" ? Math.min(st.budgetEur, TEST_BUDGET_EUR) : st.budgetEur; };
 const RANG = ["probe", "basis", "plus", "pro", "business"];
 // Nachschub-Pakete (Einmalkauf) -> zusätzliches Budget in Euro
 export const NACHSCHUB = { nachschub_10: 10 };
@@ -65,16 +68,22 @@ async function stufeHolen(env, user, frisch) {
   if (!r.ok) { user.rc_diag = "RevenueCat HTTP " + r.status; return { stufe: user.tier || "probe", topups: null }; }
   const s = (await r.json()).subscriber || {};
   user.rc_diag = "ok, Berechtigungen: " + (Object.entries(s.entitlements || {}).map(([k, e]) => k + " bis " + (e.expires_date || "∞")).join(", ") || "keine");
-  let stufe = "probe";
+  let stufe = "probe", phase = "", seit = 0;
   for (const [id, e] of Object.entries(s.entitlements || {})) {
-    if (RANG.includes(id) && (!e.expires_date || Date.parse(e.expires_date) > Date.now()) && RANG.indexOf(id) > RANG.indexOf(stufe)) stufe = id;
+    if (RANG.includes(id) && (!e.expires_date || Date.parse(e.expires_date) > Date.now()) && RANG.indexOf(id) > RANG.indexOf(stufe)) {
+      stufe = id;
+      // Testphase/Einstiegspreis erkennen (RevenueCat: period_type trial | intro | normal)
+      const abo = (s.subscriptions || {})[e.product_identifier] || {};
+      phase = abo.period_type === "trial" || abo.period_type === "intro" ? abo.period_type : "";
+      seit = Date.parse(abo.purchase_date || e.purchase_date || "") || Date.now();
+    }
   }
   const topups = [];
   for (const [prod, kaeufe] of Object.entries(s.non_subscriptions || {})) {
     if (!NACHSCHUB[prod]) continue;
     for (const k of kaeufe) if ((k.purchase_date || "").slice(0, 7) === monat()) topups.push({ tx: k.id || k.store_transaction_id, eur: NACHSCHUB[prod] });
   }
-  return { stufe, topups };
+  return { stufe, topups, phase, seit };
 }
 
 async function nutzerLaden(env, uid, frisch) {
@@ -87,8 +96,17 @@ async function nutzerLaden(env, uid, frisch) {
   if (u.day !== heute()) { u.day = heute(); u.req_day = 0; }
   const vip = await env.DB.prepare("SELECT uid FROM vip WHERE uid = ?").bind(uid).first();
   if (vip) { u.vip = true; u.tier = "business"; return u; } // Robsens eigene Geräte: alles frei
-  const { stufe, topups } = await stufeHolen(env, u, frisch);
+  const { stufe, topups, phase, seit } = await stufeHolen(env, u, frisch);
   if (stufe !== u.tier || topups) { u.tier = stufe; u.tier_checked = Date.now(); }
+  // Abo-Phase merken (nur frisch von RevenueCat geholt), sonst die gespeicherte nehmen
+  try {
+    if (phase !== undefined) {
+      if (phase) await env.DB.prepare("INSERT INTO abo_phase (uid, phase, seit) VALUES (?, ?, ?) ON CONFLICT(uid) DO UPDATE SET phase = excluded.phase, seit = CASE WHEN abo_phase.phase = excluded.phase THEN abo_phase.seit ELSE excluded.seit END").bind(uid, phase, seit).run();
+      else await env.DB.prepare("DELETE FROM abo_phase WHERE uid = ?").bind(uid).run();
+    }
+    const ph = await env.DB.prepare("SELECT phase, seit FROM abo_phase WHERE uid = ?").bind(uid).first();
+    if (ph && u.tier !== "probe") { u.phase = ph.phase; u.phase_seit = ph.seit; }
+  } catch (e) { /* Tabelle fehlt noch – ohne Phase weiter */ }
   if (topups) for (const t of topups) {
     const neu = await env.DB.prepare("INSERT OR IGNORE INTO topups (tx, uid, month, usd) VALUES (?, ?, ?, ?)").bind(String(t.tx), uid, monat(), t.eur * USD_PRO_EUR).run();
     if (neu.meta && neu.meta.changes) u.topup_usd += t.eur * USD_PRO_EUR;
@@ -100,9 +118,10 @@ const speichern = (env, u) => env.DB.prepare("UPDATE users SET tier=?, tier_chec
 
 export function stand(u) {
   const st = STUFEN[u.tier] || STUFEN.probe;
-  const budgetUsd = st.budgetEur * USD_PRO_EUR + (u.topup_usd || 0);
+  const budgetUsd = budgetEurVon(u) * USD_PRO_EUR + (u.topup_usd || 0);
   return {
     stufe: u.tier, name: u.vip ? "VIP" : st.name, vip: !!u.vip,
+    phase: u.phase || "", tour_tag: u.phase ? Math.min(31, Math.floor((Date.now() - (u.phase_seit || Date.now())) / 86400000) + 1) : 0,
     verbraucht_eur: +(u.used_usd / USD_PRO_EUR).toFixed(2), budget_eur: +(budgetUsd / USD_PRO_EUR).toFixed(2),
     anfragen_heute: u.req_day, limit_heute: st.proTag, probe_rest: u.tier === "probe" ? Math.max(0, st.proTag - (u.req_day || 0)) : null,
   };
@@ -113,7 +132,8 @@ export function modellWaehlen(u, gewuenscht) {
   const st = STUFEN[u.tier] || STUFEN.probe;
   gewuenscht = NEU[gewuenscht] || gewuenscht;
   let m = st.modelle.includes(gewuenscht) ? gewuenscht : st.modelle[Math.min(st.modelle.length - 1, gewuenscht === OPUS ? 2 : gewuenscht === SONNET ? 1 : 0)];
-  const budgetUsd = st.budgetEur * USD_PRO_EUR + (u.topup_usd || 0);
+  if (u.phase === "trial" && m === HAIKU && st.modelle.includes(SONNET)) m = SONNET; // Testwoche: bester Eindruck
+  const budgetUsd = budgetEurVon(u) * USD_PRO_EUR + (u.topup_usd || 0);
   if (st.bremse && budgetUsd > 0 && u.used_usd >= budgetUsd * st.bremse) m = HAIKU; // Budget-Bremse
   return m;
 }
@@ -173,7 +193,7 @@ async function chat(req, env, uid) {
     }
   } else {
     if (!folge && st.proTag && u.req_day >= st.proTag) { await speichern(env, u); return fehler(429, "tageslimit", `Tageslimit von ${st.proTag} Anfragen erreicht. Morgen geht's weiter – oder nimm eine höhere Stufe.`, { stand: stand(u) }); }
-    const budgetUsd = st.budgetEur * USD_PRO_EUR + (u.topup_usd || 0);
+    const budgetUsd = budgetEurVon(u) * USD_PRO_EUR + (u.topup_usd || 0);
     if (u.used_usd >= budgetUsd) { await speichern(env, u); return fehler(402, u.tier === "business" ? "nachschub_noetig" : "budget_leer", u.tier === "business" ? "Das Monatsbudget ist aufgebraucht. Ein Nachschub-Paket macht sofort weiter." : "Das Monatsbudget deiner Stufe ist aufgebraucht. Ab nächstem Monat geht's weiter – oder nimm eine höhere Stufe.", { stand: stand(u) }); }
   }
   const gewaehlt = modellWaehlen(u, body.model);

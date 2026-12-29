@@ -60,3 +60,4 @@ CREATE TABLE IF NOT EXISTS gehirn_chat (uid TEXT NOT NULL, id TEXT NOT NULL, tit
 CREATE TABLE IF NOT EXISTS gehirn_auftrag (id INTEGER PRIMARY KEY AUTOINCREMENT, uid TEXT NOT NULL, ziel TEXT NOT NULL DEFAULT 'pc', chat TEXT, projekt TEXT, text TEXT NOT NULL, von TEXT, status TEXT NOT NULL DEFAULT 'offen', fortschritt TEXT, ergebnis TEXT, erstellt INTEGER NOT NULL, aktualisiert INTEGER NOT NULL);
 CREATE INDEX IF NOT EXISTS gehirn_auftrag_uid ON gehirn_auftrag (uid, status);
 CREATE TABLE IF NOT EXISTS gehirn_geraet (uid TEXT NOT NULL, geraet TEXT NOT NULL, zuletzt INTEGER NOT NULL, PRIMARY KEY (uid, geraet));
+CREATE TABLE IF NOT EXISTS abo_phase (uid TEXT PRIMARY KEY, phase TEXT NOT NULL, seit INTEGER NOT NULL);
